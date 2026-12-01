@@ -2,7 +2,11 @@
 
 export const TextureKey = {
   Tiles: 'tiles-placeholder',
+  /** Generic placeholder sheet; classes use their own palette-swapped sheets. */
   Player: 'player',
+  PlayerArcanist: 'player-arcanist',
+  PlayerHunter: 'player-hunter',
+  Chest: 'chest',
   Slime: 'slime',
   Wolf: 'wolf',
   // Generated at runtime in generatedTextures.ts.
@@ -12,6 +16,11 @@ export const TextureKey = {
   Fireball: 'fireball',
   Arrow: 'arrow',
   PiercingArrow: 'piercing-arrow',
+  Coin: 'coin',
+  Satchel: 'satchel',
+  ItemWeapon: 'item-weapon',
+  ItemArmour: 'item-armour',
+  ItemAccessory: 'item-accessory',
 } as const;
 
 export const MapKey = {
@@ -30,6 +39,12 @@ export const SoundKey = {
   PlayerHurt: 'sfx-player-hurt',
   Dodge: 'sfx-dodge',
   NoMana: 'sfx-no-mana',
+  Coin: 'sfx-coin',
+  ItemPickup: 'sfx-item-pickup',
+  LevelUp: 'sfx-level-up',
+  ChestOpen: 'sfx-chest-open',
+  UiMove: 'sfx-ui-move',
+  UiConfirm: 'sfx-ui-confirm',
 } as const;
 
 export type SoundKey = (typeof SoundKey)[keyof typeof SoundKey];

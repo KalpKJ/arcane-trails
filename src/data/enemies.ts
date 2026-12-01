@@ -1,3 +1,5 @@
+import type { LootTable } from '../systems/loot';
+
 /**
  * Enemy definitions. Add new enemy types here; behaviour code reads these values
  * instead of hard-coding numbers, so balancing only touches this file.
@@ -18,6 +20,7 @@ export interface EnemyDef {
   /** Seconds before a defeated enemy reappears at its spawn point. */
   respawnSeconds: number;
   xp: number;
+  loot: LootTable;
 }
 
 export interface SlimeDef extends EnemyDef {
@@ -32,13 +35,20 @@ export const SLIME: SlimeDef = {
   id: 'slime',
   name: 'Forest Slime',
   texture: 'slime',
-  maxHp: 3,
+  maxHp: 12,
   contactDamage: 4,
   wanderSpeed: 14,
   aggroRange: 90,
   leashRange: 150,
   respawnSeconds: 20,
   xp: 3,
+  loot: {
+    gold: [1, 3],
+    items: [
+      { id: 'copper-ring', chance: 0.04 },
+      { id: 'swift-charm', chance: 0.03 },
+    ],
+  },
   windupMs: 450,
   hopSpeed: 140,
   hopMs: 280,
@@ -60,13 +70,21 @@ export const WOLF: WolfDef = {
   id: 'wolf',
   name: 'Forest Wolf',
   texture: 'wolf',
-  maxHp: 6,
+  maxHp: 24,
   contactDamage: 6,
   wanderSpeed: 18,
   aggroRange: 110,
   leashRange: 180,
   respawnSeconds: 30,
   xp: 6,
+  loot: {
+    gold: [3, 7],
+    items: [
+      { id: 'leather-armour', chance: 0.08 },
+      { id: 'oak-staff', chance: 0.06 },
+      { id: 'longbow', chance: 0.06 },
+    ],
+  },
   chaseSpeed: 58,
   leapRange: 60,
   windupMs: 420,
