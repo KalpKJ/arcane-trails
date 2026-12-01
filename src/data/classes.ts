@@ -170,10 +170,9 @@ export const HUNTER: ClassDef = {
 export const CLASSES: Record<ClassId, ClassDef> = { arcanist: ARCANIST, hunter: HUNTER };
 
 /**
- * Temporary until the class selection screen (phase 3): pick a class with `?class=hunter`.
- * Defaults to the Arcanist.
+ * Developer shortcut: `?class=hunter` or `?class=arcanist` skips the class selection screen.
  */
-export function classFromUrl(search: string = window.location.search): ClassDef {
+export function classIdFromUrl(search: string = window.location.search): ClassId | null {
   const id = new URLSearchParams(search).get('class');
-  return id === 'hunter' || id === 'arcanist' ? CLASSES[id] : ARCANIST;
+  return id === 'hunter' || id === 'arcanist' ? id : null;
 }

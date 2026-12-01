@@ -3,6 +3,8 @@ import Phaser from 'phaser';
 import { DEBUG, GAME_HEIGHT, GAME_WIDTH } from './config';
 import { loadMutePreference } from './systems/audio';
 import { BootScene } from './scenes/BootScene';
+import { ClassSelectScene } from './scenes/ClassSelectScene';
+import { InventoryScene } from './scenes/InventoryScene';
 import { HudScene } from './scenes/HudScene';
 import { WorldScene } from './scenes/WorldScene';
 
@@ -22,7 +24,7 @@ const game = new Phaser.Game({
     default: 'arcade',
     arcade: { debug: DEBUG },
   },
-  scene: [BootScene, WorldScene, HudScene],
+  scene: [BootScene, ClassSelectScene, WorldScene, HudScene, InventoryScene],
 });
 
 loadMutePreference(game);

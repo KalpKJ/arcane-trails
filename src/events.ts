@@ -4,4 +4,8 @@ export const GameEvent = {
   PlayerStatus: 'player-status',
   PlayerDied: 'player-died',
   PlayerRespawned: 'player-respawned',
+  /** (text: string, colour?: string) - a short message near the top of the screen. */
+  Toast: 'toast',
+  /** (level: number) */
+  LevelUp: 'level-up',
 } as const;

@@ -12,7 +12,9 @@ export type Action =
   | 'dodge'
   | 'interact'
   | 'pause'
-  | 'mute';
+  | 'mute'
+  | 'inventory'
+  | 'confirm';
 
 export type KeyBindings = Record<Action, string[]>;
 
@@ -28,6 +30,8 @@ export const DEFAULT_BINDINGS: KeyBindings = {
   interact: ['E'],
   pause: ['ESC', 'P'],
   mute: ['M'],
+  inventory: ['I', 'TAB'],
+  confirm: ['ENTER'],
 };
 
 /** Mouse buttons that also trigger actions. Mouse presses aim at the cursor. */
