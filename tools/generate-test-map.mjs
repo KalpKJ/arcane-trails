@@ -115,9 +115,11 @@ while (objects.length < 9 && attempts++ < 5000) {
   const y = 3 + Math.floor(rand() * (H - 6));
   const tooClose = objects.some((o) => Math.hypot(o.x / TILE - x, o.y / TILE - y) < 6);
   if (!canPlace(x, y) || isNear(x, y, spawn, 12) || tooClose) continue;
+  // Roughly one wolf for every two slimes.
+  const enemyId = (objects.length - 1) % 3 === 1 ? 'wolf' : 'slime';
   objects.push({
     id: nextId++,
-    name: 'slime',
+    name: enemyId,
     type: 'enemy',
     x: (x + 0.5) * TILE,
     y: (y + 0.5) * TILE,
@@ -126,7 +128,7 @@ while (objects.length < 9 && attempts++ < 5000) {
     rotation: 0,
     visible: true,
     point: true,
-    properties: [{ name: 'enemyId', type: 'string', value: 'slime' }],
+    properties: [{ name: 'enemyId', type: 'string', value: enemyId }],
   });
 }
 

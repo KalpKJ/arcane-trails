@@ -18,6 +18,10 @@ export class BootScene extends Phaser.Scene {
       frameWidth: TILE_SIZE,
       frameHeight: TILE_SIZE,
     });
+    this.load.spritesheet(TextureKey.Wolf, 'assets/sprites/wolf.png', {
+      frameWidth: TILE_SIZE,
+      frameHeight: TILE_SIZE,
+    });
     this.load.spritesheet(TextureKey.Slime, 'assets/sprites/slime.png', {
       frameWidth: TILE_SIZE,
       frameHeight: TILE_SIZE,

@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { TextureKey } from '../assets';
 import type { Direction } from '../utils/vector';
+import { WOLF_RUN_ANIM } from './enemies/Wolf';
 
 /** Row of each facing in player.png. Each row has 3 frames: stand, step A, step B. */
 const PLAYER_ROWS: Record<Direction, number> = { down: 0, left: 1, right: 2, up: 3 };
@@ -27,4 +28,11 @@ export function createAnimations(scene: Phaser.Scene): void {
       frames: [{ key: TextureKey.Player, frame: first }],
     });
   }
+
+  scene.anims.create({
+    key: WOLF_RUN_ANIM,
+    frames: scene.anims.generateFrameNumbers(TextureKey.Wolf, { frames: [0, 1] }),
+    frameRate: 8,
+    repeat: -1,
+  });
 }

@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { MapKey, TextureKey, TILESET_NAME } from '../assets';
 import { Player, PlayerEvent, type AttackInfo } from '../entities/Player';
 import { EnemyEvent } from '../entities/enemies/Enemy';
-import { Slime } from '../entities/enemies/Slime';
+import type { Enemy } from '../entities/enemies/Enemy';
+import { createEnemy, isEnemyId } from '../entities/enemies';
 import { GameEvent } from '../events';
 import { calculateDamage } from '../systems/combat';
 import type { Health } from '../systems/Health';
@@ -21,7 +22,7 @@ const DEATH_FADE_MS = 600;
 export class WorldScene extends Phaser.Scene {
   private player!: Player;
   private controls!: InputMap;
-  private slimes: Slime[] = [];
+  private enemies: Enemy[] = [];
   private spawnPoint: Vec2 = { x: 0, y: 0 };
   private frozenUntil = 0;
 
@@ -45,14 +46,14 @@ export class WorldScene extends Phaser.Scene {
     this.spawnPoint = this.findSpawnPoint(map);
     this.controls = new InputMap(this);
     this.player = new Player(this, this.spawnPoint.x, this.spawnPoint.y);
-    this.slimes = this.createEnemies(map);
+    this.enemies = this.createEnemies(map);
 
     const solidLayers = [ground, obstacles];
     this.physics.add.collider(this.player, solidLayers);
-    this.physics.add.collider(this.slimes, solidLayers);
-    this.physics.add.collider(this.slimes, this.slimes);
-    this.physics.add.overlap(this.player, this.slimes, (_player, slime) => {
-      this.handleContact(slime as Slime);
+    this.physics.add.collider(this.enemies, solidLayers);
+    this.physics.add.collider(this.enemies, this.enemies);
+    this.physics.add.overlap(this.player, this.enemies, (_player, enemy) => {
+      this.handleContact(enemy as Enemy);
     });
 
     this.cameras.main
@@ -78,7 +79,7 @@ export class WorldScene extends Phaser.Scene {
     this.controls.update();
     this.player.update(time, this.controls);
     const target = this.player.isAlive ? this.player.body.center : null;
-    for (const slime of this.slimes) slime.update(time, target);
+    for (const enemy of this.enemies) enemy.update(time, target);
   }
 
   private findSpawnPoint(map: Phaser.Tilemaps.Tilemap): Vec2 {
@@ -89,12 +90,18 @@ export class WorldScene extends Phaser.Scene {
     return { x: spawn.x, y: spawn.y };
   }
 
-  private createEnemies(map: Phaser.Tilemaps.Tilemap): Slime[] {
+  private createEnemies(map: Phaser.Tilemaps.Tilemap): Enemy[] {
     const enemyObjects = map.filterObjects('Objects', (obj) => obj.type === 'enemy') ?? [];
-    return enemyObjects.map((obj) => {
-      const slime = new Slime(this, obj.x ?? 0, obj.y ?? 0);
-      slime.on(EnemyEvent.Died, this.handleSlimeDeath, this);
-      return slime;
+    return enemyObjects.flatMap((obj) => {
+      const props = (obj.properties ?? []) as { name: string; value: unknown }[];
+      const id = props.find((p) => p.name === 'enemyId')?.value;
+      if (!isEnemyId(id)) {
+        console.warn(`Skipping enemy object ${obj.id}: unknown enemyId`, id);
+        return [];
+      }
+      const enemy = createEnemy(id, this, obj.x ?? 0, obj.y ?? 0);
+      enemy.on(EnemyEvent.Died, this.handleEnemyDeath, this);
+      return [enemy];
     });
   }
 
@@ -102,15 +109,15 @@ export class WorldScene extends Phaser.Scene {
     this.showSlash(attack);
 
     let hitSomething = false;
-    for (const slime of this.slimes) {
-      if (slime.isDead) continue;
-      const centre = slime.body.center;
+    for (const enemy of this.enemies) {
+      if (enemy.isDead) continue;
+      const centre = enemy.body.center;
       const distance = Phaser.Math.Distance.Between(attack.x, attack.y, centre.x, centre.y);
       // Add half the enemy's size so grazing hits count.
-      if (distance > attack.radius + slime.body.halfWidth) continue;
+      if (distance > attack.radius + enemy.body.halfWidth) continue;
 
       const damage = calculateDamage({ power: attack.power });
-      if (slime.takeHit(this.time.now, damage, this.player, 190)) hitSomething = true;
+      if (enemy.takeHit(this.time.now, damage, this.player, 190)) hitSomething = true;
     }
 
     if (hitSomething) {
@@ -119,10 +126,10 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  private handleContact(slime: Slime): void {
-    if (!slime.canDealContactDamage) return;
-    const damage = calculateDamage({ power: slime.def.contactDamage });
-    this.player.takeHit(this.time.now, damage, slime);
+  private handleContact(enemy: Enemy): void {
+    if (!enemy.canDealContactDamage) return;
+    const damage = calculateDamage({ power: enemy.def.contactDamage });
+    this.player.takeHit(this.time.now, damage, enemy);
   }
 
   private handlePlayerHurt(): void {
@@ -145,23 +152,23 @@ export class WorldScene extends Phaser.Scene {
     const now = this.time.now;
     this.player.respawn(now, this.spawnPoint.x, this.spawnPoint.y);
     // Reset the area so the player doesn't respawn into the fight that beat them.
-    for (const slime of this.slimes) slime.respawn(now);
+    for (const enemy of this.enemies) enemy.respawn(now);
     this.cameras.main.fadeIn(DEATH_FADE_MS, 0, 0, 0);
     this.game.events.emit(GameEvent.PlayerRespawned);
   }
 
-  private handleSlimeDeath(slime: Slime): void {
-    this.burst(slime.x, slime.y, [0x6cc04a, 0x4f9a36, 0xd4f5b0]);
-    this.scheduleRespawn(slime, slime.def.respawnSeconds * 1000);
+  private handleEnemyDeath(enemy: Enemy): void {
+    this.burst(enemy.x, enemy.y, [0x6cc04a, 0x4f9a36, 0xd4f5b0]);
+    this.scheduleRespawn(enemy, enemy.def.respawnSeconds * 1000);
   }
 
-  private scheduleRespawn(slime: Slime, delayMs: number): void {
+  private scheduleRespawn(enemy: Enemy, delayMs: number): void {
     this.time.delayedCall(delayMs, () => {
-      if (!slime.isDead) return; // Already respawned, e.g. by the player dying.
+      if (!enemy.isDead) return; // Already respawned, e.g. by the player dying.
       const playerNear =
-        Phaser.Math.Distance.BetweenPoints(this.player, slime.home) < RESPAWN_MIN_PLAYER_DISTANCE;
-      if (playerNear) this.scheduleRespawn(slime, 2000);
-      else slime.respawn(this.time.now);
+        Phaser.Math.Distance.BetweenPoints(this.player, enemy.home) < RESPAWN_MIN_PLAYER_DISTANCE;
+      if (playerNear) this.scheduleRespawn(enemy, 2000);
+      else enemy.respawn(this.time.now);
     });
   }
 

@@ -4,6 +4,7 @@ export const TextureKey = {
   Tiles: 'tiles-placeholder',
   Player: 'player',
   Slime: 'slime',
+  Wolf: 'wolf',
   /** Generated at runtime in BootScene. */
   Pixel: 'pixel',
   Slash: 'slash',
