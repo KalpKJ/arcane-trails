@@ -132,6 +132,42 @@ while (objects.length < 9 && attempts++ < 5000) {
   });
 }
 
+// Treasure chests: an item and some gold each. The first is close to spawn so it's found early.
+const chests = [
+  { near: { x: spawn.x + 6, y: spawn.y - 6 }, itemId: 'forest-cloak', gold: 15 },
+  { near: { x: pond.x - 2, y: pond.y + pond.ry + 3 }, itemId: 'ember-ring', gold: 25 },
+];
+for (const chest of chests) {
+  let placed = false;
+  for (let r = 0; r < 6 && !placed; r++) {
+    for (let dy = -r; dy <= r && !placed; dy++) {
+      for (let dx = -r; dx <= r && !placed; dx++) {
+        const x = chest.near.x + dx;
+        const y = chest.near.y + dy;
+        if (!canPlace(x, y) || isNear(x, y, spawn, 3)) continue;
+        objects.push({
+          id: nextId++,
+          name: 'chest',
+          type: 'chest',
+          x: (x + 0.5) * TILE,
+          y: (y + 0.5) * TILE,
+          width: 0,
+          height: 0,
+          rotation: 0,
+          visible: true,
+          point: true,
+          properties: [
+            { name: 'itemId', type: 'string', value: chest.itemId },
+            { name: 'gold', type: 'int', value: chest.gold },
+          ],
+        });
+        placed = true;
+      }
+    }
+  }
+  if (!placed) throw new Error(`Could not place chest near ${JSON.stringify(chest.near)}`);
+}
+
 // Tiled stores tiles as global IDs: 0 = empty, otherwise tile index + firstgid (1).
 const toData = (grid) => grid.flat().map((t) => (t === EMPTY ? 0 : t + 1));
 const tileLayer = (id, name, grid) => ({
@@ -198,4 +234,6 @@ const map = {
 const file = path.resolve('public/assets/maps/test-meadow.tmj');
 fs.mkdirSync(path.dirname(file), { recursive: true });
 fs.writeFileSync(file, JSON.stringify(map));
-console.log(`wrote ${path.relative(process.cwd(), file)} with ${objects.length - 1} enemy spawns`);
+console.log(
+  `wrote ${path.relative(process.cwd(), file)} with ${objects.length - 1} objects besides the spawn`,
+);
