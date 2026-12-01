@@ -1,9 +1,16 @@
 import Phaser from 'phaser';
-import { MapKey, TextureKey } from '../assets';
+import { MapKey, PIXEL_FONT, SoundKey, TextureKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH, TILE_SIZE } from '../config';
 import { createAnimations } from '../entities/animations';
+import { createGeneratedTextures } from './generatedTextures';
 
-/** Loads every asset, builds animations and small generated textures, then starts the game. */
+const SPRITESHEETS = [
+  [TextureKey.Player, 'assets/sprites/player.png'],
+  [TextureKey.Slime, 'assets/sprites/slime.png'],
+  [TextureKey.Wolf, 'assets/sprites/wolf.png'],
+] as const;
+
+/** Loads every asset, builds animations and generated textures, then starts the game. */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('Boot');
@@ -14,24 +21,24 @@ export class BootScene extends Phaser.Scene {
 
     this.load.image(TextureKey.Tiles, 'assets/tilesets/placeholder.png');
     this.load.tilemapTiledJSON(MapKey.TestMeadow, 'assets/maps/test-meadow.tmj');
-    this.load.spritesheet(TextureKey.Player, 'assets/sprites/player.png', {
-      frameWidth: TILE_SIZE,
-      frameHeight: TILE_SIZE,
-    });
-    this.load.spritesheet(TextureKey.Wolf, 'assets/sprites/wolf.png', {
-      frameWidth: TILE_SIZE,
-      frameHeight: TILE_SIZE,
-    });
-    this.load.spritesheet(TextureKey.Slime, 'assets/sprites/slime.png', {
-      frameWidth: TILE_SIZE,
-      frameHeight: TILE_SIZE,
-    });
+    for (const [key, path] of SPRITESHEETS) {
+      this.load.spritesheet(key, path, { frameWidth: TILE_SIZE, frameHeight: TILE_SIZE });
+    }
+    for (const key of Object.values(SoundKey)) {
+      // File names match the keys without the "sfx-" prefix.
+      this.load.audio(key, `assets/audio/sfx/${key.replace(/^sfx-/, '')}.wav`);
+    }
   }
 
   create(): void {
-    this.createGeneratedTextures();
+    createGeneratedTextures(this);
     createAnimations(this);
-    this.scene.start('World');
+
+    // Text drawn before the web font loads would use a fallback font and never update.
+    document.fonts
+      .load(`8px "${PIXEL_FONT}"`)
+      .catch((error: unknown) => console.warn('Pixel font failed to load', error))
+      .finally(() => this.scene.start('World'));
   }
 
   private showProgressBar(): void {
@@ -43,29 +50,5 @@ export class BootScene extends Phaser.Scene {
     this.load.on(Phaser.Loader.Events.PROGRESS, (progress: number) => {
       bar.width = width * progress;
     });
-  }
-
-  /** Tiny effect textures that don't need to be drawn by hand. */
-  private createGeneratedTextures(): void {
-    const g = this.make.graphics({}, false);
-
-    g.fillStyle(0xffffff).fillRect(0, 0, 2, 2);
-    g.generateTexture(TextureKey.Pixel, 2, 2);
-    g.clear();
-
-    // A crescent pointing right (+x); rotated to the attack direction at runtime.
-    const size = 28;
-    const c = size / 2;
-    g.lineStyle(3, 0xffffff, 1);
-    g.beginPath();
-    g.arc(c, c, 10, -1.2, 1.2);
-    g.strokePath();
-    g.lineStyle(1, 0xcfe8ff, 1);
-    g.beginPath();
-    g.arc(c, c, 7, -0.9, 0.9);
-    g.strokePath();
-    g.generateTexture(TextureKey.Slash, size, size);
-
-    g.destroy();
   }
 }

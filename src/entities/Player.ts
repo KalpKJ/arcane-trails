@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
-import { TextureKey } from '../assets';
+import { SoundKey, TextureKey } from '../assets';
+import type { AttackDef, ClassDef } from '../data/classes';
 import { PLAYER } from '../data/player';
 import { Health } from '../systems/Health';
-import type { InputMap } from '../systems/InputMap';
+import type { Action, InputMap } from '../systems/InputMap';
+import { Mana } from '../systems/Meter';
 import {
   directionFromVector,
   normalize,
@@ -11,50 +13,75 @@ import {
   type Vec2,
 } from '../utils/vector';
 import { playerAnim } from './animations';
+import type { ProjectileLaunch } from './Projectile';
 
 type PlayerMode = 'normal' | 'attacking' | 'dodging' | 'hurt' | 'dead';
 
-/** Describes one melee swing. The world scene decides what it hits. */
-export interface AttackInfo {
-  x: number;
-  y: number;
-  radius: number;
-  direction: Vec2;
-  power: number;
-}
-
 export const PlayerEvent = {
-  /** (attack: AttackInfo) */
-  Attack: 'attack',
+  /** (launch: ProjectileLaunch) */
+  Fire: 'fire',
   /** (damage: number) */
   Hurt: 'hurt',
   Died: 'died',
-  /** (health: Health) */
-  HealthChanged: 'health-changed',
+  /** (sound: SoundKey) - a sound the player itself makes (dodge, failed cast). */
+  Sound: 'sound',
 } as const;
 
+/** Snapshot for the HUD. */
+export interface PlayerStatus {
+  className: string;
+  hp: number;
+  maxHp: number;
+  resource: number;
+  maxResource: number;
+  resourceName: string;
+  resourceColour: number;
+  basic: SlotStatus;
+  ability: SlotStatus;
+}
+
+export interface SlotStatus {
+  name: string;
+  /** Fraction of the cooldown still remaining, 0 (ready) .. 1 (just used). */
+  cooldown: number;
+  cost: number;
+  affordable: boolean;
+  texture: string;
+}
+
 const AFTERIMAGE_INTERVAL_MS = 35;
-const RESPAWN_INVULNERABLE_MS = 1500;
+/** Fired shots leave from roughly chest height, not the feet. */
+const MUZZLE_HEIGHT = -2;
 
 export class Player extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
 
-  readonly health = new Health(PLAYER.maxHp);
+  readonly health: Health;
+  readonly mana: Mana;
 
   private mode: PlayerMode = 'normal';
   private facing: Direction = 'down';
-  /** Direction of the next attack or dodge when there is no other input. */
+  /** Direction of the next keyboard attack or dodge. */
   private aim: Vec2 = vectorFromDirection('down');
   private dodgeDirection: Vec2 = vectorFromDirection('down');
 
   private modeEndsAt = 0;
-  private attackReadyAt = 0;
+  private basicReadyAt = 0;
+  private abilityReadyAt = 0;
   private dodgeReadyAt = 0;
   private invulnerableUntil = 0;
   private nextAfterimageAt = 0;
 
-  constructor(scene: Phaser.Scene, x: number, y: number) {
+  constructor(
+    scene: Phaser.Scene,
+    x: number,
+    y: number,
+    readonly classDef: ClassDef,
+  ) {
     super(scene, x, y, TextureKey.Player, 0);
+    this.health = new Health(classDef.maxHp);
+    this.mana = new Mana(classDef.resource.max);
+
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
@@ -68,21 +95,17 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return this.mode !== 'dead';
   }
 
-  override update(time: number, input: InputMap): void {
+  override update(time: number, delta: number, input: InputMap): void {
     if (this.mode === 'dead') return;
 
+    this.mana.regenerate(this.classDef.resource.regenPerSecond, delta);
     if (this.mode !== 'normal' && time >= this.modeEndsAt) this.mode = 'normal';
 
     switch (this.mode) {
       case 'normal':
-        this.updateNormal(time, input);
+      case 'attacking':
+        this.updateControl(time, input);
         break;
-      case 'attacking': {
-        const move = input.moveVector();
-        const speed = PLAYER.moveSpeed * PLAYER.attackMoveFactor;
-        this.setVelocity(move.x * speed, move.y * speed);
-        break;
-      }
       case 'dodging':
         this.setVelocity(
           this.dodgeDirection.x * PLAYER.dodgeSpeed,
@@ -108,7 +131,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.mode === 'dead' || time < this.invulnerableUntil) return false;
 
     const dealt = this.health.damage(damage);
-    this.emit(PlayerEvent.HealthChanged, this.health);
     this.emit(PlayerEvent.Hurt, dealt);
 
     if (this.health.isDead) {
@@ -131,64 +153,114 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   respawn(time: number, x: number, y: number): void {
     this.health.reset();
+    this.mana.reset();
     this.setPosition(x, y).setAngle(0).setAlpha(1).setVelocity(0, 0);
     this.mode = 'normal';
     this.facing = 'down';
     this.aim = vectorFromDirection('down');
-    this.invulnerableUntil = time + RESPAWN_INVULNERABLE_MS;
-    this.emit(PlayerEvent.HealthChanged, this.health);
+    this.basicReadyAt = 0;
+    this.abilityReadyAt = 0;
+    this.invulnerableUntil = time + PLAYER.respawnInvulnerableMs;
   }
 
-  private updateNormal(time: number, input: InputMap): void {
+  status(time: number): PlayerStatus {
+    const { classDef } = this;
+    const slot = (attack: AttackDef, readyAt: number): SlotStatus => ({
+      name: attack.name,
+      cooldown: Phaser.Math.Clamp((readyAt - time) / attack.cooldownMs, 0, 1),
+      cost: attack.cost,
+      affordable: this.mana.canAfford(attack.cost),
+      texture: attack.projectile.texture,
+    });
+    return {
+      className: classDef.name,
+      hp: this.health.current,
+      maxHp: this.health.max,
+      resource: this.mana.current,
+      maxResource: this.mana.max,
+      resourceName: classDef.resource.name,
+      resourceColour: classDef.resource.colour,
+      basic: slot(classDef.basic, this.basicReadyAt),
+      ability: slot(classDef.ability, this.abilityReadyAt),
+    };
+  }
+
+  private updateControl(time: number, input: InputMap): void {
     const move = input.moveVector();
-    if (move.x !== 0 || move.y !== 0) {
-      this.aim = move;
-      this.facing = directionFromVector(move, this.facing);
-    }
+    const moving = move.x !== 0 || move.y !== 0;
+    if (moving) this.aim = move;
+    // While attacking, keep facing the shot instead of the walking direction.
+    if (moving && this.mode !== 'attacking') this.facing = directionFromVector(move, this.facing);
 
     if (input.justPressed('dodge') && time >= this.dodgeReadyAt) {
       this.startDodge(time);
       return;
     }
-    if (input.justPressed('attack') && time >= this.attackReadyAt) {
-      this.startAttack(time, input.mouseAimPoint());
+
+    if (input.justPressed('ability1')) this.tryAttack(time, input, 'ability1');
+    // justPressed catches quick clicks that go down and up between two frames;
+    // isHeld gives auto-fire while the button stays down.
+    else if (input.justPressed('attack') || input.isHeld('attack')) {
+      this.tryAttack(time, input, 'attack');
+    }
+
+    const speed =
+      this.classDef.moveSpeed * (this.mode === 'attacking' ? PLAYER.attackMoveFactor : 1);
+    this.setVelocity(move.x * speed, move.y * speed);
+  }
+
+  private tryAttack(time: number, input: InputMap, action: Action): void {
+    const isAbility = action === 'ability1';
+    const attack = isAbility ? this.classDef.ability : this.classDef.basic;
+    const readyAt = isAbility ? this.abilityReadyAt : this.basicReadyAt;
+    if (time < readyAt) return;
+
+    if (!this.mana.trySpend(attack.cost)) {
+      this.emit(PlayerEvent.Sound, SoundKey.NoMana);
       return;
     }
 
-    this.setVelocity(move.x * PLAYER.moveSpeed, move.y * PLAYER.moveSpeed);
+    if (isAbility) this.abilityReadyAt = time + attack.cooldownMs;
+    else this.basicReadyAt = time + attack.cooldownMs;
+
+    const direction = this.aimDirection(input.mouseAimFor(action));
+    this.facing = directionFromVector(direction, this.facing);
+    this.mode = 'attacking';
+    this.modeEndsAt = time + PLAYER.attackRecoveryMs;
+
+    const crit = Math.random() < this.classDef.critChance;
+    const launch: ProjectileLaunch = {
+      def: attack.projectile,
+      x: this.x + direction.x * PLAYER.muzzleDistance,
+      y: this.y + MUZZLE_HEIGHT + direction.y * PLAYER.muzzleDistance,
+      direction,
+      multiplier: crit ? this.classDef.critMultiplier : 1,
+      crit,
+    };
+    this.emit(PlayerEvent.Fire, launch);
   }
 
-  private startAttack(time: number, aimPoint: Vec2 | null): void {
-    if (aimPoint) {
-      const toPointer = normalize({ x: aimPoint.x - this.x, y: aimPoint.y - this.y });
-      if (toPointer.x !== 0 || toPointer.y !== 0) this.aim = toPointer;
+  /** Aim at the cursor for mouse attacks, otherwise along the last movement direction. */
+  private aimDirection(mousePoint: Vec2 | null): Vec2 {
+    if (mousePoint) {
+      const toPointer = normalize({ x: mousePoint.x - this.x, y: mousePoint.y - this.y });
+      if (toPointer.x !== 0 || toPointer.y !== 0) return toPointer;
     }
-    this.facing = directionFromVector(this.aim, this.facing);
-    this.mode = 'attacking';
-    this.modeEndsAt = time + PLAYER.attackDurationMs;
-    this.attackReadyAt = time + PLAYER.attackCooldownMs;
-
-    const attack: AttackInfo = {
-      x: this.x + this.aim.x * PLAYER.attackReach,
-      y: this.y + 2 + this.aim.y * PLAYER.attackReach,
-      radius: PLAYER.attackRadius,
-      direction: { ...this.aim },
-      power: PLAYER.attackPower,
-    };
-    this.emit(PlayerEvent.Attack, attack);
+    return { ...this.aim };
   }
 
   private startDodge(time: number): void {
     this.dodgeDirection = { ...this.aim };
     this.mode = 'dodging';
     this.modeEndsAt = time + PLAYER.dodgeMs;
-    this.dodgeReadyAt = time + PLAYER.dodgeMs + PLAYER.dodgeCooldownMs;
+    this.dodgeReadyAt = time + PLAYER.dodgeMs + this.classDef.dodgeCooldownMs;
     this.invulnerableUntil = Math.max(this.invulnerableUntil, time + PLAYER.dodgeMs);
     this.nextAfterimageAt = time;
+    this.emit(PlayerEvent.Sound, SoundKey.Dodge);
   }
 
   private updateAnimation(): void {
-    const moving = this.body.velocity.lengthSq() > 1 && this.mode !== 'attacking';
+    const moving = this.body.velocity.lengthSq() > 1;
     const key = moving ? playerAnim.walk(this.facing) : playerAnim.idle(this.facing);
     this.anims.timeScale = this.mode === 'dodging' ? 2 : 1;
     this.play(key, true);
