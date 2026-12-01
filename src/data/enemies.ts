@@ -44,3 +44,36 @@ export const SLIME: SlimeDef = {
   hopMs: 280,
   recoverMs: 650,
 };
+
+export interface WolfDef extends EnemyDef {
+  chaseSpeed: number;
+  /** Distance at which the wolf stops running and crouches to leap. */
+  leapRange: number;
+  /** Crouch time before the leap. This is the player's warning. */
+  windupMs: number;
+  leapSpeed: number;
+  leapMs: number;
+  recoverMs: number;
+}
+
+export const WOLF: WolfDef = {
+  id: 'wolf',
+  name: 'Forest Wolf',
+  texture: 'wolf',
+  maxHp: 6,
+  contactDamage: 6,
+  wanderSpeed: 18,
+  aggroRange: 110,
+  leashRange: 180,
+  respawnSeconds: 30,
+  xp: 6,
+  chaseSpeed: 58,
+  leapRange: 60,
+  windupMs: 420,
+  leapSpeed: 240,
+  leapMs: 260,
+  recoverMs: 800,
+};
+
+/** Every enemy type that can be placed in a map, by the `enemyId` property used in Tiled. */
+export type EnemyId = 'slime' | 'wolf';

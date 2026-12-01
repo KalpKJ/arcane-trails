@@ -195,6 +195,54 @@ function drawSlime() {
   c.save(path.join(OUT, 'sprites/slime.png'));
 }
 
+// ---------------------------------------------------------------------------
+// Wolf: 4 frames facing right (run A, run B, crouch = wind-up, leap). Flipped in code for left.
+// ---------------------------------------------------------------------------
+const WOLF_PALETTE = {
+  o: '#2a2430',
+  g: '#8a8f9e',
+  G: '#5d6170',
+  w: '#c8ccd6',
+  e: '#e8c84a',
+  n: '#1a1420',
+};
+const WOLF_BODY = [
+  '..........o.o...',
+  '.........ogog...',
+  '.........ogggoo.',
+  'o.......oggeggno',
+  'og.....ogggggoo.',
+  '.ogooooggggggo..',
+  '..oGggggggggwo..',
+  '..oGGgggggggwo..',
+  '...oGGGgggwwo...',
+];
+const WOLF_FRAMES = [
+  {
+    bodyY: 4,
+    legs: ['...oGo.....oGo..', '..oGo.......oGo.', '..oo.........oo.'],
+  },
+  {
+    bodyY: 4,
+    legs: ['....oGo...oGo...', '....oGo...oGo...', '....oo....oo....'],
+  },
+  { bodyY: 6, legs: ['...oGo....oGo...'] },
+  {
+    bodyY: 2,
+    legs: ['..oGo.......oGo.', '.oGo.........oGo', 'oo............oo'],
+  },
+];
+
+function drawWolf() {
+  const c = new PixelCanvas(T * WOLF_FRAMES.length, T);
+  WOLF_FRAMES.forEach(({ bodyY, legs }, i) => {
+    c.pattern(i * T, bodyY, WOLF_BODY, WOLF_PALETTE);
+    c.pattern(i * T, bodyY + WOLF_BODY.length, legs, WOLF_PALETTE);
+  });
+  c.save(path.join(OUT, 'sprites/wolf.png'));
+}
+
 drawTileset();
 drawPlayer();
 drawSlime();
+drawWolf();
