@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { MapKey, TextureKey, TILESET_NAME } from '../assets';
 import { Player, PlayerEvent, type AttackInfo } from '../entities/Player';
-import { Slime, SlimeEvent } from '../entities/Slime';
+import { EnemyEvent } from '../entities/enemies/Enemy';
+import { Slime } from '../entities/enemies/Slime';
 import { GameEvent } from '../events';
 import { calculateDamage } from '../systems/combat';
 import type { Health } from '../systems/Health';
@@ -92,7 +93,7 @@ export class WorldScene extends Phaser.Scene {
     const enemyObjects = map.filterObjects('Objects', (obj) => obj.type === 'enemy') ?? [];
     return enemyObjects.map((obj) => {
       const slime = new Slime(this, obj.x ?? 0, obj.y ?? 0);
-      slime.on(SlimeEvent.Died, this.handleSlimeDeath, this);
+      slime.on(EnemyEvent.Died, this.handleSlimeDeath, this);
       return slime;
     });
   }
@@ -109,7 +110,7 @@ export class WorldScene extends Phaser.Scene {
       if (distance > attack.radius + slime.body.halfWidth) continue;
 
       const damage = calculateDamage({ power: attack.power });
-      if (slime.takeHit(this.time.now, damage, this.player)) hitSomething = true;
+      if (slime.takeHit(this.time.now, damage, this.player, 190)) hitSomething = true;
     }
 
     if (hitSomething) {
