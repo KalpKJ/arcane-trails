@@ -9,9 +9,8 @@ export default defineConfig({
     chunkSizeWarningLimit: 2000, // Phaser alone is ~1.2 MB minified.
     rollupOptions: {
       output: {
-        manualChunks: {
-          phaser: ['phaser'],
-        },
+        // Keep Phaser in its own chunk so game-code changes don't bust its cache.
+        manualChunks: (id) => (id.includes('node_modules/phaser') ? 'phaser' : undefined),
       },
     },
   },

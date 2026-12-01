@@ -1,0 +1,27 @@
+import Phaser from 'phaser';
+import { DEBUG, GAME_HEIGHT, GAME_WIDTH } from './config';
+import { BootScene } from './scenes/BootScene';
+
+const game = new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: GAME_WIDTH,
+  height: GAME_HEIGHT,
+  backgroundColor: '#14121b',
+  pixelArt: true,
+  roundPixels: true,
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+  },
+  physics: {
+    default: 'arcade',
+    arcade: { debug: DEBUG },
+  },
+  scene: [BootScene],
+});
+
+// Handy for poking at the game from the browser console during development.
+if (import.meta.env.DEV) {
+  (window as unknown as { game: Phaser.Game }).game = game;
+}
