@@ -1,10 +1,27 @@
 /** A value between 0 and `max`: the shared base for health, mana and similar bars. */
 export class Meter {
   protected value: number;
+  private maxValue: number;
 
-  constructor(public readonly max: number) {
+  constructor(max: number) {
     if (max <= 0) throw new Error(`Meter max must be positive, got ${max}`);
+    this.maxValue = max;
     this.value = max;
+  }
+
+  get max(): number {
+    return this.maxValue;
+  }
+
+  /**
+   * Changes the maximum (level-ups, equipment). A higher max also raises the current value
+   * by the same amount, so equipping +6 HP gives 6 HP now; a lower max only clamps.
+   */
+  setMax(max: number): void {
+    if (max <= 0) throw new Error(`Meter max must be positive, got ${max}`);
+    const increase = Math.max(0, max - this.maxValue);
+    this.maxValue = max;
+    this.value = Math.min(max, this.value + increase);
   }
 
   /** Whole-number value for display and rules. Fractions accumulate internally (e.g. regen). */

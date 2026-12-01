@@ -19,6 +19,15 @@ describe('Mana', () => {
     expect(mana.canAfford(11.2)).toBe(true);
   });
 
+  it('raises the current value when the max goes up and clamps when it goes down', () => {
+    const mana = new Mana(20);
+    mana.trySpend(10);
+    mana.setMax(26);
+    expect(mana.current).toBe(16);
+    mana.setMax(12);
+    expect(mana.current).toBe(12);
+  });
+
   it('never regenerates above max', () => {
     const mana = new Mana(10);
     mana.regenerate(100, 1000);
