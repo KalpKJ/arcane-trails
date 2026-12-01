@@ -59,8 +59,9 @@ export class Inventory {
     });
   }
 
-  canEquip(id: ItemId): EquipResult {
-    const item = getItem(id);
+  /** Accepts an id or a definition (e.g. one read from the equipped list). */
+  canEquip(itemOrId: ItemId | ItemDef): EquipResult {
+    const item = typeof itemOrId === 'string' ? getItem(itemOrId) : itemOrId;
     if (item.weaponType && item.weaponType !== this.classDef.weapon) {
       const plural = item.weaponType === 'bow' ? 'Bows' : 'Staves';
       return { ok: false, reason: `${plural} can't be used by the ${this.classDef.name}` };
