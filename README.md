@@ -39,8 +39,8 @@ Add `?debug` to the URL to draw physics bodies.
 | Esc or P                    | Pause                                          |
 | M                           | Mute                                           |
 
-**Choosing a class:** until the class selection screen exists, add or
-(default) to the URL.
+**Choosing a class:** until the class selection screen exists, add `?class=hunter` or
+`?class=arcanist` (default) to the URL, e.g. http://localhost:5173/?class=hunter.
 
 Bindings live in `src/systems/InputMap.ts` (`DEFAULT_BINDINGS`).
 
