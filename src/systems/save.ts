@@ -1,0 +1,91 @@
+import type { ClassId } from '../data/classes';
+import { EQUIP_SLOTS, type EquipSlot } from '../data/items';
+import { isMapId, type MapId } from '../data/maps';
+import type { QuestProgress } from './QuestLog';
+
+/** Bump when the save format changes incompatibly, and add a migration in parseSave. */
+export const SAVE_VERSION = 1;
+const STORAGE_KEY = 'arcane-trails:save';
+
+export interface SaveData {
+  version: typeof SAVE_VERSION;
+  savedAt: string;
+  classId: ClassId;
+  level: number;
+  xp: number;
+  gold: number;
+  bag: string[];
+  equipped: Record<EquipSlot, string | null>;
+  hp: number;
+  mana: number;
+  quests: Record<string, QuestProgress>;
+  openedChests: string[];
+  map: MapId;
+  /** Spawn point to place the player at when the save is loaded. */
+  spawn: string;
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isStringArray = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every((s) => typeof s === 'string');
+
+/**
+ * Validates untrusted save data (it comes from localStorage and can be edited by hand).
+ * Returns null if it is unusable. Unknown item and quest ids are filtered later by the
+ * systems that load them, so saves survive content changes.
+ */
+export function parseSave(raw: unknown): SaveData | null {
+  if (!isRecord(raw) || raw.version !== SAVE_VERSION) return null;
+  const { classId, equipped, quests } = raw;
+
+  if (classId !== 'arcanist' && classId !== 'hunter') return null;
+  if (!isMapId(raw.map) || typeof raw.spawn !== 'string') return null;
+  for (const key of ['level', 'xp', 'gold', 'hp', 'mana'] as const) {
+    if (!isNumber(raw[key])) return null;
+  }
+  if (!isStringArray(raw.bag) || !isStringArray(raw.openedChests)) return null;
+  if (!isRecord(equipped)) return null;
+  for (const slot of EQUIP_SLOTS) {
+    const value = equipped[slot];
+    if (value !== null && typeof value !== 'string') return null;
+  }
+  if (!isRecord(quests)) return null;
+  for (const progress of Object.values(quests)) {
+    if (!isRecord(progress) || !isNumber(progress.step) || !isNumber(progress.count)) return null;
+  }
+
+  return raw as unknown as SaveData;
+}
+
+/** localStorage access, guarded: storage can be unavailable (privacy modes, iframes). */
+export const saveStorage = {
+  load(): SaveData | null {
+    try {
+      const text = window.localStorage.getItem(STORAGE_KEY);
+      return text ? parseSave(JSON.parse(text)) : null;
+    } catch (error) {
+      console.warn('Could not read the save', error);
+      return null;
+    }
+  },
+
+  save(data: SaveData): boolean {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      return true;
+    } catch (error) {
+      console.warn('Could not write the save', error);
+      return false;
+    }
+  },
+
+  clear(): void {
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Nothing to clear.
+    }
+  },
+};

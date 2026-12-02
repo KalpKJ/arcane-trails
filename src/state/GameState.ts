@@ -1,0 +1,90 @@
+import type Phaser from 'phaser';
+import { CLASSES, type ClassDef, type ClassId } from '../data/classes';
+import { START_MAP, START_SPAWN, type MapId } from '../data/maps';
+import { Inventory } from '../systems/Inventory';
+import { Progression } from '../systems/progression';
+import { QuestLog } from '../systems/QuestLog';
+import { SAVE_VERSION, type SaveData } from '../systems/save';
+
+const REGISTRY_KEY = 'game-state';
+
+/**
+ * Everything about the current playthrough that must survive changing maps and
+ * reloading the page. Scenes come and go; this stays.
+ */
+export class GameState {
+  /** Opened chests, by "mapId/chestName", so they stay open. */
+  readonly openedChests: Set<string>;
+  /** Health and mana carried between maps. null means "full". */
+  hp: number | null = null;
+  mana: number | null = null;
+
+  private constructor(
+    readonly classDef: ClassDef,
+    readonly progression: Progression,
+    readonly inventory: Inventory,
+    readonly quests: QuestLog,
+    openedChests: Iterable<string>,
+    public map: MapId,
+    public spawn: string,
+  ) {
+    this.openedChests = new Set(openedChests);
+  }
+
+  static newGame(classId: ClassId): GameState {
+    const classDef = CLASSES[classId];
+    return new GameState(
+      classDef,
+      new Progression(),
+      new Inventory(classDef),
+      new QuestLog(),
+      [],
+      START_MAP,
+      START_SPAWN,
+    );
+  }
+
+  static fromSave(save: SaveData): GameState {
+    const classDef = CLASSES[save.classId];
+    const state = new GameState(
+      classDef,
+      Progression.restore(save.level, save.xp),
+      Inventory.restore(classDef, save),
+      QuestLog.fromJSON(save.quests),
+      save.openedChests,
+      save.map,
+      save.spawn,
+    );
+    state.hp = save.hp;
+    state.mana = save.mana;
+    return state;
+  }
+
+  toSave(): SaveData {
+    return {
+      version: SAVE_VERSION,
+      savedAt: new Date().toISOString(),
+      classId: this.classDef.id,
+      level: this.progression.level,
+      xp: this.progression.xp,
+      ...this.inventory.toJSON(),
+      hp: this.hp ?? Number.MAX_SAFE_INTEGER,
+      mana: this.mana ?? Number.MAX_SAFE_INTEGER,
+      quests: this.quests.toJSON(),
+      openedChests: [...this.openedChests],
+      map: this.map,
+      spawn: this.spawn,
+    };
+  }
+
+  // Stored in the game registry so every scene can reach it.
+  static get(game: Phaser.Game): GameState {
+    const state = game.registry.get(REGISTRY_KEY) as GameState | undefined;
+    if (!state) throw new Error('No game in progress');
+    return state;
+  }
+
+  static set(game: Phaser.Game, state: GameState): void {
+    game.registry.set(REGISTRY_KEY, state);
+  }
+}

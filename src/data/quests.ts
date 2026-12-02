@@ -1,0 +1,59 @@
+import type { ClassId } from './classes';
+import type { EnemyId } from './enemies';
+import type { ItemId } from './items';
+
+export type NpcId = 'guildmaster' | 'assistant' | 'merchant' | 'villager';
+
+/** One step of a quest. Steps are completed in order. */
+export type Objective =
+  | { type: 'reach'; zone: string; text: string }
+  | { type: 'kill'; enemyId: EnemyId; count: number; text: string }
+  | { type: 'talk'; npcId: NpcId; text: string };
+
+export interface QuestDef {
+  id: string;
+  name: string;
+  objectives: Objective[];
+  rewards: {
+    gold: number;
+    xp: number;
+    /** Item given on completion, chosen by class so it is always usable. */
+    item?: Record<ClassId, ItemId>;
+  };
+}
+
+const defineQuests = <T extends Record<string, Omit<QuestDef, 'id'>>>(quests: T) =>
+  Object.fromEntries(Object.entries(quests).map(([id, q]) => [id, { ...q, id }])) as {
+    [K in keyof T]: QuestDef;
+  };
+
+/** Quest ids are stored in save files, so don't rename one once it has shipped. */
+export const QUESTS = defineQuests({
+  'slime-bounty': {
+    name: 'Guild Bounty: Slimes',
+    objectives: [
+      { type: 'kill', enemyId: 'slime', count: 5, text: 'Defeat Forest Slimes' },
+      { type: 'talk', npcId: 'guildmaster', text: 'Report to Guildmaster Rowan' },
+    ],
+    rewards: { gold: 30, xp: 15 },
+  },
+  'missing-herbalist': {
+    name: 'The Missing Herbalist',
+    objectives: [
+      { type: 'reach', zone: 'herbalist-camp', text: "Find Elin's camp in Whispering Woods" },
+      { type: 'kill', enemyId: 'wolf', count: 3, text: 'Drive off the wolves' },
+      { type: 'talk', npcId: 'assistant', text: 'Tell Mira what you found' },
+    ],
+    rewards: {
+      gold: 60,
+      xp: 40,
+      item: { arcanist: 'crystal-staff', hunter: 'ashwood-bow' },
+    },
+  },
+});
+
+export type QuestId = keyof typeof QUESTS;
+
+export function isQuestId(value: unknown): value is QuestId {
+  return typeof value === 'string' && value in QUESTS;
+}

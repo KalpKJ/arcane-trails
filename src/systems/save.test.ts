@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { GameState } from '../state/GameState';
+import { parseSave } from './save';
+
+function playedState(): GameState {
+  const state = GameState.newGame('hunter');
+  state.progression.addXp(15);
+  state.inventory.addGold(42);
+  state.inventory.add('longbow');
+  state.inventory.equip('longbow');
+  state.quests.start('missing-herbalist');
+  state.quests.notify({ type: 'reach', zone: 'herbalist-camp' });
+  state.openedChests.add('whispering-woods/chest-16-14');
+  state.map = 'whispering-woods';
+  state.spawn = 'from-village';
+  state.hp = 20;
+  state.mana = 11;
+  return state;
+}
+
+describe('save round trip', () => {
+  it('restores everything that was saved', () => {
+    const original = playedState();
+    const json = JSON.parse(JSON.stringify(original.toSave())) as unknown;
+    const parsed = parseSave(json);
+    expect(parsed).not.toBeNull();
+
+    const restored = GameState.fromSave(parsed!);
+    expect(restored.classDef.id).toBe('hunter');
+    expect(restored.progression.level).toBe(original.progression.level);
+    expect(restored.progression.xp).toBe(original.progression.xp);
+    expect(restored.inventory.toJSON()).toEqual(original.inventory.toJSON());
+    expect(restored.quests.toJSON()).toEqual(original.quests.toJSON());
+    expect([...restored.openedChests]).toEqual([...original.openedChests]);
+    expect(restored.map).toBe('whispering-woods');
+    expect(restored.spawn).toBe('from-village');
+    expect(restored.hp).toBe(20);
+  });
+});
+
+describe('parseSave', () => {
+  const valid = () => JSON.parse(JSON.stringify(playedState().toSave())) as Record<string, unknown>;
+
+  it('rejects junk and other versions', () => {
+    expect(parseSave(null)).toBeNull();
+    expect(parseSave('save')).toBeNull();
+    expect(parseSave({ ...valid(), version: 99 })).toBeNull();
+  });
+
+  it('rejects missing or mistyped fields', () => {
+    expect(parseSave({ ...valid(), classId: 'wizard' })).toBeNull();
+    expect(parseSave({ ...valid(), gold: '100' })).toBeNull();
+    expect(parseSave({ ...valid(), map: 'atlantis' })).toBeNull();
+    expect(parseSave({ ...valid(), bag: [1, 2] })).toBeNull();
+  });
+
+  it('keeps unknown items out of the restored inventory', () => {
+    const save = parseSave({ ...valid(), bag: ['longbow', 'removed-item'] });
+    const restored = GameState.fromSave(save!);
+    expect(restored.inventory.items).toEqual(['longbow']);
+  });
+
+  it("moves an equipped weapon the class can't use back into the bag", () => {
+    const data = valid();
+    const save = parseSave({
+      ...data,
+      equipped: { ...(data.equipped as object), weapon: 'oak-staff' },
+    });
+    const restored = GameState.fromSave(save!);
+    expect(restored.inventory.equippedIn('weapon')).toBeNull();
+    expect(restored.inventory.items).toContain('oak-staff');
+  });
+});

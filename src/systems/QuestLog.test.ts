@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import { NPCS, pickDialogue } from '../data/npcs';
+import { QuestLog } from './QuestLog';
+
+describe('QuestLog', () => {
+  it('starts quests once', () => {
+    const log = new QuestLog();
+    expect(log.status('slime-bounty')).toBe('not-started');
+    expect(log.start('slime-bounty')).toBe(true);
+    expect(log.start('slime-bounty')).toBe(false);
+    expect(log.status('slime-bounty')).toBe('active');
+  });
+
+  it('counts kills, then moves to the next objective', () => {
+    const log = new QuestLog();
+    log.start('slime-bounty');
+    for (let i = 0; i < 4; i++) {
+      expect(log.notify({ type: 'kill', enemyId: 'slime' })).toEqual([
+        { questId: 'slime-bounty', kind: 'progress' },
+      ]);
+    }
+    expect(log.notify({ type: 'kill', enemyId: 'slime' })).toEqual([
+      { questId: 'slime-bounty', kind: 'step' },
+    ]);
+    expect(log.isWaitingOn('slime-bounty', 'guildmaster')).toBe(true);
+  });
+
+  it('ignores events for other objectives and inactive quests', () => {
+    const log = new QuestLog();
+    expect(log.notify({ type: 'kill', enemyId: 'slime' })).toEqual([]);
+    log.start('missing-herbalist');
+    // Wolves don't count until the camp has been found.
+    expect(log.notify({ type: 'kill', enemyId: 'wolf' })).toEqual([]);
+    expect(log.notify({ type: 'reach', zone: 'herbalist-camp' })).toHaveLength(1);
+    expect(log.currentObjective('missing-herbalist')?.type).toBe('kill');
+  });
+
+  it('completes when the final objective is done', () => {
+    const log = new QuestLog();
+    log.start('slime-bounty');
+    for (let i = 0; i < 5; i++) log.notify({ type: 'kill', enemyId: 'slime' });
+    expect(log.notify({ type: 'talk', npcId: 'guildmaster' })).toEqual([
+      { questId: 'slime-bounty', kind: 'complete' },
+    ]);
+    expect(log.status('slime-bounty')).toBe('complete');
+    expect(log.activeQuests()).toEqual([]);
+  });
+
+  it('round-trips through JSON and drops unknown quests', () => {
+    const log = new QuestLog();
+    log.start('missing-herbalist');
+    log.notify({ type: 'reach', zone: 'herbalist-camp' });
+    log.notify({ type: 'kill', enemyId: 'wolf' });
+    const restored = QuestLog.fromJSON({
+      ...log.toJSON(),
+      'deleted-quest': { step: 0, count: 0, complete: false },
+    });
+    expect(restored.progress('missing-herbalist')).toEqual({ step: 1, count: 1, complete: false });
+    expect(restored.activeQuests()).toEqual(['missing-herbalist']);
+  });
+});
+
+describe('pickDialogue', () => {
+  it('follows quest progress', () => {
+    const log = new QuestLog();
+    const rowan = NPCS.guildmaster;
+    expect(pickDialogue(rowan, log).actions).toEqual([
+      { type: 'startQuest', quest: 'slime-bounty' },
+    ]);
+    log.start('slime-bounty');
+    expect(pickDialogue(rowan, log).lines[0]).toMatch(/thickest/);
+    for (let i = 0; i < 5; i++) log.notify({ type: 'kill', enemyId: 'slime' });
+    expect(pickDialogue(rowan, log).lines[0]).toMatch(/cleared/);
+    log.notify({ type: 'talk', npcId: 'guildmaster' });
+    expect(pickDialogue(rowan, log).when).toBeUndefined();
+  });
+
+  it('gives every NPC a fallback entry', () => {
+    const log = new QuestLog();
+    for (const npc of Object.values(NPCS)) {
+      expect(npc.dialogue.at(-1)?.when).toBeUndefined();
+      expect(() => pickDialogue(npc, log)).not.toThrow();
+    }
+  });
+});
