@@ -38,9 +38,13 @@ Add `?debug` to the URL to draw physics bodies.
 | Space or Shift              | Dodge (brief invulnerability)                  |
 | E                           | Talk, open chests, use shrines                 |
 | L or 1                      | Cast Light Orb (once learned)                  |
+| Q                           | Drink a health potion                          |
 | I or Tab                    | Inventory: equip items, compare stats          |
-| Esc or P                    | Pause                                          |
+| Esc or P                    | Pause menu (settings, save and quit)           |
 | M                           | Mute                                           |
+
+Gameplay keys can be remapped in **Settings** (pause menu or title screen); the defaults are
+shown above. Esc, Enter, M and P stay fixed so nobody can lock themselves out of the menus.
 
 **Quick testing:** the game starts on the class selection screen. Add `?class=hunter` or
 `?class=arcanist` to the URL to skip it, e.g. http://localhost:5173/?class=hunter.
@@ -52,7 +56,12 @@ Add `?debug` to the URL to draw physics bodies.
 - Items live in `src/data/items.ts`. Weapons are class-specific (staves or bows).
 - Defeat sends you back to the entrance you used to enter the current area (the checkpoint)
   and drops 25% of your gold in a satchel where you fell. Walk back to it to recover the gold.
-  The satchel is not saved, so reloading the page loses it.
+  The satchel is saved, so it waits for you even after a reload.
+- **Health potions** heal 40% of your health (Q). You start with 2, can carry 9, find them on
+  slimes and wolves, and buy them from Tobin. Arriving in **Willowbrook** fully restores you.
+- **Music** is original chiptune played live by `src/systems/music/MusicPlayer.ts` from the
+  patterns in `src/data/music.ts`; each area has its own theme and bosses switch to a battle track.
+- Volume, mute and key bindings are kept in localStorage separately from the save.
 - The game **autosaves** to the browser's localStorage when you change area, make quest
   progress, level up, open a chest or close a menu. The title screen offers **Continue**.
   Starting a new game replaces the save. No account or server is involved.
@@ -65,6 +74,8 @@ Add `?debug` to the URL to draw physics bodies.
 
 | What                 | File                                            |
 | -------------------- | ----------------------------------------------- |
+| Music                | `src/data/music.ts`                             |
+| Credits screen       | `src/data/credits.ts`                           |
 | Classes and attacks  | `src/data/classes.ts`                           |
 | Enemies and loot     | `src/data/enemies.ts`                           |
 | Items                | `src/data/items.ts`                             |
@@ -139,6 +150,7 @@ tools/              Node scripts that generate placeholder assets
 ## Deployment
 
 The game is a static site. `npm run build` produces `dist/`, which can be hosted anywhere.
+The full step-by-step release checklist is in [docs/RELEASE.md](docs/RELEASE.md).
 
 - **GitHub Pages:** `.github/workflows/deploy.yml` publishes `main` automatically, but only
   once the repository is public (Pages is free for public repos only). After making it public:

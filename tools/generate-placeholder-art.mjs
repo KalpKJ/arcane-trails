@@ -525,3 +525,20 @@ drawCrystal();
 drawShrine();
 drawBarrier();
 drawBoss();
+
+// ---------------------------------------------------------------------------
+// Favicon: a lumen crystal on a dark tile, 32x32 (served from public/).
+// ---------------------------------------------------------------------------
+function drawFavicon() {
+  const c = new PixelCanvas(32, 32);
+  c.rect(0, 0, 32, 32, '#14121b');
+  c.ellipse(16, 27, 9, 2.5, '#2a2438');
+  for (let y = 4; y < 27; y++) {
+    const half = y < 12 ? Math.ceil((y - 3) * 0.9) : 7;
+    c.rect(16 - half, y, half * 2, 1, '#2f8fb0');
+    if (half > 2) c.rect(16 - half + 2, y, half - 2, 1, '#6fe0ff');
+  }
+  c.rect(12, 8, 2, 14, '#e8fbff');
+  c.save(path.resolve('public/favicon.png'));
+}
+drawFavicon();
