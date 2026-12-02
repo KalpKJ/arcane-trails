@@ -4,7 +4,7 @@ import { START_MAP, START_SPAWN, type MapId } from '../data/maps';
 import { Inventory } from '../systems/Inventory';
 import { Progression } from '../systems/progression';
 import { QuestLog } from '../systems/QuestLog';
-import { SAVE_VERSION, type SaveData } from '../systems/save';
+import { SAVE_VERSION, type SatchelSave, type SaveData } from '../systems/save';
 
 const REGISTRY_KEY = 'game-state';
 
@@ -20,6 +20,8 @@ export class GameState {
   /** Health and mana carried between maps. null means "full". */
   hp: number | null = null;
   mana: number | null = null;
+  /** Gold dropped on the last defeat, waiting to be picked up. */
+  satchel: SatchelSave | null = null;
 
   private constructor(
     readonly classDef: ClassDef,
@@ -63,6 +65,7 @@ export class GameState {
     );
     state.hp = save.hp;
     state.mana = save.mana;
+    state.satchel = save.satchel ?? null;
     return state;
   }
 
@@ -79,6 +82,7 @@ export class GameState {
       quests: this.quests.toJSON(),
       openedChests: [...this.openedChests],
       flags: [...this.flags],
+      satchel: this.satchel,
       map: this.map,
       spawn: this.spawn,
     };

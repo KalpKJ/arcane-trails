@@ -264,6 +264,15 @@ const SOUNDS = {
       voice({ wave: 'sine', freq: 660, freqEnd: 1320, duration: 0.35, volume: 0.3 }),
       voice({ wave: 'triangle', freq: 990, freqEnd: 1980, duration: 0.3, volume: 0.15 }),
     ),
+  // Gulps rising in pitch, then a soft chime.
+  potion: () =>
+    sequence(
+      ...[300, 380, 460].map((freq, i) => [
+        i * 0.09,
+        voice({ wave: 'sine', freq, freqEnd: freq * 1.6, duration: 0.08, volume: 0.35 }),
+      ]),
+      [0.3, voice({ wave: 'triangle', freq: 1047, duration: 0.35, volume: 0.2 })],
+    ),
 };
 
 /** Plays voices one after another: each entry is [start time in seconds, samples]. */

@@ -24,6 +24,14 @@ export function createGeneratedTextures(scene: Phaser.Scene): void {
     g.fillStyle(0xffffff).fillCircle(5, 5, 1.5);
   });
 
+  // A small red flask.
+  bake(TextureKey.Potion, 10, 12, () => {
+    g.fillStyle(0x2a1f2e).fillRect(3, 0, 4, 4).fillCircle(5, 7.5, 4.5);
+    g.fillStyle(0xc8b896).fillRect(4, 1, 2, 2);
+    g.fillStyle(0xd94f4f).fillCircle(5, 7.5, 3.5);
+    g.fillStyle(0xff9a9a).fillRect(3, 6, 1, 2);
+  });
+
   createLightGlow(scene);
 
   // White ring, tinted and scaled for explosions.

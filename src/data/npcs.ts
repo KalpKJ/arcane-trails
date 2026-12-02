@@ -182,6 +182,9 @@ export function pickDialogue(npc: NpcDef, quests: QuestLog): DialogueEntry {
   return entry;
 }
 
+/** Price of one health potion at Tobin's. */
+export const POTION_PRICE = 15;
+
 /** What Tobin sells, and for how much. Items sell back for half price. */
 export const SHOP_STOCK: { id: ItemId; price: number }[] = [
   { id: 'oak-staff', price: 40 },

@@ -1,40 +1,9 @@
 import Phaser from 'phaser';
 import { normalize, type Vec2 } from '../utils/vector';
+import { DEFAULT_BINDINGS, type Action, type KeyBindings } from './bindings';
+import { settings } from './settings';
 
-/** Every game action the player can trigger. Gameplay code reads actions, never raw keys. */
-export type Action =
-  | 'up'
-  | 'down'
-  | 'left'
-  | 'right'
-  | 'attack'
-  | 'ability1'
-  | 'spell1'
-  | 'dodge'
-  | 'interact'
-  | 'pause'
-  | 'mute'
-  | 'inventory'
-  | 'confirm';
-
-export type KeyBindings = Record<Action, string[]>;
-
-/** Default keyboard bindings. Key names are Phaser KeyCodes names (e.g. 'W', 'UP', 'SPACE'). */
-export const DEFAULT_BINDINGS: KeyBindings = {
-  up: ['W', 'UP'],
-  down: ['S', 'DOWN'],
-  left: ['A', 'LEFT'],
-  right: ['D', 'RIGHT'],
-  attack: ['J'],
-  ability1: ['K'],
-  spell1: ['L', 'ONE'],
-  dodge: ['SPACE', 'SHIFT'],
-  interact: ['E'],
-  pause: ['ESC', 'P'],
-  mute: ['M'],
-  inventory: ['I', 'TAB'],
-  confirm: ['ENTER'],
-};
+export { DEFAULT_BINDINGS, type Action, type KeyBindings };
 
 /** Mouse buttons that also trigger actions. Mouse presses aim at the cursor. */
 const MOUSE_BUTTONS: Partial<Record<Action, 'left' | 'right'>> = {
@@ -55,26 +24,36 @@ export class InputMap {
   private readonly pendingMousePresses = new Set<Action>();
   private readonly mousePressedThisFrame = new Set<Action>();
 
-  constructor(
-    private readonly scene: Phaser.Scene,
-    bindings: KeyBindings = DEFAULT_BINDINGS,
-  ) {
-    const keyboard = scene.input.keyboard;
-    if (!keyboard) throw new Error('Keyboard input is not available');
+  constructor(private readonly scene: Phaser.Scene) {
+    if (!scene.input.keyboard) throw new Error('Keyboard input is not available');
+    this.setBindings(settings.get().bindings);
 
-    for (const action of ACTIONS) {
-      this.keys.set(
-        action,
-        bindings[action].map((name) => keyboard.addKey(name, true)),
-      );
-    }
+    // Follow key remapping from the settings screen without restarting the scene.
+    const unsubscribe = settings.subscribe((next) => this.setBindings(next.bindings));
 
     // Right-click is an ability, so don't open the browser menu.
     scene.input.mouse?.disableContextMenu();
     scene.input.on(Phaser.Input.Events.POINTER_DOWN, this.onPointerDown, this);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      unsubscribe();
       scene.input.off(Phaser.Input.Events.POINTER_DOWN, this.onPointerDown, this);
     });
+  }
+
+  /** Points every action at its keys. Unknown key names fall back to the defaults. */
+  setBindings(bindings: KeyBindings): void {
+    const keyboard = this.scene.input.keyboard;
+    if (!keyboard) return;
+    const codes = Phaser.Input.Keyboard.KeyCodes as Record<string, number>;
+    this.keys.clear();
+    for (const action of ACTIONS) {
+      const names = bindings[action].filter((name) => name in codes);
+      const usable = names.length > 0 ? names : DEFAULT_BINDINGS[action];
+      this.keys.set(
+        action,
+        usable.map((name) => keyboard.addKey(name, true)),
+      );
+    }
   }
 
   /** Snapshot one-shot presses for this frame. */

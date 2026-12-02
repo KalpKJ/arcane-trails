@@ -4,6 +4,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Arcane Trails</title>
+    <meta
+      name="description"
+      content="A small pixel-art fantasy adventure you can play in your browser. Choose a class, explore, and find out what is waking the old magic."
+    />
+    <meta name="theme-color" content="#14121b" />
+    <meta property="og:title" content="Arcane Trails" />
+    <meta
+      property="og:description"
+      content="A small pixel-art fantasy adventure you can play in your browser."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/png" href="./favicon.png" />
     <style>
       html,
       body {
@@ -19,9 +31,17 @@
       canvas {
         image-rendering: pixelated;
       }
+      noscript {
+        color: #f2ead3;
+        font-family: sans-serif;
+        display: block;
+        padding: 2rem;
+        text-align: center;
+      }
     </style>
   </head>
   <body>
+    <noscript>Arcane Trails needs JavaScript to run.</noscript>
     <div id="game"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -32,6 +32,8 @@ export const PlayerEvent = {
   Sound: 'sound',
   /** (level: number, levelsGained: number) */
   LevelUp: 'level-up',
+  /** (amount: number) */
+  Healed: 'healed',
 } as const;
 
 /** Snapshot for the HUD. */
@@ -41,6 +43,7 @@ export interface PlayerStatus {
   /** Progress to the next level, 0..1. */
   xpRatio: number;
   gold: number;
+  potions: number;
   hp: number;
   maxHp: number;
   resource: number;
@@ -65,6 +68,10 @@ export interface SlotStatus {
 }
 
 const AFTERIMAGE_INTERVAL_MS = 35;
+/** A potion restores this share of max health (at least POTION_MIN_HEAL). */
+const POTION_HEAL_RATIO = 0.4;
+const POTION_MIN_HEAL = 10;
+const POTION_COOLDOWN_MS = 1000;
 /** Fired shots leave from roughly chest height, not the feet. */
 const MUZZLE_HEIGHT = -2;
 
@@ -88,6 +95,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private basicReadyAt = 0;
   private abilityReadyAt = 0;
   private dodgeReadyAt = 0;
+  private potionReadyAt = 0;
   private invulnerableUntil = 0;
   private nextAfterimageAt = 0;
 
@@ -230,6 +238,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       level: this.progression.level,
       xpRatio: this.progression.ratio,
       gold: this.inventory.gold,
+      potions: this.inventory.potions,
       hp: this.health.current,
       maxHp: this.health.max,
       resource: this.mana.current,
@@ -247,6 +256,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (moving) this.aim = move;
     // While attacking, keep facing the shot instead of the walking direction.
     if (moving && this.mode !== 'attacking') this.facing = directionFromVector(move, this.facing);
+
+    if (input.justPressed('potion')) this.drinkPotion(time);
 
     if (input.justPressed('dodge') && time >= this.dodgeReadyAt) {
       this.startDodge(time);
@@ -304,6 +315,21 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       if (toPointer.x !== 0 || toPointer.y !== 0) return toPointer;
     }
     return { ...this.aim };
+  }
+
+  /** Drinks a health potion, unless health is already full or none are left. */
+  private drinkPotion(time: number): void {
+    if (time < this.potionReadyAt) return;
+    if (this.health.current >= this.health.max || !this.inventory.usePotion()) {
+      this.emit(PlayerEvent.Sound, SoundKey.NoMana);
+      return;
+    }
+    this.potionReadyAt = time + POTION_COOLDOWN_MS;
+    const healed = this.health.heal(
+      Math.max(POTION_MIN_HEAL, Math.round(this.health.max * POTION_HEAL_RATIO)),
+    );
+    this.emit(PlayerEvent.Sound, SoundKey.Potion);
+    this.emit(PlayerEvent.Healed, healed);
   }
 
   private startDodge(time: number): void {

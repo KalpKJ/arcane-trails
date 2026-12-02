@@ -1,13 +1,16 @@
 import Phaser from 'phaser';
+import { TextureKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import type { PlayerStatus, SlotStatus } from '../entities/Player';
 import { GameEvent, type BossBar, type QuestTracker } from '../events';
 import { toggleMute } from '../systems/audio';
-import { InputMap } from '../systems/InputMap';
+import { InputMap, type Action } from '../systems/InputMap';
+import { settings } from '../systems/settings';
+import { keyFor } from '../ui/keys';
 import { OUTLINE, TEXT } from '../ui/text';
 
 /** Scenes that pause the world themselves and handle Esc on their own. */
-const MENU_SCENES = ['Inventory', 'Dialogue', 'Shop'];
+const MENU_SCENES = ['Inventory', 'Dialogue', 'Shop', 'Pause', 'Settings'];
 const MARGIN = 6;
 const BAR_WIDTH = 72;
 const HP_BAR_Y = 18;
@@ -41,6 +44,7 @@ export class HudScene extends Phaser.Scene {
   private basicSlot!: SlotView;
   private abilitySlot!: SlotView;
   private spellSlot!: SlotView;
+  private potionSlot!: SlotView;
   private spellSlotParts: Phaser.GameObjects.GameObject[] = [];
   private bossBar!: Phaser.GameObjects.Container;
   private bossBarFill!: Phaser.GameObjects.Rectangle;
@@ -52,7 +56,6 @@ export class HudScene extends Phaser.Scene {
   private questObjective!: Phaser.GameObjects.Text;
   private areaTitle!: Phaser.GameObjects.Text;
   private toasts: Phaser.GameObjects.Text[] = [];
-  private pauseOverlay!: Phaser.GameObjects.Container;
   private lastStatusKey = '';
 
   constructor() {
@@ -72,11 +75,12 @@ export class HudScene extends Phaser.Scene {
 
     const slotsY = GAME_HEIGHT - MARGIN - SLOT_SIZE / 2 - 8;
     const centre = GAME_WIDTH / 2;
-    this.basicSlot = this.createSlot(centre - (SLOT_SIZE + SLOT_GAP) / 2, slotsY, 'J');
-    this.abilitySlot = this.createSlot(centre + (SLOT_SIZE + SLOT_GAP) / 2, slotsY, 'K');
+    this.basicSlot = this.createSlot(centre - (SLOT_SIZE + SLOT_GAP) / 2, slotsY, 'attack');
+    this.abilitySlot = this.createSlot(centre + (SLOT_SIZE + SLOT_GAP) / 2, slotsY, 'ability1');
+    this.potionSlot = this.createSlot(centre - ((SLOT_SIZE + SLOT_GAP) * 3) / 2, slotsY, 'potion');
     // The utility spell slot only appears once a spell is learned.
     const before = this.children.length;
-    this.spellSlot = this.createSlot(centre + ((SLOT_SIZE + SLOT_GAP) * 3) / 2, slotsY, 'L');
+    this.spellSlot = this.createSlot(centre + ((SLOT_SIZE + SLOT_GAP) * 3) / 2, slotsY, 'spell1');
     this.spellSlotParts = this.children.list.slice(before);
     this.setSpellSlotVisible(false);
     this.createBossBar();
@@ -109,7 +113,6 @@ export class HudScene extends Phaser.Scene {
       .setVisible(this.sound.mute);
 
     this.createControlsHint();
-    this.pauseOverlay = this.createPauseOverlay();
 
     const events = this.game.events;
     events.on(GameEvent.PlayerStatus, this.render, this);
@@ -134,8 +137,8 @@ export class HudScene extends Phaser.Scene {
 
   override update(): void {
     this.controls.update();
-    if (this.controls.justPressed('pause')) this.togglePause();
-    if (this.controls.justPressed('mute')) this.muteIcon.setVisible(toggleMute(this.game));
+    if (this.controls.justPressed('pause')) this.openPauseMenu();
+    if (this.controls.justPressed('mute')) this.muteIcon.setVisible(toggleMute());
   }
 
   private render(status: PlayerStatus): void {
@@ -149,6 +152,7 @@ export class HudScene extends Phaser.Scene {
       status.level,
       status.xpRatio.toFixed(3),
       status.gold,
+      status.potions,
       status.spell ? `${status.spell.active}${status.spell.affordable}` : '-',
     ].join('|');
     if (key === this.lastStatusKey) return;
@@ -170,6 +174,15 @@ export class HudScene extends Phaser.Scene {
 
     this.renderSlot(this.basicSlot, status.basic);
     this.renderSlot(this.abilitySlot, status.ability);
+    this.renderSlot(this.potionSlot, {
+      name: 'Health Potion',
+      cooldown: 0,
+      cost: 0,
+      affordable: status.potions > 0,
+      texture: TextureKey.Potion,
+    });
+    // Show how many are left where other slots show their cost.
+    this.potionSlot.cost.setText(`x${status.potions}`).setColor('#ff9a9a');
     this.setSpellSlotVisible(Boolean(status.spell));
     if (status.spell) {
       this.renderSlot(this.spellSlot, status.spell);
@@ -216,7 +229,8 @@ export class HudScene extends Phaser.Scene {
       .fillRect(MARGIN, y, width, height);
   }
 
-  private createSlot(x: number, y: number, keyLabel: string): SlotView {
+  /** A slot labelled with the key currently bound to `action` (kept up to date on remap). */
+  private createSlot(x: number, y: number, action: Action): SlotView {
     const frame = this.add
       .rectangle(x, y, SLOT_SIZE, SLOT_SIZE, 0x2a2438, 0.9)
       .setStrokeStyle(1, 0x8a7fa8);
@@ -225,9 +239,14 @@ export class HudScene extends Phaser.Scene {
     const shade = this.add
       .rectangle(x - SLOT_SIZE / 2, y - SLOT_SIZE / 2, SLOT_SIZE, SLOT_SIZE, 0x000000, 0.6)
       .setOrigin(0, 0);
-    this.add
-      .text(x - SLOT_SIZE / 2 + 1, y + SLOT_SIZE / 2 + 1, keyLabel, { ...TEXT.small, ...OUTLINE })
+    const label = this.add
+      .text(x - SLOT_SIZE / 2 + 1, y + SLOT_SIZE / 2 + 1, keyFor(action), {
+        ...TEXT.small,
+        ...OUTLINE,
+      })
       .setOrigin(0, 0);
+    const unsubscribe = settings.subscribe(() => label.setText(keyFor(action)));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, unsubscribe);
     const cost = this.add
       .text(x + SLOT_SIZE / 2, y + SLOT_SIZE / 2 + 1, '', {
         ...TEXT.small,
@@ -251,35 +270,21 @@ export class HudScene extends Phaser.Scene {
       .text(
         GAME_WIDTH / 2,
         GAME_HEIGHT - 44,
-        'Click shoot   Right-click ability   Space dodge\nE open   I inventory   Esc pause   M mute',
+        `Click shoot   Right-click ability   ${keyFor('dodge')} dodge   ${keyFor('potion')} potion\n` +
+          `${keyFor('interact')} talk/open   ${keyFor('inventory')} inventory   Esc menu   M mute`,
         { ...TEXT.small, ...OUTLINE, align: 'center', lineSpacing: 2 },
       )
       .setOrigin(0.5, 1);
     this.tweens.add({ targets: hint, alpha: 0, delay: HINT_VISIBLE_MS, duration: 1000 });
   }
 
-  private createPauseOverlay(): Phaser.GameObjects.Container {
-    const shade = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.55).setOrigin(0);
-    const title = this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 8, 'Paused', { ...TEXT.title, ...OUTLINE })
-      .setOrigin(0.5);
-    const help = this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 10, 'Press Esc to resume', TEXT.small)
-      .setOrigin(0.5);
-    return this.add.container(0, 0, [shade, title, help]).setVisible(false).setDepth(10);
-  }
-
-  private togglePause(): void {
-    // Esc also closes the inventory, which handles it itself.
-    if (MENU_SCENES.some((key) => this.scene.isActive(key))) return;
+  /** Opens the pause menu. Menus that are already open handle Esc themselves. */
+  private openPauseMenu(): void {
+    if (MENU_SCENES.some((key) => this.scene.isActive(key) || this.scene.isSleeping(key))) return;
     const world = this.scene.get('World');
-    if (world.scene.isPaused()) {
-      world.scene.resume();
-      this.pauseOverlay.setVisible(false);
-    } else {
-      world.scene.pause();
-      this.pauseOverlay.setVisible(true);
-    }
+    if (!world.scene.isActive() || world.scene.isPaused()) return;
+    world.scene.pause();
+    this.scene.launch('Pause');
   }
 
   private showDefeated(): void {
