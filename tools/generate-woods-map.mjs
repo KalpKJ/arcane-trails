@@ -99,11 +99,28 @@ for (const [dx, dy] of [
 ground[camp.y][camp.x] = T.PATH;
 ground[camp.y][camp.x - 1] = T.PATH;
 
+// A cave mouth in the rocks just south of the camp: the way into Whisperroot Hollow.
+const caveRow = camp.y + 4;
+for (let x = camp.x - 2; x <= camp.x + 2; x++) {
+  obstacles[caveRow][x] = T.CAVE_WALL;
+  obstacles[caveRow + 1][x] = T.CAVE_WALL;
+}
+for (let x = camp.x - 1; x <= camp.x + 1; x++) {
+  obstacles[caveRow][x] = T.EMPTY;
+  ground[caveRow][x] = T.CAVE_MOUTH;
+  obstacles[caveRow - 1][x] = T.EMPTY;
+}
+
 const objects = new ObjectLayer();
 objects.point('start', 'spawn', start.x, start.y);
 objects.point('from-village', 'spawn', 3, roadY);
+objects.point('from-hollow', 'spawn', camp.x, caveRow - 2);
 objects.rect('to-willowbrook', 'exit', 0, roadY - 1, 0.5, 4, {
   targetMap: 'willowbrook',
+  targetSpawn: 'from-woods',
+});
+objects.rect('to-hollow', 'exit', camp.x - 1, caveRow + 0.5, 3, 0.5, {
+  targetMap: 'whisperroot-hollow',
   targetSpawn: 'from-woods',
 });
 objects.rect('herbalist-camp', 'zone', camp.x - 4, camp.y - 3, 9, 7);
