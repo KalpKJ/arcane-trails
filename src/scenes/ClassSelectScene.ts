@@ -3,7 +3,9 @@ import { SoundKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { ARCANIST, CLASSES, HUNTER, type ClassDef } from '../data/classes';
 import { characterAnim } from '../entities/animations';
+import { TITLE_MUSIC } from '../data/music';
 import { GameState } from '../state/GameState';
+import { getMusic } from '../systems/music/MusicPlayer';
 import { playSfx } from '../systems/audio';
 import { InputMap } from '../systems/InputMap';
 import { saveStorage, type SaveData } from '../systems/save';
@@ -40,6 +42,7 @@ export class ClassSelectScene extends Phaser.Scene {
     this.leaving = false;
     this.input.enabled = true;
     this.input.setDefaultCursor('default');
+    getMusic(this.game).play(TITLE_MUSIC);
 
     this.add
       .text(GAME_WIDTH / 2, 18, 'Arcane Trails', { ...TEXT.title, ...OUTLINE, color: '#e8c46a' })

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { SoundKey, TextureKey, TILESET_NAME } from '../assets';
 import { getItem, isItemId, type ItemId } from '../data/items';
+import { MAP_MUSIC } from '../data/music';
 import { isMapId, type MapId } from '../data/maps';
 import { isNpcId, NPCS, pickDialogue, type DialogueEntry } from '../data/npcs';
 import { QUESTS } from '../data/quests';
@@ -20,6 +21,7 @@ import { calculateDamage } from '../systems/combat';
 import { InputMap } from '../systems/InputMap';
 import { rollLoot } from '../systems/loot';
 import type { QuestEvent } from '../systems/QuestLog';
+import { getMusic } from '../systems/music/MusicPlayer';
 import { saveStorage } from '../systems/save';
 import { showDamageNumber } from '../ui/damageNumbers';
 import { OUTLINE, TEXT } from '../ui/text';
@@ -169,6 +171,7 @@ export class WorldScene extends Phaser.Scene {
     });
 
     if (!this.scene.isActive('Hud')) this.scene.launch('Hud');
+    getMusic(this.game).play(MAP_MUSIC[this.mapId]);
     this.refreshQuestMarkers();
     // Defer one frame so the HUD has finished setting up its listeners.
     this.time.delayedCall(0, () => {
@@ -328,6 +331,8 @@ export class WorldScene extends Phaser.Scene {
     } else if (this.bossBarShown) {
       this.game.events.emit(GameEvent.BossBar, null);
     }
+    // Boss music while the fight is on, the area's own track otherwise.
+    if (show !== this.bossBarShown) getMusic(this.game).play(show ? 'boss' : MAP_MUSIC[this.mapId]);
     this.bossBarShown = show;
   }
 
