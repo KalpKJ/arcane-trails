@@ -12,6 +12,12 @@ const HP_BAR_Y = 18;
 const HP_BAR_HEIGHT = 6;
 const RESOURCE_BAR_Y = 28;
 const RESOURCE_BAR_HEIGHT = 4;
+const XP_BAR_Y = 35;
+const XP_BAR_HEIGHT = 2;
+const XP_COLOUR = 0xe8c46a;
+const TOAST_TOP = 8;
+const TOAST_SPACING = 11;
+const TOAST_MS = 2600;
 const SLOT_SIZE = 22;
 const SLOT_GAP = 6;
 const HINT_VISIBLE_MS = 10000;
@@ -34,6 +40,8 @@ export class HudScene extends Phaser.Scene {
   private abilitySlot!: SlotView;
   private banner!: Phaser.GameObjects.Text;
   private muteIcon!: Phaser.GameObjects.Text;
+  private goldText!: Phaser.GameObjects.Text;
+  private toasts: Phaser.GameObjects.Text[] = [];
   private pauseOverlay!: Phaser.GameObjects.Container;
   private lastStatusKey = '';
 
@@ -44,6 +52,7 @@ export class HudScene extends Phaser.Scene {
   create(): void {
     this.controls = new InputMap(this);
     this.lastStatusKey = '';
+    this.toasts = [];
 
     this.className = this.add.text(MARGIN, MARGIN, '', { ...TEXT.small, ...OUTLINE });
     this.bars = this.add.graphics();
@@ -60,8 +69,11 @@ export class HudScene extends Phaser.Scene {
       .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 24, '', { ...TEXT.title, ...OUTLINE })
       .setOrigin(0.5)
       .setVisible(false);
+    this.goldText = this.add
+      .text(GAME_WIDTH - MARGIN, MARGIN, '', { ...TEXT.small, ...OUTLINE, color: '#ffd75e' })
+      .setOrigin(1, 0);
     this.muteIcon = this.add
-      .text(GAME_WIDTH - MARGIN, MARGIN, 'MUTED', { ...TEXT.small, ...OUTLINE })
+      .text(GAME_WIDTH - MARGIN, MARGIN + 11, 'MUTED', { ...TEXT.small, ...OUTLINE })
       .setOrigin(1, 0)
       .setVisible(this.sound.mute);
 
@@ -72,10 +84,14 @@ export class HudScene extends Phaser.Scene {
     events.on(GameEvent.PlayerStatus, this.render, this);
     events.on(GameEvent.PlayerDied, this.showDefeated, this);
     events.on(GameEvent.PlayerRespawned, this.hideBanner, this);
+    events.on(GameEvent.Toast, this.showToast, this);
+    events.on(GameEvent.LevelUp, this.showLevelUp, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       events.off(GameEvent.PlayerStatus, this.render, this);
       events.off(GameEvent.PlayerDied, this.showDefeated, this);
       events.off(GameEvent.PlayerRespawned, this.hideBanner, this);
+      events.off(GameEvent.Toast, this.showToast, this);
+      events.off(GameEvent.LevelUp, this.showLevelUp, this);
     });
   }
 
@@ -93,11 +109,15 @@ export class HudScene extends Phaser.Scene {
       status.basic.cooldown.toFixed(2),
       status.ability.cooldown.toFixed(2),
       status.ability.affordable,
+      status.level,
+      status.xpRatio.toFixed(3),
+      status.gold,
     ].join('|');
     if (key === this.lastStatusKey) return;
     this.lastStatusKey = key;
 
-    this.className.setText(status.className);
+    this.className.setText(`${status.className}  Lv ${status.level}`);
+    this.goldText.setText(`${status.gold} gold`);
     this.bars.clear();
     this.drawBar(HP_BAR_Y, HP_BAR_HEIGHT, status.hp / status.maxHp, healthColour(status));
     this.drawBar(
@@ -106,6 +126,7 @@ export class HudScene extends Phaser.Scene {
       status.resource / status.maxResource,
       status.resourceColour,
     );
+    this.drawBar(XP_BAR_Y, XP_BAR_HEIGHT, status.xpRatio, XP_COLOUR);
     this.hpText.setText(`${status.hp}/${status.maxHp}`);
     this.resourceText.setText(`${status.resource}`);
 
@@ -159,7 +180,7 @@ export class HudScene extends Phaser.Scene {
       .text(
         GAME_WIDTH / 2,
         GAME_HEIGHT - 44,
-        'Click shoot   Right-click ability\nSpace dodge   Esc pause   M mute',
+        'Click shoot   Right-click ability   Space dodge\nE open   I inventory   Esc pause   M mute',
         { ...TEXT.small, ...OUTLINE, align: 'center', lineSpacing: 2 },
       )
       .setOrigin(0.5, 1);
@@ -178,6 +199,8 @@ export class HudScene extends Phaser.Scene {
   }
 
   private togglePause(): void {
+    // Esc also closes the inventory, which handles it itself.
+    if (this.scene.isActive('Inventory')) return;
     const world = this.scene.get('World');
     if (world.scene.isPaused()) {
       world.scene.resume();
@@ -189,11 +212,43 @@ export class HudScene extends Phaser.Scene {
   }
 
   private showDefeated(): void {
-    this.banner.setText('You were defeated').setVisible(true);
+    this.banner.setText('You were defeated').setColor('#f2ead3').setScale(1).setVisible(true);
   }
 
   private hideBanner(): void {
     this.banner.setVisible(false);
+  }
+
+  private showLevelUp(level: number): void {
+    const message = `Level ${level}!`;
+    this.banner.setText(message).setColor('#ffd75e').setVisible(true).setScale(1.4);
+    this.tweens.add({ targets: this.banner, scale: 1, duration: 300, ease: 'Back.Out' });
+    this.time.delayedCall(1600, () => {
+      if (this.banner.text === message) this.hideBanner();
+    });
+  }
+
+  /** Short messages stack under each other at the top of the screen and fade out. */
+  private showToast(message: string, colour = '#f2ead3'): void {
+    const toast = this.add
+      .text(GAME_WIDTH / 2, TOAST_TOP + this.toasts.length * TOAST_SPACING, message, {
+        ...TEXT.small,
+        ...OUTLINE,
+        color: colour,
+      })
+      .setOrigin(0.5, 0);
+    this.toasts.push(toast);
+    this.tweens.add({
+      targets: toast,
+      alpha: 0,
+      delay: TOAST_MS,
+      duration: 400,
+      onComplete: () => {
+        this.toasts = this.toasts.filter((t) => t !== toast);
+        toast.destroy();
+        this.toasts.forEach((t, i) => t.setY(TOAST_TOP + i * TOAST_SPACING));
+      },
+    });
   }
 }
 

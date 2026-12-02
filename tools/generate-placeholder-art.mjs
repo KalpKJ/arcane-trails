@@ -155,7 +155,14 @@ const LEGS = {
   stepB: ['....olloollo....', '....olloooffo...', '....offo........', '................'],
 };
 
-function drawPlayer() {
+// Class colour variants: same frames, different clothes and hair.
+const CLASS_PALETTES = {
+  arcanist: { t: '#6a4bb0', T: '#4a3288', h: '#d8d2e8', b: '#e8c46a' },
+  hunter: { t: '#4f7a3a', T: '#365a28', h: '#a0522d', b: '#6b4a2f' },
+};
+
+function drawPlayer(file = 'player', overrides = {}) {
+  const palette = { ...PLAYER_PALETTE, ...overrides };
   const c = new PixelCanvas(T * 3, T * 4);
   const rows = [
     { head: HEAD_FRONT, flip: false },
@@ -166,10 +173,10 @@ function drawPlayer() {
   rows.forEach(({ head, flip }, row) => {
     ['stand', 'stepA', 'stepB'].forEach((pose, col) => {
       const sprite = [...head, ...BODY, ...LEGS[pose]];
-      c.pattern(col * T, row * T, sprite, PLAYER_PALETTE, flip);
+      c.pattern(col * T, row * T, sprite, palette, flip);
     });
   });
-  c.save(path.join(OUT, 'sprites/player.png'));
+  c.save(path.join(OUT, `sprites/${file}.png`));
 }
 
 // ---------------------------------------------------------------------------
@@ -242,7 +249,37 @@ function drawWolf() {
   c.save(path.join(OUT, 'sprites/wolf.png'));
 }
 
+// ---------------------------------------------------------------------------
+// Chest: 2 frames (closed, open).
+// ---------------------------------------------------------------------------
+function drawChest() {
+  const c = new PixelCanvas(T * 2, T);
+  for (const [i, open] of [
+    [0, false],
+    [1, true],
+  ]) {
+    const ox = i * T;
+    c.rect(ox + 2, 6, 12, 9, '#2a1f2e');
+    c.rect(ox + 3, 7, 10, 7, '#8a5a2b');
+    c.rect(ox + 3, 10, 10, 1, '#5e3b1c');
+    if (open) {
+      c.rect(ox + 3, 7, 10, 3, '#2a1f2e');
+      c.rect(ox + 2, 2, 12, 4, '#2a1f2e');
+      c.rect(ox + 3, 3, 10, 2, '#a06a35');
+      c.rect(ox + 5, 8, 6, 1, '#ffd75e');
+    } else {
+      c.rect(ox + 2, 4, 12, 3, '#2a1f2e');
+      c.rect(ox + 3, 5, 10, 2, '#a06a35');
+      c.rect(ox + 7, 9, 2, 3, '#e8c46a');
+    }
+  }
+  c.save(path.join(OUT, 'sprites/chest.png'));
+}
+
 drawTileset();
 drawPlayer();
+for (const [name, overrides] of Object.entries(CLASS_PALETTES))
+  drawPlayer(`player-${name}`, overrides);
+drawChest();
 drawSlime();
 drawWolf();

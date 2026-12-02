@@ -1,0 +1,153 @@
+import Phaser from 'phaser';
+import { SoundKey } from '../assets';
+import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { ARCANIST, HUNTER, type ClassDef } from '../data/classes';
+import { characterAnim } from '../entities/animations';
+import { playSfx } from '../systems/audio';
+import { InputMap } from '../systems/InputMap';
+import { OUTLINE, TEXT } from '../ui/text';
+
+const CHOICES: ClassDef[] = [ARCANIST, HUNTER];
+const CARD_WIDTH = 176;
+const CARD_HEIGHT = 168;
+const CARD_GAP = 24;
+const CARD_TOP = 62;
+
+interface Card {
+  frame: Phaser.GameObjects.Rectangle;
+  sprite: Phaser.GameObjects.Sprite;
+}
+
+/** Title screen where the player picks their permanent class. */
+export class ClassSelectScene extends Phaser.Scene {
+  private controls!: InputMap;
+  private cards: Card[] = [];
+  private selected = 0;
+
+  constructor() {
+    super('ClassSelect');
+  }
+
+  create(): void {
+    this.controls = new InputMap(this);
+    this.cards = [];
+    this.selected = 0;
+    this.input.setDefaultCursor('default');
+
+    this.add
+      .text(GAME_WIDTH / 2, 18, 'Arcane Trails', { ...TEXT.title, ...OUTLINE, color: '#e8c46a' })
+      .setOrigin(0.5, 0);
+    this.add
+      .text(GAME_WIDTH / 2, 40, 'Choose your path. This choice is permanent.', TEXT.small)
+      .setOrigin(0.5, 0)
+      .setAlpha(0.8);
+
+    const totalWidth = CHOICES.length * CARD_WIDTH + (CHOICES.length - 1) * CARD_GAP;
+    const left = (GAME_WIDTH - totalWidth) / 2;
+    CHOICES.forEach((classDef, i) => {
+      this.cards.push(this.createCard(left + i * (CARD_WIDTH + CARD_GAP), classDef, i));
+    });
+
+    this.add
+      .text(GAME_WIDTH / 2, GAME_HEIGHT - 14, 'Arrows or A/D to choose - Enter or click to begin', {
+        ...TEXT.small,
+        color: '#b8b0c8',
+      })
+      .setOrigin(0.5, 0);
+
+    this.highlight();
+    this.cameras.main.fadeIn(300, 0, 0, 0);
+  }
+
+  override update(): void {
+    this.controls.update();
+    if (this.controls.justPressed('left')) this.select(this.selected - 1);
+    if (this.controls.justPressed('right')) this.select(this.selected + 1);
+    if (this.controls.justPressed('confirm') || this.controls.justPressed('interact')) {
+      this.begin();
+    }
+  }
+
+  private createCard(x: number, classDef: ClassDef, index: number): Card {
+    const centre = x + CARD_WIDTH / 2;
+    const frame = this.add
+      .rectangle(x, CARD_TOP, CARD_WIDTH, CARD_HEIGHT, 0x2a2438, 0.95)
+      .setOrigin(0)
+      .setStrokeStyle(1, 0x5a5070)
+      .setInteractive({ useHandCursor: true });
+    frame.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OVER, () => this.select(index));
+    frame.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
+      this.select(index);
+      this.begin();
+    });
+
+    const sprite = this.add
+      .sprite(centre, CARD_TOP + 30, classDef.texture)
+      .setScale(3)
+      .play(characterAnim.idle(classDef.texture, 'down'));
+
+    const colour = `#${classDef.resource.colour.toString(16).padStart(6, '0')}`;
+    this.add
+      .text(centre, CARD_TOP + 60, classDef.name, { ...TEXT.title, ...OUTLINE })
+      .setOrigin(0.5, 0);
+    this.add
+      .text(centre, CARD_TOP + 82, classDef.tagline, {
+        ...TEXT.small,
+        align: 'center',
+        wordWrap: { width: CARD_WIDTH - 16 },
+        color: '#d8d0e8',
+      })
+      .setOrigin(0.5, 0);
+
+    const lines = [
+      `HP ${classDef.maxHp}   ${classDef.resource.name} ${classDef.resource.max}`,
+      `Click: ${classDef.basic.name}`,
+      `Right-click: ${classDef.ability.name}`,
+    ];
+    lines.forEach((line, i) => {
+      this.add
+        .text(centre, CARD_TOP + 116 + i * 12, line, {
+          ...TEXT.small,
+          color: i === 0 ? colour : '#f2ead3',
+        })
+        .setOrigin(0.5, 0);
+    });
+
+    return { frame, sprite };
+  }
+
+  private select(index: number): void {
+    const wrapped = Phaser.Math.Wrap(index, 0, CHOICES.length);
+    if (wrapped === this.selected) return;
+    this.selected = wrapped;
+    playSfx(this, SoundKey.UiMove, 0.3);
+    this.highlight();
+  }
+
+  private highlight(): void {
+    this.cards.forEach((card, i) => {
+      const active = i === this.selected;
+      const classDef = CHOICES[i];
+      if (!classDef) return;
+      card.frame.setStrokeStyle(active ? 2 : 1, active ? 0xe8c46a : 0x5a5070);
+      card.frame.setFillStyle(active ? 0x352d48 : 0x2a2438, 0.95);
+      card.sprite.play(
+        active
+          ? characterAnim.walk(classDef.texture, 'down')
+          : characterAnim.idle(classDef.texture, 'down'),
+        true,
+      );
+    });
+  }
+
+  private begin(): void {
+    const classDef = CHOICES[this.selected];
+    if (!classDef || !this.input.enabled) return;
+    this.input.enabled = false;
+    playSfx(this, SoundKey.UiConfirm, 0.4);
+    this.cameras.main.fadeOut(400, 0, 0, 0);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      this.scene.start('World', { classId: classDef.id });
+    });
+  }
+}

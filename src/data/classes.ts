@@ -1,4 +1,5 @@
 import { SoundKey, TextureKey } from '../assets';
+import type { ItemId } from './items';
 
 /** A projectile fired by the player. Every number here is a balancing knob. */
 export interface ProjectileDef {
@@ -35,6 +36,12 @@ export interface AttackDef {
 export interface ClassDef {
   id: ClassId;
   name: string;
+  /** One-line pitch shown on the class selection screen. */
+  tagline: string;
+  /** Sprite sheet with the same frame layout as player.png. */
+  texture: string;
+  /** Weapon type this class can equip. */
+  weapon: WeaponType;
   maxHp: number;
   moveSpeed: number;
   dodgeCooldownMs: number;
@@ -47,9 +54,15 @@ export interface ClassDef {
     regenPerSecond: number;
     colour: number;
   };
+  /** Equipped when the game starts. */
+  startingGear: ItemId[];
+  /** Added per level gained. */
+  growth: { maxHp: number; maxResource: number };
   basic: AttackDef;
   ability: AttackDef;
 }
+
+export type WeaponType = 'staff' | 'bow';
 
 export type ClassId = 'arcanist' | 'hunter';
 
@@ -57,7 +70,12 @@ export type ClassId = 'arcanist' | 'hunter';
 export const ARCANIST: ClassDef = {
   id: 'arcanist',
   name: 'Arcanist',
+  tagline: 'Slow, powerful spells that hit everything nearby. Mind your mana.',
+  texture: TextureKey.PlayerArcanist,
+  weapon: 'staff',
   maxHp: 26,
+  growth: { maxHp: 3, maxResource: 4 },
+  startingGear: ['apprentice-staff', 'travellers-tunic'],
   moveSpeed: 80,
   dodgeCooldownMs: 600,
   critChance: 0.05,
@@ -71,7 +89,7 @@ export const ARCANIST: ClassDef = {
       texture: TextureKey.ArcaneBolt,
       speed: 200,
       range: 150,
-      power: 2,
+      power: 8,
       radius: 4,
       knockback: 130,
       trailTint: 0xb58cff,
@@ -87,10 +105,10 @@ export const ARCANIST: ClassDef = {
       texture: TextureKey.Fireball,
       speed: 150,
       range: 140,
-      power: 2,
+      power: 6,
       radius: 5,
       knockback: 120,
-      explosion: { radius: 30, power: 4, knockback: 220 },
+      explosion: { radius: 30, power: 16, knockback: 220 },
       trailTint: 0xff9a3c,
       hitstopMs: 70,
       sound: SoundKey.Fireball,
@@ -102,7 +120,12 @@ export const ARCANIST: ClassDef = {
 export const HUNTER: ClassDef = {
   id: 'hunter',
   name: 'Hunter',
+  tagline: 'Fast, rapid shots and critical hits. Keep moving.',
+  texture: TextureKey.PlayerHunter,
+  weapon: 'bow',
   maxHp: 30,
+  growth: { maxHp: 4, maxResource: 3 },
+  startingGear: ['short-bow', 'travellers-tunic'],
   moveSpeed: 92,
   dodgeCooldownMs: 350,
   critChance: 0.2,
@@ -116,7 +139,7 @@ export const HUNTER: ClassDef = {
       texture: TextureKey.Arrow,
       speed: 300,
       range: 180,
-      power: 1,
+      power: 4,
       radius: 3,
       knockback: 90,
       rotate: true,
@@ -132,7 +155,7 @@ export const HUNTER: ClassDef = {
       texture: TextureKey.PiercingArrow,
       speed: 380,
       range: 260,
-      power: 4,
+      power: 14,
       radius: 4,
       knockback: 200,
       pierce: true,
@@ -147,10 +170,9 @@ export const HUNTER: ClassDef = {
 export const CLASSES: Record<ClassId, ClassDef> = { arcanist: ARCANIST, hunter: HUNTER };
 
 /**
- * Temporary until the class selection screen (phase 3): pick a class with `?class=hunter`.
- * Defaults to the Arcanist.
+ * Developer shortcut: `?class=hunter` or `?class=arcanist` skips the class selection screen.
  */
-export function classFromUrl(search: string = window.location.search): ClassDef {
+export function classIdFromUrl(search: string = window.location.search): ClassId | null {
   const id = new URLSearchParams(search).get('class');
-  return id === 'hunter' || id === 'arcanist' ? CLASSES[id] : ARCANIST;
+  return id === 'hunter' || id === 'arcanist' ? id : null;
 }

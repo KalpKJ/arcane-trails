@@ -1,11 +1,15 @@
 import Phaser from 'phaser';
 import { MapKey, PIXEL_FONT, SoundKey, TextureKey } from '../assets';
+import { classIdFromUrl } from '../data/classes';
 import { GAME_HEIGHT, GAME_WIDTH, TILE_SIZE } from '../config';
 import { createAnimations } from '../entities/animations';
 import { createGeneratedTextures } from './generatedTextures';
 
 const SPRITESHEETS = [
   [TextureKey.Player, 'assets/sprites/player.png'],
+  [TextureKey.PlayerArcanist, 'assets/sprites/player-arcanist.png'],
+  [TextureKey.PlayerHunter, 'assets/sprites/player-hunter.png'],
+  [TextureKey.Chest, 'assets/sprites/chest.png'],
   [TextureKey.Slime, 'assets/sprites/slime.png'],
   [TextureKey.Wolf, 'assets/sprites/wolf.png'],
 ] as const;
@@ -38,7 +42,11 @@ export class BootScene extends Phaser.Scene {
     document.fonts
       .load(`8px "${PIXEL_FONT}"`)
       .catch((error: unknown) => console.warn('Pixel font failed to load', error))
-      .finally(() => this.scene.start('World'));
+      .finally(() => {
+        const classId = classIdFromUrl();
+        if (classId) this.scene.start('World', { classId });
+        else this.scene.start('ClassSelect');
+      });
   }
 
   private showProgressBar(): void {

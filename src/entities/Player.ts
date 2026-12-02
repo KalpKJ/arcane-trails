@@ -1,10 +1,14 @@
 import Phaser from 'phaser';
-import { SoundKey, TextureKey } from '../assets';
+import { SoundKey } from '../assets';
 import type { AttackDef, ClassDef } from '../data/classes';
+import type { ItemId } from '../data/items';
 import { PLAYER } from '../data/player';
 import { Health } from '../systems/Health';
+import { Inventory, type EquipResult } from '../systems/Inventory';
 import type { Action, InputMap } from '../systems/InputMap';
 import { Mana } from '../systems/Meter';
+import { Progression } from '../systems/progression';
+import { computeStats, type Stats } from '../systems/stats';
 import {
   directionFromVector,
   normalize,
@@ -12,7 +16,7 @@ import {
   type Direction,
   type Vec2,
 } from '../utils/vector';
-import { playerAnim } from './animations';
+import { characterAnim } from './animations';
 import type { ProjectileLaunch } from './Projectile';
 
 type PlayerMode = 'normal' | 'attacking' | 'dodging' | 'hurt' | 'dead';
@@ -25,11 +29,17 @@ export const PlayerEvent = {
   Died: 'died',
   /** (sound: SoundKey) - a sound the player itself makes (dodge, failed cast). */
   Sound: 'sound',
+  /** (level: number, levelsGained: number) */
+  LevelUp: 'level-up',
 } as const;
 
 /** Snapshot for the HUD. */
 export interface PlayerStatus {
   className: string;
+  level: number;
+  /** Progress to the next level, 0..1. */
+  xpRatio: number;
+  gold: number;
   hp: number;
   maxHp: number;
   resource: number;
@@ -58,6 +68,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   readonly health: Health;
   readonly mana: Mana;
+  readonly progression = new Progression();
+  readonly inventory: Inventory;
+  private currentStats: Stats;
 
   private mode: PlayerMode = 'normal';
   private facing: Direction = 'down';
@@ -78,9 +91,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     y: number,
     readonly classDef: ClassDef,
   ) {
-    super(scene, x, y, TextureKey.Player, 0);
-    this.health = new Health(classDef.maxHp);
-    this.mana = new Mana(classDef.resource.max);
+    super(scene, x, y, classDef.texture, 0);
+    this.inventory = new Inventory(classDef);
+    this.currentStats = this.computeStats();
+    this.health = new Health(this.currentStats.maxHp);
+    this.mana = new Mana(this.currentStats.maxResource);
 
     scene.add.existing(this);
     scene.physics.add.existing(this);
@@ -88,11 +103,41 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // Collide with the feet only, so the head can overlap things "behind" the player.
     this.body.setSize(10, 6).setOffset(3, 10);
     this.setCollideWorldBounds(true);
-    this.play(playerAnim.idle(this.facing));
+    this.play(characterAnim.idle(this.texture.key, this.facing));
   }
 
   get isAlive(): boolean {
     return this.mode !== 'dead';
+  }
+
+  get stats(): Readonly<Stats> {
+    return this.currentStats;
+  }
+
+  /** Adds XP. Levelling up raises stats and fully restores health and mana. */
+  gainXp(amount: number): void {
+    const gained = this.progression.addXp(amount);
+    if (gained === 0) return;
+    this.refreshStats();
+    this.health.reset();
+    this.mana.reset();
+    this.emit(PlayerEvent.LevelUp, this.progression.level, gained);
+  }
+
+  equip(id: ItemId): EquipResult {
+    const result = this.inventory.equip(id);
+    if (result.ok) this.refreshStats();
+    return result;
+  }
+
+  private computeStats(): Stats {
+    return computeStats(this.classDef, this.progression.level, this.inventory.equippedItems());
+  }
+
+  private refreshStats(): void {
+    this.currentStats = this.computeStats();
+    this.health.setMax(this.currentStats.maxHp);
+    this.mana.setMax(this.currentStats.maxResource);
   }
 
   override update(time: number, delta: number, input: InputMap): void {
@@ -174,6 +219,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     });
     return {
       className: classDef.name,
+      level: this.progression.level,
+      xpRatio: this.progression.ratio,
+      gold: this.inventory.gold,
       hp: this.health.current,
       maxHp: this.health.max,
       resource: this.mana.current,
@@ -205,7 +253,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     const speed =
-      this.classDef.moveSpeed * (this.mode === 'attacking' ? PLAYER.attackMoveFactor : 1);
+      this.currentStats.moveSpeed * (this.mode === 'attacking' ? PLAYER.attackMoveFactor : 1);
     this.setVelocity(move.x * speed, move.y * speed);
   }
 
@@ -228,12 +276,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.mode = 'attacking';
     this.modeEndsAt = time + PLAYER.attackRecoveryMs;
 
-    const crit = Math.random() < this.classDef.critChance;
+    const crit = Math.random() < this.currentStats.critChance;
     const launch: ProjectileLaunch = {
       def: attack.projectile,
       x: this.x + direction.x * PLAYER.muzzleDistance,
       y: this.y + MUZZLE_HEIGHT + direction.y * PLAYER.muzzleDistance,
       direction,
+      bonusPower: this.currentStats.attack,
       multiplier: crit ? this.classDef.critMultiplier : 1,
       crit,
     };
@@ -261,7 +310,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   private updateAnimation(): void {
     const moving = this.body.velocity.lengthSq() > 1;
-    const key = moving ? playerAnim.walk(this.facing) : playerAnim.idle(this.facing);
+    const sheet = this.texture.key;
+    const key = moving
+      ? characterAnim.walk(sheet, this.facing)
+      : characterAnim.idle(sheet, this.facing);
     this.anims.timeScale = this.mode === 'dodging' ? 2 : 1;
     this.play(key, true);
   }

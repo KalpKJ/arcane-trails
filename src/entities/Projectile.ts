@@ -10,6 +10,8 @@ export interface ProjectileLaunch {
   y: number;
   /** Unit vector. */
   direction: Vec2;
+  /** Flat power added by level and equipment. */
+  bonusPower: number;
   /** Damage multiplier, e.g. from a critical hit. */
   multiplier: number;
   crit: boolean;
@@ -23,6 +25,7 @@ export class Projectile extends Phaser.Physics.Arcade.Image {
   declare body: Phaser.Physics.Arcade.Body;
 
   def!: ProjectileDef;
+  bonusPower = 0;
   multiplier = 1;
   crit = false;
   direction: Vec2 = { x: 1, y: 0 };
@@ -34,8 +37,9 @@ export class Projectile extends Phaser.Physics.Arcade.Image {
     super(scene, x, y, TextureKey.ArcaneBolt);
   }
 
-  launch({ def, x, y, direction, multiplier, crit }: ProjectileLaunch): void {
+  launch({ def, x, y, direction, bonusPower, multiplier, crit }: ProjectileLaunch): void {
     this.def = def;
+    this.bonusPower = bonusPower;
     this.multiplier = multiplier;
     this.crit = crit;
     this.direction = direction;

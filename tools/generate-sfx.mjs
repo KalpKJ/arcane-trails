@@ -164,6 +164,53 @@ const SOUNDS = {
       vibratoDepth: 0.3,
       lowpass: 0.3,
     }),
+  coin: () =>
+    sequence(
+      [0, voice({ wave: 'square', freq: 990, duration: 0.06, volume: 0.25, lowpass: 0.5 })],
+      [0.05, voice({ wave: 'square', freq: 1320, duration: 0.14, volume: 0.25, lowpass: 0.5 })],
+    ),
+  'item-pickup': () =>
+    sequence(
+      [0, voice({ wave: 'triangle', freq: 523, duration: 0.1, volume: 0.35 })],
+      [0.08, voice({ wave: 'triangle', freq: 659, duration: 0.1, volume: 0.35 })],
+      [0.16, voice({ wave: 'triangle', freq: 784, duration: 0.22, volume: 0.35 })],
+    ),
+  'level-up': () =>
+    sequence(
+      ...[523, 659, 784, 1047].map((freq, i) => [
+        i * 0.09,
+        voice({
+          wave: 'square',
+          freq,
+          duration: i === 3 ? 0.45 : 0.12,
+          volume: 0.25,
+          lowpass: 0.4,
+        }),
+      ]),
+      [0, voice({ wave: 'sine', freq: 262, freqEnd: 523, duration: 0.6, volume: 0.2 })],
+    ),
+  'chest-open': () =>
+    mix(
+      voice({ noise: 1, duration: 0.18, volume: 0.35, lowpass: 0.08, seed: 9 }),
+      voice({ wave: 'saw', freq: 110, freqEnd: 220, duration: 0.2, volume: 0.25, lowpass: 0.2 }),
+    ),
+  'ui-move': () => voice({ wave: 'square', freq: 660, duration: 0.04, volume: 0.15, lowpass: 0.4 }),
+  'ui-confirm': () =>
+    sequence(
+      [0, voice({ wave: 'square', freq: 660, duration: 0.06, volume: 0.2, lowpass: 0.4 })],
+      [0.06, voice({ wave: 'square', freq: 990, duration: 0.1, volume: 0.2, lowpass: 0.4 })],
+    ),
 };
+
+/** Plays voices one after another: each entry is [start time in seconds, samples]. */
+function sequence(...parts) {
+  const placed = parts.map(([start, samples]) => {
+    const offset = Math.floor(start * SAMPLE_RATE);
+    const out = new Float32Array(offset + samples.length);
+    out.set(samples, offset);
+    return out;
+  });
+  return mix(...placed);
+}
 
 for (const [name, make] of Object.entries(SOUNDS)) writeWav(name, make());
