@@ -12,7 +12,16 @@ export const GameEvent = {
   QuestTracker: 'quest-tracker',
   /** (name: string) - the player entered a new area. */
   AreaEntered: 'area-entered',
+  /** (bar: BossBar | null) - show, update or hide the boss health bar. */
+  BossBar: 'boss-bar',
 } as const;
+
+/** Boss health bar contents. */
+export interface BossBar {
+  name: string;
+  /** Health remaining, 0..1. */
+  ratio: number;
+}
 
 /** What the HUD shows for the tracked quest. */
 export interface QuestTracker {

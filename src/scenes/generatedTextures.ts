@@ -18,6 +18,14 @@ export function createGeneratedTextures(scene: Phaser.Scene): void {
     g.fillStyle(0xffffff).fillRect(0, 0, 2, 2);
   });
 
+  bake(TextureKey.LightOrb, 10, 10, () => {
+    g.fillStyle(0xffe08a, 0.35).fillCircle(5, 5, 5);
+    g.fillStyle(0xfff2c0).fillCircle(5, 5, 3);
+    g.fillStyle(0xffffff).fillCircle(5, 5, 1.5);
+  });
+
+  createLightGlow(scene);
+
   // White ring, tinted and scaled for explosions.
   bake(TextureKey.Ring, 64, 64, () => {
     g.lineStyle(3, 0xffffff).strokeCircle(32, 32, 30);
@@ -81,4 +89,24 @@ export function createGeneratedTextures(scene: Phaser.Scene): void {
   });
 
   g.destroy();
+}
+
+/**
+ * A soft radial gradient used by the lighting system to erase darkness. Drawn on a canvas
+ * because Graphics can't do smooth gradients. Solid in the middle, fading to nothing at the
+ * edge, so lights have a bright core and a gentle falloff.
+ */
+function createLightGlow(scene: Phaser.Scene): void {
+  const size = 128;
+  const texture = scene.textures.createCanvas(TextureKey.LightGlow, size, size);
+  if (!texture) return;
+  const ctx = texture.getContext();
+  const r = size / 2;
+  const gradient = ctx.createRadialGradient(r, r, 0, r, r, r);
+  gradient.addColorStop(0, 'rgba(255,255,255,1)');
+  gradient.addColorStop(0.5, 'rgba(255,255,255,0.85)');
+  gradient.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+  texture.refresh();
 }

@@ -23,9 +23,17 @@ export const T = {
   WINDOW: 13,
   DOOR: 14,
   CRATE: 15,
+  CAVE_FLOOR: 16,
+  MOSS: 17,
+  CAVE_WALL: 18,
+  WALL_FACE: 19,
+  BOULDER: 20,
+  CAVE_MOUTH: 21,
+  CRACKED: 22,
+  STALAGMITE: 23,
 };
 
-const TILESET_COLUMNS = 16;
+const TILESET_COLUMNS = 24;
 const COLLIDING_TILES = [
   T.WATER,
   T.TREE,
@@ -38,6 +46,10 @@ const COLLIDING_TILES = [
   T.WINDOW,
   T.DOOR,
   T.CRATE,
+  T.CAVE_WALL,
+  T.WALL_FACE,
+  T.BOULDER,
+  T.STALAGMITE,
 ];
 
 export function grid(width, height, fill) {

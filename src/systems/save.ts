@@ -20,6 +20,11 @@ export interface SaveData {
   mana: number;
   quests: Record<string, QuestProgress>;
   openedChests: string[];
+  /**
+   * Story flags (learned spells, lit crystals, defeated bosses). Optional because saves made
+   * before flags existed do not have it.
+   */
+  flags?: string[];
   map: MapId;
   /** Spawn point to place the player at when the save is loaded. */
   spawn: string;
@@ -46,6 +51,7 @@ export function parseSave(raw: unknown): SaveData | null {
     if (!isNumber(raw[key])) return null;
   }
   if (!isStringArray(raw.bag) || !isStringArray(raw.openedChests)) return null;
+  if (raw.flags !== undefined && !isStringArray(raw.flags)) return null;
   if (!isRecord(equipped)) return null;
   for (const slot of EQUIP_SLOTS) {
     const value = equipped[slot];

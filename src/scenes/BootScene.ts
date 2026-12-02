@@ -15,6 +15,9 @@ const SPRITESHEETS = [
   [TextureKey.NpcAssistant, 'assets/sprites/npc-assistant.png'],
   [TextureKey.NpcMerchant, 'assets/sprites/npc-merchant.png'],
   [TextureKey.NpcVillager, 'assets/sprites/npc-villager.png'],
+  [TextureKey.NpcHerbalist, 'assets/sprites/npc-herbalist.png'],
+  [TextureKey.Crystal, 'assets/sprites/crystal.png'],
+  [TextureKey.Shrine, 'assets/sprites/shrine.png'],
   [TextureKey.Chest, 'assets/sprites/chest.png'],
   [TextureKey.Slime, 'assets/sprites/slime.png'],
   [TextureKey.Wolf, 'assets/sprites/wolf.png'],
@@ -30,6 +33,11 @@ export class BootScene extends Phaser.Scene {
     this.showProgressBar();
 
     this.load.image(TextureKey.Tiles, 'assets/tilesets/placeholder.png');
+    this.load.image(TextureKey.Barrier, 'assets/sprites/barrier.png');
+    this.load.spritesheet(TextureKey.MireHeart, 'assets/sprites/mire-heart.png', {
+      frameWidth: TILE_SIZE * 2,
+      frameHeight: TILE_SIZE * 2,
+    });
     for (const id of MAP_IDS) this.load.tilemapTiledJSON(id, mapPath(id));
     for (const [key, path] of SPRITESHEETS) {
       this.load.spritesheet(key, path, { frameWidth: TILE_SIZE, frameHeight: TILE_SIZE });

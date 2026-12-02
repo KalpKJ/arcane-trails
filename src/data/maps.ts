@@ -1,5 +1,5 @@
 /** Every map in the game. The id is also the Phaser cache key and the file name. */
-export const MAP_IDS = ['willowbrook', 'whispering-woods'] as const;
+export const MAP_IDS = ['willowbrook', 'whispering-woods', 'whisperroot-hollow'] as const;
 
 export type MapId = (typeof MAP_IDS)[number];
 

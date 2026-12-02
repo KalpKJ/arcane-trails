@@ -8,12 +8,14 @@ const OUT = path.resolve('public/assets');
 const T = 16;
 
 // ---------------------------------------------------------------------------
-// Tileset: 16 tiles in one row. Index order is relied on by the map generators.
+// Tileset: 24 tiles in one row. Index order is relied on by the map generators.
 // 0 grass, 1 flowers, 2 path, 3 water, 4 tree, 5 rock, 6 bush, 7 tall grass,
-// 8 plaza, 9 fence, 10 roof, 11 roof eave, 12 wall, 13 window, 14 door, 15 crate
+// 8 plaza, 9 fence, 10 roof, 11 roof eave, 12 wall, 13 window, 14 door, 15 crate,
+// 16 cave floor, 17 mossy floor, 18 cave wall, 19 wall face, 20 boulder, 21 cave mouth,
+// 22 cracked floor, 23 stalagmite
 // ---------------------------------------------------------------------------
 function drawTileset() {
-  const c = new PixelCanvas(T * 16, T);
+  const c = new PixelCanvas(T * 24, T);
   const rand = seededRandom(1234);
 
   const grass = (ox) => {
@@ -162,6 +164,81 @@ function drawTileset() {
   for (let i = 0; i < 10; i++) c.set(240 + 3 + i, 3 + i, '#6b4a2f');
   c.rect(240 + 3, 7, 10, 1, '#6b4a2f');
 
+  // --- Cave tiles ------------------------------------------------------------
+  const caveFloor = (ox) => {
+    c.rect(ox, 0, T, T, '#4a4452');
+    for (let i = 0; i < 18; i++) {
+      c.set(
+        ox + Math.floor(rand() * T),
+        Math.floor(rand() * T),
+        rand() < 0.5 ? '#3e3946' : '#575060',
+      );
+    }
+  };
+
+  // 16 cave floor
+  caveFloor(256);
+
+  // 17 mossy cave floor
+  caveFloor(272);
+  for (let i = 0; i < 14; i++) {
+    c.set(
+      272 + Math.floor(rand() * T),
+      Math.floor(rand() * T),
+      rand() < 0.5 ? '#4f6a3c' : '#5f7d46',
+    );
+  }
+
+  // 18 cave wall, seen from above (blocks)
+  c.rect(288, 0, T, T, '#221e28');
+  for (let i = 0; i < 10; i++)
+    c.set(288 + Math.floor(rand() * T), Math.floor(rand() * T), '#2e2936');
+
+  // 19 cave wall face, the front of a wall above floor (blocks)
+  c.rect(304, 0, T, T, '#3a3442');
+  c.rect(304, 0, T, 3, '#221e28');
+  c.rect(304, 13, T, 3, '#2a2530');
+  for (const [x, y, w] of [
+    [1, 5, 6],
+    [9, 7, 5],
+    [3, 10, 7],
+  ]) {
+    c.rect(304 + x, y, w, 1, '#4d4657');
+  }
+
+  // 20 boulder on cave floor (blocks)
+  caveFloor(320);
+  c.ellipse(320 + 8, 9, 6.5, 5.5, '#221e28');
+  c.ellipse(320 + 8, 9, 5.5, 4.5, '#5e5868');
+  c.ellipse(320 + 7, 8, 3, 2, '#7a7484');
+
+  // 21 cave mouth: a dark opening in rock, walkable (an exit sits on it)
+  c.rect(336, 0, T, T, '#3a3442');
+  c.ellipse(336 + 8, 12, 7, 11, '#08060c');
+  c.rect(336, 13, T, 3, '#08060c');
+
+  // 22 cracked cave floor
+  caveFloor(352);
+  for (const [x, y] of [
+    [3, 4],
+    [4, 5],
+    [5, 5],
+    [6, 6],
+    [10, 9],
+    [11, 10],
+    [11, 11],
+  ]) {
+    c.set(352 + x, y, '#2a2530');
+  }
+
+  // 23 stalagmite (blocks)
+  caveFloor(368);
+  c.ellipse(368 + 8, 13, 5, 2.5, '#221e28');
+  for (let y = 2; y < 13; y++) {
+    const half = Math.floor((y - 2) / 3) + 1;
+    c.rect(368 + 8 - half, y, half * 2, 1, y < 5 ? '#8a8494' : '#625c6c');
+  }
+
   c.save(path.join(OUT, 'tilesets/placeholder.png'));
 }
 
@@ -232,6 +309,7 @@ const NPC_PALETTES = {
   assistant: { t: '#d8a040', T: '#a87420', h: '#3a2418', b: '#6b4a2f' },
   merchant: { t: '#3a8a8a', T: '#266464', h: '#e8d070', b: '#8a5a2b' },
   villager: { t: '#8a6aa0', T: '#664a7a', h: '#5a3a22', b: '#4a321f' },
+  herbalist: { t: '#5a7a4a', T: '#3f5a32', h: '#b5562e', b: '#c8a050' },
 };
 
 function drawPlayer(file = 'player', overrides = {}) {
@@ -349,6 +427,92 @@ function drawChest() {
   c.save(path.join(OUT, 'sprites/chest.png'));
 }
 
+// ---------------------------------------------------------------------------
+// Dungeon objects.
+// ---------------------------------------------------------------------------
+
+/** Lumen crystal: 2 frames (dormant, lit). */
+function drawCrystal() {
+  const c = new PixelCanvas(T * 2, T);
+  [
+    ['#3a4660', '#566482', '#7a88a6'],
+    ['#2f8fb0', '#6fe0ff', '#e8fbff'],
+  ].forEach(([dark, mid, light], i) => {
+    const ox = i * T;
+    c.ellipse(ox + 8, 14, 5, 1.5, '#1a1420');
+    for (let y = 2; y < 14; y++) {
+      const half = y < 6 ? Math.floor((y - 1) / 1.5) : 3;
+      c.rect(ox + 8 - half, y, half * 2, 1, dark);
+      if (half > 1) c.rect(ox + 8 - half + 1, y, half - 1, 1, mid);
+    }
+    c.rect(ox + 6, 4, 1, 7, light);
+  });
+  c.save(path.join(OUT, 'sprites/crystal.png'));
+}
+
+/** Ancient shrine: 2 frames (glowing rune, spent). */
+function drawShrine() {
+  const c = new PixelCanvas(T * 2, T);
+  [false, true].forEach((spent, i) => {
+    const ox = i * T;
+    c.rect(ox + 3, 12, 10, 3, '#221e28');
+    c.rect(ox + 4, 12, 8, 2, '#6a6474');
+    c.rect(ox + 5, 3, 6, 10, '#221e28');
+    c.rect(ox + 6, 4, 4, 8, '#8a8494');
+    c.rect(ox + 7, 6, 2, 4, spent ? '#4a4452' : '#ffe08a');
+    if (!spent) {
+      c.set(ox + 7, 5, '#fff6c8');
+      c.set(ox + 8, 10, '#fff6c8');
+    }
+  });
+  c.save(path.join(OUT, 'sprites/shrine.png'));
+}
+
+/** One 16x16 piece of the magic barrier; several are placed side by side. */
+function drawBarrier() {
+  const c = new PixelCanvas(T, T);
+  c.rect(0, 0, T, T, '#6a3cc880');
+  for (let y = 0; y < T; y += 3) c.rect((y * 5) % 7, y, 6, 1, '#b58cffc0');
+  c.rect(0, 0, T, 1, '#e8d8ff');
+  c.rect(0, 15, T, 1, '#e8d8ff');
+  c.save(path.join(OUT, 'sprites/barrier.png'));
+}
+
+/** The Mire Heart, first boss: a huge corrupted slime. 32x32 frames: rest, squash, stretch. */
+function drawBoss() {
+  const S = 32;
+  const c = new PixelCanvas(S * 3, S);
+  [
+    { cy: 20, rx: 13, ry: 10 },
+    { cy: 23, rx: 15, ry: 7.5 },
+    { cy: 17, rx: 11, ry: 13 },
+  ].forEach(({ cy, rx, ry }, i) => {
+    const ox = i * S;
+    const cx = ox + 16;
+    c.ellipse(cx, cy, rx + 1, ry + 1, '#14101a');
+    c.ellipse(cx, cy, rx, ry, '#3d5a3a');
+    c.ellipse(cx, cy + ry * 0.4, rx * 0.85, ry * 0.5, '#2c4229');
+    // Corrupted core, glowing through the body.
+    c.ellipse(cx, cy + 1, rx * 0.35, ry * 0.4, '#5a1f6e');
+    c.ellipse(cx, cy + 1, rx * 0.2, ry * 0.25, '#c15cff');
+    // Thorny growths on top.
+    for (const dx of [-7, -2, 4, 8]) {
+      const top = Math.round(cy - ry);
+      c.rect(cx + dx, top - 2, 1, 3, '#14101a');
+      c.set(cx + dx, top - 3, '#7a4a8a');
+    }
+    // Eyes.
+    const ey = Math.round(cy - ry * 0.35);
+    c.rect(cx - 6, ey, 3, 2, '#ffd75e');
+    c.rect(cx + 4, ey, 3, 2, '#ffd75e');
+    c.rect(cx - 5, ey, 1, 2, '#14101a');
+    c.rect(cx + 5, ey, 1, 2, '#14101a');
+    // Shine.
+    c.rect(cx - Math.round(rx * 0.6), Math.round(cy - ry * 0.6), 3, 1, '#7fa070');
+  });
+  c.save(path.join(OUT, 'sprites/mire-heart.png'));
+}
+
 drawTileset();
 drawPlayer();
 for (const [name, overrides] of Object.entries(CLASS_PALETTES))
@@ -357,3 +521,7 @@ for (const [name, overrides] of Object.entries(NPC_PALETTES)) drawPlayer(`npc-${
 drawChest();
 drawSlime();
 drawWolf();
+drawCrystal();
+drawShrine();
+drawBarrier();
+drawBoss();

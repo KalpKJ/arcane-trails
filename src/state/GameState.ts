@@ -15,6 +15,8 @@ const REGISTRY_KEY = 'game-state';
 export class GameState {
   /** Opened chests, by "mapId/chestName", so they stay open. */
   readonly openedChests: Set<string>;
+  /** Story flags: learned spells, lit crystals, opened barriers, defeated bosses. */
+  readonly flags: Set<string>;
   /** Health and mana carried between maps. null means "full". */
   hp: number | null = null;
   mana: number | null = null;
@@ -25,10 +27,12 @@ export class GameState {
     readonly inventory: Inventory,
     readonly quests: QuestLog,
     openedChests: Iterable<string>,
+    flags: Iterable<string>,
     public map: MapId,
     public spawn: string,
   ) {
     this.openedChests = new Set(openedChests);
+    this.flags = new Set(flags);
   }
 
   static newGame(classId: ClassId): GameState {
@@ -38,6 +42,7 @@ export class GameState {
       new Progression(),
       new Inventory(classDef),
       new QuestLog(),
+      [],
       [],
       START_MAP,
       START_SPAWN,
@@ -52,6 +57,7 @@ export class GameState {
       Inventory.restore(classDef, save),
       QuestLog.fromJSON(save.quests),
       save.openedChests,
+      save.flags ?? [],
       save.map,
       save.spawn,
     );
@@ -72,6 +78,7 @@ export class GameState {
       mana: this.mana ?? Number.MAX_SAFE_INTEGER,
       quests: this.quests.toJSON(),
       openedChests: [...this.openedChests],
+      flags: [...this.flags],
       map: this.map,
       spawn: this.spawn,
     };

@@ -16,6 +16,7 @@ const CHARACTER_SHEETS = [
   TextureKey.NpcAssistant,
   TextureKey.NpcMerchant,
   TextureKey.NpcVillager,
+  TextureKey.NpcHerbalist,
 ];
 
 /** Animation keys are per sheet, so each class keeps its own colours. */

@@ -66,6 +66,20 @@ export const NPCS: Record<NpcId, NpcDef> = {
     texture: TextureKey.NpcAssistant,
     dialogue: [
       {
+        when: { quest: 'into-the-hollow', status: 'waiting-on-me' },
+        lines: [
+          "Elin is alive? Oh, thank the stars. She'll be home by nightfall, she always is.",
+          'She asked you to have this? Then it is yours. Willowbrook owes you a great deal.',
+        ],
+      },
+      {
+        when: { quest: 'into-the-hollow', status: 'active' },
+        lines: [
+          'The cave below the camp... Elin wrote about it. "The Hollow sleeps in darkness."',
+          'If it is dark in there, look for a way to bring light with you.',
+        ],
+      },
+      {
         when: { quest: 'missing-herbalist', status: 'waiting-on-me' },
         lines: [
           "Wolves, at the camp? And Elin's satchel left behind...",
@@ -87,7 +101,42 @@ export const NPCS: Record<NpcId, NpcDef> = {
         actions: [{ type: 'startQuest', quest: 'missing-herbalist' }],
       },
       {
-        lines: ["I'm searching Elin's notes for where she might have gone. Thank you, truly."],
+        // Reached only after The Missing Herbalist is complete (the entries above catch the rest).
+        when: { quest: 'into-the-hollow', status: 'not-started' },
+        lines: [
+          "I've been through Elin's notes. She mentions a cave under the camp, a 'hollow'.",
+          'If the wolves chased her anywhere, it was there. Please, bring her home.',
+        ],
+        actions: [{ type: 'startQuest', quest: 'into-the-hollow' }],
+      },
+      {
+        lines: ['Elin is resting now. Thank you, truly. Come by any time.'],
+      },
+    ],
+  },
+  herbalist: {
+    id: 'herbalist',
+    name: 'Elin',
+    texture: TextureKey.NpcHerbalist,
+    dialogue: [
+      {
+        when: { quest: 'into-the-hollow', status: 'waiting-on-me' },
+        lines: [
+          "You beat it? The Mire Heart... I've never seen a creature like that.",
+          'It was feeding on the old magic down here. The crystals, the shrine - all of it waking up.',
+          "Something is stirring the land's magic, and it isn't only here.",
+          "Please tell Mira I'm safe. I left something with her for whoever found me.",
+        ],
+      },
+      {
+        when: { quest: 'into-the-hollow', status: 'active' },
+        lines: ['Careful! It nearly had me. Stay out of the shadows it throws on the ground!'],
+      },
+      {
+        lines: [
+          "I'll head home once my legs stop shaking. Thank you, adventurer.",
+          'The guild should hear about the magic waking down here.',
+        ],
       },
     ],
   },

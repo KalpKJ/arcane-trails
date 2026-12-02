@@ -200,6 +200,70 @@ const SOUNDS = {
       [0, voice({ wave: 'square', freq: 660, duration: 0.06, volume: 0.2, lowpass: 0.4 })],
       [0.06, voice({ wave: 'square', freq: 990, duration: 0.1, volume: 0.2, lowpass: 0.4 })],
     ),
+  'boss-roar': () =>
+    mix(
+      voice({
+        wave: 'saw',
+        freq: 90,
+        freqEnd: 55,
+        duration: 1.0,
+        volume: 0.5,
+        lowpass: 0.15,
+        vibratoHz: 9,
+        vibratoDepth: 0.15,
+      }),
+      voice({ noise: 1, duration: 0.9, volume: 0.35, lowpass: 0.06, seed: 10, attack: 0.1 }),
+    ),
+  slam: () =>
+    mix(
+      voice({ noise: 1, duration: 0.45, volume: 0.8, lowpass: 0.2, lowpassEnd: 0.01, seed: 11 }),
+      voice({ wave: 'sine', freq: 90, freqEnd: 30, duration: 0.4, volume: 0.7 }),
+    ),
+  'spore-burst': () =>
+    mix(
+      voice({ noise: 1, duration: 0.25, volume: 0.45, lowpass: 0.5, lowpassEnd: 0.05, seed: 12 }),
+      voice({ wave: 'square', freq: 300, freqEnd: 120, duration: 0.15, volume: 0.2, lowpass: 0.3 }),
+    ),
+  crystal: () =>
+    sequence(
+      ...[1047, 1319, 1568].map((freq, i) => [
+        i * 0.07,
+        voice({ wave: 'sine', freq, duration: 0.6, volume: 0.25 }),
+      ]),
+    ),
+  'barrier-open': () =>
+    mix(
+      voice({
+        wave: 'triangle',
+        freq: 220,
+        freqEnd: 880,
+        duration: 0.9,
+        volume: 0.35,
+        vibratoHz: 12,
+        vibratoDepth: 0.05,
+      }),
+      voice({
+        noise: 1,
+        duration: 0.8,
+        volume: 0.2,
+        lowpass: 0.05,
+        lowpassEnd: 0.5,
+        seed: 13,
+        attack: 0.2,
+      }),
+    ),
+  'spell-learn': () =>
+    sequence(
+      ...[523, 659, 784, 988, 1175].map((freq, i) => [
+        i * 0.08,
+        voice({ wave: 'triangle', freq, duration: 0.5, volume: 0.25 }),
+      ]),
+    ),
+  'orb-cast': () =>
+    mix(
+      voice({ wave: 'sine', freq: 660, freqEnd: 1320, duration: 0.35, volume: 0.3 }),
+      voice({ wave: 'triangle', freq: 990, freqEnd: 1980, duration: 0.3, volume: 0.15 }),
+    ),
 };
 
 /** Plays voices one after another: each entry is [start time in seconds, samples]. */

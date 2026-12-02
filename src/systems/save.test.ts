@@ -11,6 +11,7 @@ function playedState(): GameState {
   state.quests.start('missing-herbalist');
   state.quests.notify({ type: 'reach', zone: 'herbalist-camp' });
   state.openedChests.add('whispering-woods/chest-16-14');
+  state.flags.add('spell:light-orb');
   state.map = 'whispering-woods';
   state.spawn = 'from-village';
   state.hp = 20;
@@ -35,6 +36,7 @@ describe('save round trip', () => {
     expect(restored.map).toBe('whispering-woods');
     expect(restored.spawn).toBe('from-village');
     expect(restored.hp).toBe(20);
+    expect([...restored.flags]).toEqual(['spell:light-orb']);
   });
 });
 
@@ -52,6 +54,13 @@ describe('parseSave', () => {
     expect(parseSave({ ...valid(), gold: '100' })).toBeNull();
     expect(parseSave({ ...valid(), map: 'atlantis' })).toBeNull();
     expect(parseSave({ ...valid(), bag: [1, 2] })).toBeNull();
+  });
+
+  it('loads saves from before story flags existed', () => {
+    const old = valid();
+    delete old.flags;
+    const restored = GameState.fromSave(parseSave(old)!);
+    expect(restored.flags.size).toBe(0);
   });
 
   it('keeps unknown items out of the restored inventory', () => {

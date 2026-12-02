@@ -49,6 +49,8 @@ export interface PlayerStatus {
   resourceColour: number;
   basic: SlotStatus;
   ability: SlotStatus;
+  /** Learned utility spell (Light Orb), filled in by the world. */
+  spell?: SlotStatus | null;
 }
 
 export interface SlotStatus {
@@ -58,6 +60,8 @@ export interface SlotStatus {
   cost: number;
   affordable: boolean;
   texture: string;
+  /** The effect is currently running (e.g. the Light Orb is out). */
+  active?: boolean;
 }
 
 const AFTERIMAGE_INTERVAL_MS = 35;

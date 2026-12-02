@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import type { PlayerStatus, SlotStatus } from '../entities/Player';
-import { GameEvent, type QuestTracker } from '../events';
+import { GameEvent, type BossBar, type QuestTracker } from '../events';
 import { toggleMute } from '../systems/audio';
 import { InputMap } from '../systems/InputMap';
 import { OUTLINE, TEXT } from '../ui/text';
@@ -40,6 +40,11 @@ export class HudScene extends Phaser.Scene {
   private resourceText!: Phaser.GameObjects.Text;
   private basicSlot!: SlotView;
   private abilitySlot!: SlotView;
+  private spellSlot!: SlotView;
+  private spellSlotParts: Phaser.GameObjects.GameObject[] = [];
+  private bossBar!: Phaser.GameObjects.Container;
+  private bossBarFill!: Phaser.GameObjects.Rectangle;
+  private bossName!: Phaser.GameObjects.Text;
   private banner!: Phaser.GameObjects.Text;
   private muteIcon!: Phaser.GameObjects.Text;
   private goldText!: Phaser.GameObjects.Text;
@@ -69,6 +74,12 @@ export class HudScene extends Phaser.Scene {
     const centre = GAME_WIDTH / 2;
     this.basicSlot = this.createSlot(centre - (SLOT_SIZE + SLOT_GAP) / 2, slotsY, 'J');
     this.abilitySlot = this.createSlot(centre + (SLOT_SIZE + SLOT_GAP) / 2, slotsY, 'K');
+    // The utility spell slot only appears once a spell is learned.
+    const before = this.children.length;
+    this.spellSlot = this.createSlot(centre + ((SLOT_SIZE + SLOT_GAP) * 3) / 2, slotsY, 'L');
+    this.spellSlotParts = this.children.list.slice(before);
+    this.setSpellSlotVisible(false);
+    this.createBossBar();
 
     this.banner = this.add
       .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 24, '', { ...TEXT.title, ...OUTLINE })
@@ -85,11 +96,11 @@ export class HudScene extends Phaser.Scene {
         ...TEXT.small,
         ...OUTLINE,
         align: 'right',
-        wordWrap: { width: 160 },
+        wordWrap: { width: 140 },
       })
       .setOrigin(1, 0);
     this.areaTitle = this.add
-      .text(GAME_WIDTH / 2, 48, '', { ...TEXT.title, ...OUTLINE, color: '#f2ead3' })
+      .text(GAME_WIDTH / 2, 84, '', { ...TEXT.title, ...OUTLINE, color: '#f2ead3' })
       .setOrigin(0.5)
       .setAlpha(0);
     this.muteIcon = this.add
@@ -108,7 +119,9 @@ export class HudScene extends Phaser.Scene {
     events.on(GameEvent.LevelUp, this.showLevelUp, this);
     events.on(GameEvent.QuestTracker, this.showQuest, this);
     events.on(GameEvent.AreaEntered, this.showArea, this);
+    events.on(GameEvent.BossBar, this.showBossBar, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      events.off(GameEvent.BossBar, this.showBossBar, this);
       events.off(GameEvent.PlayerStatus, this.render, this);
       events.off(GameEvent.PlayerDied, this.showDefeated, this);
       events.off(GameEvent.PlayerRespawned, this.hideBanner, this);
@@ -136,6 +149,7 @@ export class HudScene extends Phaser.Scene {
       status.level,
       status.xpRatio.toFixed(3),
       status.gold,
+      status.spell ? `${status.spell.active}${status.spell.affordable}` : '-',
     ].join('|');
     if (key === this.lastStatusKey) return;
     this.lastStatusKey = key;
@@ -156,6 +170,39 @@ export class HudScene extends Phaser.Scene {
 
     this.renderSlot(this.basicSlot, status.basic);
     this.renderSlot(this.abilitySlot, status.ability);
+    this.setSpellSlotVisible(Boolean(status.spell));
+    if (status.spell) {
+      this.renderSlot(this.spellSlot, status.spell);
+      // A cyan frame while the Light Orb is out.
+      if (status.spell.active) this.spellSlot.frame.setStrokeStyle(1, 0x9fe8ff);
+    }
+  }
+
+  private setSpellSlotVisible(visible: boolean): void {
+    for (const part of this.spellSlotParts) {
+      (part as unknown as Phaser.GameObjects.Components.Visible).setVisible(visible);
+    }
+  }
+
+  private createBossBar(): void {
+    const width = 200;
+    const y = GAME_HEIGHT - 60;
+    this.bossName = this.add
+      .text(0, -10, '', { ...TEXT.small, ...OUTLINE, color: '#e8c0ff' })
+      .setOrigin(0.5, 0.5);
+    const back = this.add.rectangle(0, 0, width + 2, 6, 0x1a1420);
+    const empty = this.add.rectangle(0, 0, width, 4, 0x3a3046);
+    this.bossBarFill = this.add.rectangle(-width / 2, 0, width, 4, 0xc15cff).setOrigin(0, 0.5);
+    this.bossBar = this.add
+      .container(GAME_WIDTH / 2, y, [back, empty, this.bossBarFill, this.bossName])
+      .setVisible(false);
+  }
+
+  private showBossBar(bar: BossBar | null): void {
+    this.bossBar.setVisible(bar !== null);
+    if (!bar) return;
+    this.bossName.setText(bar.name);
+    this.bossBarFill.width = Math.max(0, Math.round(200 * bar.ratio));
   }
 
   private drawBar(y: number, height: number, ratio: number, colour: number): void {

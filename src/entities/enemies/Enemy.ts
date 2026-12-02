@@ -81,10 +81,13 @@ export abstract class Enemy<D extends EnemyDef = EnemyDef> extends Phaser.Physic
       return true;
     }
 
-    const away = normalize({ x: this.x - source.x, y: this.y - source.y });
-    this.setVelocity(away.x * knockback, away.y * knockback);
-    this.hurtUntil = time + HURT_MS;
-    this.wasHurt = true;
+    const staggerMs = this.def.staggerMs ?? HURT_MS;
+    if (staggerMs > 0) {
+      const away = normalize({ x: this.x - source.x, y: this.y - source.y });
+      this.setVelocity(away.x * knockback, away.y * knockback);
+      this.hurtUntil = time + staggerMs;
+      this.wasHurt = true;
+    }
     // Being hit always alerts the enemy, even when shot from outside its aggro range.
     this.chasing = true;
     this.onHit(time);
