@@ -18,7 +18,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run --passWithNoTests",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
-    "assets:placeholder": "node tools/generate-placeholder-art.mjs && node tools/generate-test-map.mjs",
+    "assets:placeholder": "node tools/generate-placeholder-art.mjs && node tools/generate-woods-map.mjs && node tools/generate-village-map.mjs",
     "assets:sfx": "node tools/generate-sfx.mjs"
   },
   "dependencies": {

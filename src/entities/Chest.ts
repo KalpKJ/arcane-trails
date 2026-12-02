@@ -23,8 +23,12 @@ export class Chest extends Phaser.Physics.Arcade.Sprite {
     x: number,
     y: number,
     private readonly contents: ChestContents,
+    /** Unique within the map; used to remember that the chest was opened. */
+    readonly chestId: string,
+    alreadyOpened: boolean,
   ) {
-    super(scene, x, y, TextureKey.Chest, Frame.Closed);
+    super(scene, x, y, TextureKey.Chest, alreadyOpened ? Frame.Open : Frame.Closed);
+    this.opened = alreadyOpened;
     scene.add.existing(this);
     scene.physics.add.existing(this, true);
     this.body.setSize(12, 8).setOffset(2, 7);

@@ -4,10 +4,11 @@ import type { AttackDef, ClassDef } from '../data/classes';
 import type { ItemId } from '../data/items';
 import { PLAYER } from '../data/player';
 import { Health } from '../systems/Health';
-import { Inventory, type EquipResult } from '../systems/Inventory';
+import type { GameState } from '../state/GameState';
+import type { EquipResult, Inventory } from '../systems/Inventory';
 import type { Action, InputMap } from '../systems/InputMap';
 import { Mana } from '../systems/Meter';
-import { Progression } from '../systems/progression';
+import type { Progression } from '../systems/progression';
 import { computeStats, type Stats } from '../systems/stats';
 import {
   directionFromVector,
@@ -68,7 +69,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   readonly health: Health;
   readonly mana: Mana;
-  readonly progression = new Progression();
+  readonly classDef: ClassDef;
+  readonly progression: Progression;
   readonly inventory: Inventory;
   private currentStats: Stats;
 
@@ -85,17 +87,18 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private invulnerableUntil = 0;
   private nextAfterimageAt = 0;
 
-  constructor(
-    scene: Phaser.Scene,
-    x: number,
-    y: number,
-    readonly classDef: ClassDef,
-  ) {
-    super(scene, x, y, classDef.texture, 0);
-    this.inventory = new Inventory(classDef);
+  constructor(scene: Phaser.Scene, x: number, y: number, state: GameState) {
+    super(scene, x, y, state.classDef.texture, 0);
+    // Progression and inventory belong to the playthrough, not this sprite, so they
+    // survive changing maps.
+    this.classDef = state.classDef;
+    this.progression = state.progression;
+    this.inventory = state.inventory;
     this.currentStats = this.computeStats();
     this.health = new Health(this.currentStats.maxHp);
     this.mana = new Mana(this.currentStats.maxResource);
+    if (state.hp !== null) this.health.damage(this.health.max - Math.max(1, state.hp));
+    if (state.mana !== null) this.mana.remove(this.mana.max - state.mana);
 
     scene.add.existing(this);
     scene.physics.add.existing(this);
@@ -134,7 +137,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return computeStats(this.classDef, this.progression.level, this.inventory.equippedItems());
   }
 
-  private refreshStats(): void {
+  /** Recalculates stats after level or equipment changes made outside the player. */
+  refreshStats(): void {
     this.currentStats = this.computeStats();
     this.health.setMax(this.currentStats.maxHp);
     this.mana.setMax(this.currentStats.maxResource);

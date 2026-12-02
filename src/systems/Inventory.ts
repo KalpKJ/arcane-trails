@@ -1,5 +1,18 @@
 import type { ClassDef } from '../data/classes';
-import { EQUIP_SLOTS, getItem, type EquipSlot, type ItemDef, type ItemId } from '../data/items';
+import {
+  EQUIP_SLOTS,
+  getItem,
+  isItemId,
+  type EquipSlot,
+  type ItemDef,
+  type ItemId,
+} from '../data/items';
+
+export interface InventorySnapshot {
+  gold: number;
+  bag: string[];
+  equipped: Record<EquipSlot, string | null>;
+}
 
 /** Share of carried gold dropped on defeat. It can be recovered from the satchel. */
 export const DEATH_GOLD_PENALTY = 0.25;
@@ -23,8 +36,47 @@ export class Inventory {
     }
   }
 
+  /**
+   * Restores saved contents. Unknown item ids are dropped, and an equipped item this class
+   * can't use goes back into the bag, so a hand-edited or outdated save can't break the game.
+   */
+  static restore(classDef: ClassDef, saved: InventorySnapshot): Inventory {
+    const inventory = new Inventory(classDef);
+    inventory.goldAmount = Math.max(0, Math.floor(saved.gold));
+    inventory.bag.length = 0;
+    for (const slot of EQUIP_SLOTS) inventory.equipped[slot] = null;
+
+    inventory.bag.push(...saved.bag.filter(isItemId));
+    for (const slot of EQUIP_SLOTS) {
+      const id = saved.equipped[slot];
+      if (!isItemId(id)) continue;
+      if (getItem(id).slot === slot && inventory.canEquip(id).ok) inventory.equipped[slot] = id;
+      else inventory.bag.push(id);
+    }
+    return inventory;
+  }
+
+  toJSON(): InventorySnapshot {
+    return { gold: this.goldAmount, bag: [...this.bag], equipped: { ...this.equipped } };
+  }
+
   get gold(): number {
     return this.goldAmount;
+  }
+
+  /** Spends gold if there is enough and returns whether it was spent. */
+  spendGold(amount: number): boolean {
+    if (amount < 0 || amount > this.goldAmount) return false;
+    this.goldAmount -= amount;
+    return true;
+  }
+
+  /** Removes one copy of an item from the bag. Returns false if it isn't there. */
+  remove(id: ItemId): boolean {
+    const index = this.bag.indexOf(id);
+    if (index === -1) return false;
+    this.bag.splice(index, 1);
+    return true;
   }
 
   /** Unequipped items, in the order they were picked up. */

@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
-import { MapKey, PIXEL_FONT, SoundKey, TextureKey } from '../assets';
+import { PIXEL_FONT, SoundKey, TextureKey } from '../assets';
 import { classIdFromUrl } from '../data/classes';
+import { MAP_IDS, mapPath } from '../data/maps';
+import { GameState } from '../state/GameState';
 import { GAME_HEIGHT, GAME_WIDTH, TILE_SIZE } from '../config';
 import { createAnimations } from '../entities/animations';
 import { createGeneratedTextures } from './generatedTextures';
@@ -9,6 +11,10 @@ const SPRITESHEETS = [
   [TextureKey.Player, 'assets/sprites/player.png'],
   [TextureKey.PlayerArcanist, 'assets/sprites/player-arcanist.png'],
   [TextureKey.PlayerHunter, 'assets/sprites/player-hunter.png'],
+  [TextureKey.NpcGuildmaster, 'assets/sprites/npc-guildmaster.png'],
+  [TextureKey.NpcAssistant, 'assets/sprites/npc-assistant.png'],
+  [TextureKey.NpcMerchant, 'assets/sprites/npc-merchant.png'],
+  [TextureKey.NpcVillager, 'assets/sprites/npc-villager.png'],
   [TextureKey.Chest, 'assets/sprites/chest.png'],
   [TextureKey.Slime, 'assets/sprites/slime.png'],
   [TextureKey.Wolf, 'assets/sprites/wolf.png'],
@@ -24,7 +30,7 @@ export class BootScene extends Phaser.Scene {
     this.showProgressBar();
 
     this.load.image(TextureKey.Tiles, 'assets/tilesets/placeholder.png');
-    this.load.tilemapTiledJSON(MapKey.TestMeadow, 'assets/maps/test-meadow.tmj');
+    for (const id of MAP_IDS) this.load.tilemapTiledJSON(id, mapPath(id));
     for (const [key, path] of SPRITESHEETS) {
       this.load.spritesheet(key, path, { frameWidth: TILE_SIZE, frameHeight: TILE_SIZE });
     }
@@ -44,8 +50,11 @@ export class BootScene extends Phaser.Scene {
       .catch((error: unknown) => console.warn('Pixel font failed to load', error))
       .finally(() => {
         const classId = classIdFromUrl();
-        if (classId) this.scene.start('World', { classId });
-        else this.scene.start('ClassSelect');
+        // ?class=hunter starts a fresh game with that class (handy for testing).
+        if (classId) {
+          GameState.set(this.game, GameState.newGame(classId));
+          this.scene.start('World');
+        } else this.scene.start('ClassSelect');
       });
   }
 

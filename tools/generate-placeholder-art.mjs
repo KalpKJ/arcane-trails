@@ -8,11 +8,12 @@ const OUT = path.resolve('public/assets');
 const T = 16;
 
 // ---------------------------------------------------------------------------
-// Tileset: 8 tiles in one row. Index order is relied on by generate-test-map.mjs.
-// 0 grass, 1 flowers, 2 path, 3 water, 4 tree, 5 rock, 6 bush, 7 tall grass
+// Tileset: 16 tiles in one row. Index order is relied on by the map generators.
+// 0 grass, 1 flowers, 2 path, 3 water, 4 tree, 5 rock, 6 bush, 7 tall grass,
+// 8 plaza, 9 fence, 10 roof, 11 roof eave, 12 wall, 13 window, 14 door, 15 crate
 // ---------------------------------------------------------------------------
 function drawTileset() {
-  const c = new PixelCanvas(T * 8, T);
+  const c = new PixelCanvas(T * 16, T);
   const rand = seededRandom(1234);
 
   const grass = (ox) => {
@@ -97,6 +98,70 @@ function drawTileset() {
     c.set(x + 1, y + 2, '#3a7330');
   }
 
+  // --- Village tiles ---------------------------------------------------------
+  // 8 stone plaza
+  c.rect(128, 0, T, T, '#a8a29a');
+  for (const [x, y, w] of [
+    [0, 0, 7],
+    [8, 0, 8],
+    [0, 8, 4],
+    [5, 8, 11],
+  ]) {
+    c.rect(128 + x, y, w, 7, '#bab4ab');
+    c.rect(128 + x, y + 7, w, 1, '#8a847c');
+  }
+
+  // 9 fence (blocks)
+  grass(144);
+  c.rect(144, 6, T, 2, '#6b4a2f');
+  c.rect(144, 11, T, 2, '#6b4a2f');
+  for (const x of [2, 12]) {
+    c.rect(144 + x, 3, 2, 12, '#4a321f');
+    c.rect(144 + x, 3, 2, 1, '#8a5a2b');
+  }
+
+  // 10 roof (blocks)
+  c.rect(160, 0, T, T, '#a0422e');
+  for (let y = 1; y < T; y += 4) c.rect(160, y, T, 1, '#7a2e20');
+  for (let y = 3; y < T; y += 4)
+    for (let x = (y % 8) - 3; x < T; x += 6) c.set(160 + x, y, '#c25a40');
+
+  // 11 roof eave (bottom edge of a roof, blocks)
+  c.rect(176, 0, T, T, '#a0422e');
+  for (let y = 1; y < 10; y += 4) c.rect(176, y, T, 1, '#7a2e20');
+  c.rect(176, 10, T, 3, '#5e2418');
+  c.rect(176, 13, T, 3, '#e6d8b8');
+
+  // 12 wall (blocks)
+  c.rect(192, 0, T, T, '#e6d8b8');
+  c.rect(192, 0, T, 1, '#c8b896');
+  c.rect(192, 15, T, 1, '#8a7a5a');
+  c.rect(192 + 1, 0, 2, T, '#8a5a2b');
+  c.rect(192 + 13, 0, 2, T, '#8a5a2b');
+
+  // 13 wall with window (blocks)
+  c.rect(208, 0, T, T, '#e6d8b8');
+  c.rect(208, 15, T, 1, '#8a7a5a');
+  c.rect(208 + 4, 3, 8, 8, '#4a321f');
+  c.rect(208 + 5, 4, 6, 6, '#7fb2d8');
+  c.rect(208 + 5, 4, 2, 2, '#cfe8f8');
+  c.rect(208 + 7, 4, 1, 6, '#4a321f');
+
+  // 14 door (blocks; interiors come later)
+  c.rect(224, 0, T, T, '#e6d8b8');
+  c.rect(224, 15, T, 1, '#8a7a5a');
+  c.rect(224 + 3, 2, 10, 14, '#4a321f');
+  c.rect(224 + 4, 3, 8, 13, '#8a5a2b');
+  c.rect(224 + 8, 3, 1, 13, '#6b4a2f');
+  c.rect(224 + 10, 9, 1, 2, '#e8c46a');
+
+  // 15 crate (blocks)
+  c.rect(240, 0, T, T, '#a8a29a');
+  c.rect(240 + 2, 2, 12, 12, '#4a321f');
+  c.rect(240 + 3, 3, 10, 10, '#a06a35');
+  for (let i = 0; i < 10; i++) c.set(240 + 3 + i, 3 + i, '#6b4a2f');
+  c.rect(240 + 3, 7, 10, 1, '#6b4a2f');
+
   c.save(path.join(OUT, 'tilesets/placeholder.png'));
 }
 
@@ -159,6 +224,14 @@ const LEGS = {
 const CLASS_PALETTES = {
   arcanist: { t: '#6a4bb0', T: '#4a3288', h: '#d8d2e8', b: '#e8c46a' },
   hunter: { t: '#4f7a3a', T: '#365a28', h: '#a0522d', b: '#6b4a2f' },
+};
+
+// Villagers reuse the same frames with their own colours until they get real art.
+const NPC_PALETTES = {
+  guildmaster: { t: '#7a2e3a', T: '#5a1e28', h: '#9a9a9a', b: '#e8c46a', l: '#3a2a22' },
+  assistant: { t: '#d8a040', T: '#a87420', h: '#3a2418', b: '#6b4a2f' },
+  merchant: { t: '#3a8a8a', T: '#266464', h: '#e8d070', b: '#8a5a2b' },
+  villager: { t: '#8a6aa0', T: '#664a7a', h: '#5a3a22', b: '#4a321f' },
 };
 
 function drawPlayer(file = 'player', overrides = {}) {
@@ -280,6 +353,7 @@ drawTileset();
 drawPlayer();
 for (const [name, overrides] of Object.entries(CLASS_PALETTES))
   drawPlayer(`player-${name}`, overrides);
+for (const [name, overrides] of Object.entries(NPC_PALETTES)) drawPlayer(`npc-${name}`, overrides);
 drawChest();
 drawSlime();
 drawWolf();

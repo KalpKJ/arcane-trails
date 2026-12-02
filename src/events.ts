@@ -8,4 +8,14 @@ export const GameEvent = {
   Toast: 'toast',
   /** (level: number) */
   LevelUp: 'level-up',
+  /** (tracker: QuestTracker | null) - the quest shown on the HUD. */
+  QuestTracker: 'quest-tracker',
+  /** (name: string) - the player entered a new area. */
+  AreaEntered: 'area-entered',
 } as const;
+
+/** What the HUD shows for the tracked quest. */
+export interface QuestTracker {
+  name: string;
+  objective: string;
+}

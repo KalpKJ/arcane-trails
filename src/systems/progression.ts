@@ -12,6 +12,15 @@ export class Progression {
   /** XP earned towards the next level. */
   private xpIntoLevel = 0;
 
+  /** Restores a saved level and XP, clamped to valid values. */
+  static restore(level: number, xp: number): Progression {
+    const progression = new Progression();
+    progression.currentLevel = Math.max(1, Math.min(MAX_LEVEL, Math.floor(level)));
+    const cap = progression.isMaxLevel ? 0 : progression.xpToNext - 1;
+    progression.xpIntoLevel = Math.max(0, Math.min(cap, Math.floor(xp)));
+    return progression;
+  }
+
   get level(): number {
     return this.currentLevel;
   }

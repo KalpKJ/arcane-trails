@@ -8,7 +8,15 @@ const CHARACTER_ROWS: Record<Direction, number> = { down: 0, left: 1, right: 2, 
 const FRAMES_PER_ROW = 3;
 
 /** Every sheet that uses the shared character layout. */
-const CHARACTER_SHEETS = [TextureKey.Player, TextureKey.PlayerArcanist, TextureKey.PlayerHunter];
+const CHARACTER_SHEETS = [
+  TextureKey.Player,
+  TextureKey.PlayerArcanist,
+  TextureKey.PlayerHunter,
+  TextureKey.NpcGuildmaster,
+  TextureKey.NpcAssistant,
+  TextureKey.NpcMerchant,
+  TextureKey.NpcVillager,
+];
 
 /** Animation keys are per sheet, so each class keeps its own colours. */
 export const characterAnim = {

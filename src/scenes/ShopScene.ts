@@ -1,0 +1,247 @@
+import Phaser from 'phaser';
+import { SoundKey } from '../assets';
+import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { describeBonus, getItem, type ItemId } from '../data/items';
+import { sellPrice, SHOP_STOCK } from '../data/npcs';
+import { iconForItem } from '../entities/Pickup';
+import type { Player } from '../entities/Player';
+import { playSfx } from '../systems/audio';
+import { InputMap } from '../systems/InputMap';
+import { OUTLINE, TEXT } from '../ui/text';
+import type { WorldScene } from './WorldScene';
+
+type Tab = 'buy' | 'sell';
+
+interface Row {
+  id: ItemId;
+  price: number;
+}
+
+const LEFT = 16;
+const RIGHT = 262;
+const LIST_TOP = 52;
+const ROW_HEIGHT = 14;
+const VISIBLE_ROWS = 11;
+const LIST_WIDTH = 230;
+const GOOD = '#8fe07a';
+const BAD = '#ff7a7a';
+const MUTED = '#9a90b0';
+
+/** Tobin's shop: buy equipment for gold and sell items from the bag for half price. */
+export class ShopScene extends Phaser.Scene {
+  private controls!: InputMap;
+  private player!: Player;
+  private world!: WorldScene;
+  private content!: Phaser.GameObjects.Container;
+  private tab: Tab = 'buy';
+  private selected = 0;
+  private scroll = 0;
+  private message = '';
+  private messageColour = GOOD;
+
+  constructor() {
+    super('Shop');
+  }
+
+  create(): void {
+    this.world = this.scene.get('World') as WorldScene;
+    this.player = this.world.getPlayer();
+    this.controls = new InputMap(this);
+    this.tab = 'buy';
+    this.selected = 0;
+    this.scroll = 0;
+    this.message = '';
+    this.input.setDefaultCursor('default');
+
+    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x14121b, 0.94).setOrigin(0);
+    this.add.rectangle(RIGHT - 10, 30, 1, GAME_HEIGHT - 56, 0x5a5070).setOrigin(0);
+    this.add.text(LEFT, 10, "Tobin's Supplies", { ...TEXT.title, ...OUTLINE, color: '#e8c46a' });
+    this.add
+      .text(
+        GAME_WIDTH / 2,
+        GAME_HEIGHT - 14,
+        'A/D buy or sell   W/S select   Enter buy/sell   Esc leave',
+        {
+          ...TEXT.small,
+          color: MUTED,
+        },
+      )
+      .setOrigin(0.5, 0);
+    this.content = this.add.container(0, 0);
+    this.render();
+  }
+
+  override update(): void {
+    this.controls.update();
+    if (this.controls.justPressed('pause') || this.controls.justPressed('inventory')) {
+      this.close();
+      return;
+    }
+    if (this.controls.justPressed('left') || this.controls.justPressed('right')) {
+      this.switchTab(this.tab === 'buy' ? 'sell' : 'buy');
+    }
+    if (this.controls.justPressed('up')) this.select(this.selected - 1);
+    if (this.controls.justPressed('down')) this.select(this.selected + 1);
+    if (this.controls.justPressed('confirm') || this.controls.justPressed('interact')) {
+      this.trade();
+    }
+  }
+
+  private rows(): Row[] {
+    if (this.tab === 'buy') return SHOP_STOCK;
+    return this.player.inventory.items.map((id) => ({ id, price: sellPrice(id) }));
+  }
+
+  private switchTab(tab: Tab): void {
+    this.tab = tab;
+    this.selected = 0;
+    this.scroll = 0;
+    this.message = '';
+    playSfx(this, SoundKey.UiMove, 0.25);
+    this.render();
+  }
+
+  private select(index: number): void {
+    const count = this.rows().length;
+    if (count === 0) return;
+    const next = Phaser.Math.Wrap(index, 0, count);
+    if (next === this.selected) return;
+    this.selected = next;
+    this.message = '';
+    playSfx(this, SoundKey.UiMove, 0.25);
+    this.render();
+  }
+
+  private trade(): void {
+    const row = this.rows()[this.selected];
+    if (!row) return;
+    const inventory = this.player.inventory;
+    const item = getItem(row.id);
+
+    if (this.tab === 'buy') {
+      if (!inventory.spendGold(row.price)) {
+        this.feedback(`You need ${row.price - inventory.gold} more gold`, BAD);
+        return;
+      }
+      inventory.add(row.id);
+      this.feedback(`Bought ${item.name}. Press I to equip it.`, GOOD);
+    } else {
+      if (!inventory.remove(row.id)) return;
+      inventory.addGold(row.price);
+      this.feedback(`Sold ${item.name} for ${row.price} gold`, GOOD);
+      this.selected = Math.min(this.selected, Math.max(0, this.rows().length - 1));
+    }
+    playSfx(this, SoundKey.Coin, 0.35);
+    this.render();
+  }
+
+  private feedback(message: string, colour: string): void {
+    this.message = message;
+    this.messageColour = colour;
+    if (colour === BAD) playSfx(this, SoundKey.NoMana, 0.3);
+    this.render();
+  }
+
+  private close(): void {
+    this.scene.stop();
+    this.scene.resume('World');
+    this.world.saveGame();
+  }
+
+  // --- Drawing --------------------------------------------------------------------------------
+
+  private render(): void {
+    this.content.removeAll(true);
+    const rows = this.rows();
+    if (this.selected - this.scroll >= VISIBLE_ROWS) this.scroll = this.selected - VISIBLE_ROWS + 1;
+    if (this.selected < this.scroll) this.scroll = this.selected;
+
+    this.text(GAME_WIDTH - LEFT, 14, `${this.player.inventory.gold} gold`, '#ffd75e').setOrigin(
+      1,
+      0,
+    );
+    this.drawTab('Buy', 'buy', LEFT);
+    this.drawTab('Sell', 'sell', LEFT + 44);
+
+    if (rows.length === 0) this.text(LEFT + 4, LIST_TOP, 'Nothing to sell', MUTED);
+    rows.slice(this.scroll, this.scroll + VISIBLE_ROWS).forEach((row, i) => {
+      this.drawRow(row, this.scroll + i, LIST_TOP + i * ROW_HEIGHT);
+    });
+
+    const row = rows[this.selected];
+    if (row) this.drawDetails(row);
+    if (this.message) {
+      this.text(RIGHT, GAME_HEIGHT - 44, this.message, this.messageColour).setWordWrapWidth(
+        GAME_WIDTH - RIGHT - 12,
+      );
+    }
+  }
+
+  private drawTab(label: string, tab: Tab, x: number): void {
+    const active = this.tab === tab;
+    const text = this.text(x, 32, label, active ? '#ffd75e' : MUTED).setInteractive({
+      useHandCursor: true,
+    });
+    text.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
+      if (this.tab !== tab) this.switchTab(tab);
+    });
+    if (active) this.content.add(this.add.rectangle(x, 42, text.width, 1, 0xffd75e).setOrigin(0));
+  }
+
+  private drawRow(row: Row, index: number, y: number): void {
+    const active = index === this.selected;
+    const item = getItem(row.id);
+    const affordable = this.tab === 'sell' || row.price <= this.player.inventory.gold;
+
+    const hitArea = this.add
+      .rectangle(
+        LEFT - 4,
+        y - 2,
+        LIST_WIDTH,
+        ROW_HEIGHT,
+        active ? 0x3a3050 : 0x000000,
+        active ? 1 : 0.001,
+      )
+      .setOrigin(0)
+      .setInteractive({ useHandCursor: true });
+    hitArea.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OVER, () => this.select(index));
+    hitArea.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
+      this.select(index);
+      this.trade();
+    });
+    this.content.add(hitArea);
+
+    const icon = iconForItem(item);
+    this.content.add(this.add.image(LEFT + 5, y + 4, icon.texture).setTint(icon.tint));
+    const usable = this.player.inventory.canEquip(item).ok;
+    this.text(LEFT + 14, y, item.name, usable ? '#f2ead3' : MUTED);
+    this.text(LEFT + LIST_WIDTH - 8, y, `${row.price}g`, affordable ? '#ffd75e' : BAD).setOrigin(
+      1,
+      0,
+    );
+  }
+
+  private drawDetails(row: Row): void {
+    const item = getItem(row.id);
+    let y = 32;
+    this.text(RIGHT, y, item.name, '#f2ead3');
+    y += 14;
+    const description = this.text(RIGHT, y, item.description, '#d8d0e8');
+    description.setWordWrapWidth(GAME_WIDTH - RIGHT - 12);
+    y += description.height + 6;
+    const bonuses = describeBonus(item.bonus);
+    for (const line of bonuses.length > 0 ? bonuses : ['No bonuses']) {
+      this.text(RIGHT, y, line, bonuses.length > 0 ? GOOD : MUTED);
+      y += 11;
+    }
+    const check = this.player.inventory.canEquip(item);
+    if (!check.ok)
+      this.text(RIGHT, y + 4, check.reason, BAD).setWordWrapWidth(GAME_WIDTH - RIGHT - 12);
+  }
+
+  private text(x: number, y: number, value: string, color: string): Phaser.GameObjects.Text {
+    const text = this.add.text(x, y, value, { ...TEXT.small, color });
+    this.content.add(text);
+    return text;
+  }
+}

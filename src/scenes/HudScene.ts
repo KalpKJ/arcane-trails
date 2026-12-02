@@ -1,11 +1,13 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import type { PlayerStatus, SlotStatus } from '../entities/Player';
-import { GameEvent } from '../events';
+import { GameEvent, type QuestTracker } from '../events';
 import { toggleMute } from '../systems/audio';
 import { InputMap } from '../systems/InputMap';
 import { OUTLINE, TEXT } from '../ui/text';
 
+/** Scenes that pause the world themselves and handle Esc on their own. */
+const MENU_SCENES = ['Inventory', 'Dialogue', 'Shop'];
 const MARGIN = 6;
 const BAR_WIDTH = 72;
 const HP_BAR_Y = 18;
@@ -41,6 +43,9 @@ export class HudScene extends Phaser.Scene {
   private banner!: Phaser.GameObjects.Text;
   private muteIcon!: Phaser.GameObjects.Text;
   private goldText!: Phaser.GameObjects.Text;
+  private questName!: Phaser.GameObjects.Text;
+  private questObjective!: Phaser.GameObjects.Text;
+  private areaTitle!: Phaser.GameObjects.Text;
   private toasts: Phaser.GameObjects.Text[] = [];
   private pauseOverlay!: Phaser.GameObjects.Container;
   private lastStatusKey = '';
@@ -72,6 +77,21 @@ export class HudScene extends Phaser.Scene {
     this.goldText = this.add
       .text(GAME_WIDTH - MARGIN, MARGIN, '', { ...TEXT.small, ...OUTLINE, color: '#ffd75e' })
       .setOrigin(1, 0);
+    this.questName = this.add
+      .text(GAME_WIDTH - MARGIN, MARGIN + 24, '', { ...TEXT.small, ...OUTLINE, color: '#ffd75e' })
+      .setOrigin(1, 0);
+    this.questObjective = this.add
+      .text(GAME_WIDTH - MARGIN, MARGIN + 35, '', {
+        ...TEXT.small,
+        ...OUTLINE,
+        align: 'right',
+        wordWrap: { width: 160 },
+      })
+      .setOrigin(1, 0);
+    this.areaTitle = this.add
+      .text(GAME_WIDTH / 2, 48, '', { ...TEXT.title, ...OUTLINE, color: '#f2ead3' })
+      .setOrigin(0.5)
+      .setAlpha(0);
     this.muteIcon = this.add
       .text(GAME_WIDTH - MARGIN, MARGIN + 11, 'MUTED', { ...TEXT.small, ...OUTLINE })
       .setOrigin(1, 0)
@@ -86,12 +106,16 @@ export class HudScene extends Phaser.Scene {
     events.on(GameEvent.PlayerRespawned, this.hideBanner, this);
     events.on(GameEvent.Toast, this.showToast, this);
     events.on(GameEvent.LevelUp, this.showLevelUp, this);
+    events.on(GameEvent.QuestTracker, this.showQuest, this);
+    events.on(GameEvent.AreaEntered, this.showArea, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       events.off(GameEvent.PlayerStatus, this.render, this);
       events.off(GameEvent.PlayerDied, this.showDefeated, this);
       events.off(GameEvent.PlayerRespawned, this.hideBanner, this);
       events.off(GameEvent.Toast, this.showToast, this);
       events.off(GameEvent.LevelUp, this.showLevelUp, this);
+      events.off(GameEvent.QuestTracker, this.showQuest, this);
+      events.off(GameEvent.AreaEntered, this.showArea, this);
     });
   }
 
@@ -200,7 +224,7 @@ export class HudScene extends Phaser.Scene {
 
   private togglePause(): void {
     // Esc also closes the inventory, which handles it itself.
-    if (this.scene.isActive('Inventory')) return;
+    if (MENU_SCENES.some((key) => this.scene.isActive(key))) return;
     const world = this.scene.get('World');
     if (world.scene.isPaused()) {
       world.scene.resume();
@@ -217,6 +241,24 @@ export class HudScene extends Phaser.Scene {
 
   private hideBanner(): void {
     this.banner.setVisible(false);
+  }
+
+  private showQuest(tracker: QuestTracker | null): void {
+    this.questName.setText(tracker?.name ?? '');
+    this.questObjective.setText(tracker ? `- ${tracker.objective}` : '');
+  }
+
+  /** Fades the area's name in and out when entering a map. */
+  private showArea(name: string): void {
+    this.tweens.killTweensOf(this.areaTitle);
+    this.areaTitle.setText(name).setAlpha(0);
+    this.tweens.chain({
+      targets: this.areaTitle,
+      tweens: [
+        { alpha: 1, duration: 400 },
+        { alpha: 0, delay: 1400, duration: 600 },
+      ],
+    });
   }
 
   private showLevelUp(level: number): void {
