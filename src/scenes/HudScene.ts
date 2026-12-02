@@ -7,7 +7,7 @@ import { InputMap } from '../systems/InputMap';
 import { OUTLINE, TEXT } from '../ui/text';
 
 /** Scenes that pause the world themselves and handle Esc on their own. */
-const MENU_SCENES = ['Inventory', 'Dialogue', 'Shop'];
+const MENU_SCENES = ['Inventory', 'Dialogue', 'Shop', 'Pause', 'Settings'];
 const MARGIN = 6;
 const BAR_WIDTH = 72;
 const HP_BAR_Y = 18;
@@ -52,7 +52,6 @@ export class HudScene extends Phaser.Scene {
   private questObjective!: Phaser.GameObjects.Text;
   private areaTitle!: Phaser.GameObjects.Text;
   private toasts: Phaser.GameObjects.Text[] = [];
-  private pauseOverlay!: Phaser.GameObjects.Container;
   private lastStatusKey = '';
 
   constructor() {
@@ -109,7 +108,6 @@ export class HudScene extends Phaser.Scene {
       .setVisible(this.sound.mute);
 
     this.createControlsHint();
-    this.pauseOverlay = this.createPauseOverlay();
 
     const events = this.game.events;
     events.on(GameEvent.PlayerStatus, this.render, this);
@@ -134,7 +132,7 @@ export class HudScene extends Phaser.Scene {
 
   override update(): void {
     this.controls.update();
-    if (this.controls.justPressed('pause')) this.togglePause();
+    if (this.controls.justPressed('pause')) this.openPauseMenu();
     if (this.controls.justPressed('mute')) this.muteIcon.setVisible(toggleMute());
   }
 
@@ -258,28 +256,13 @@ export class HudScene extends Phaser.Scene {
     this.tweens.add({ targets: hint, alpha: 0, delay: HINT_VISIBLE_MS, duration: 1000 });
   }
 
-  private createPauseOverlay(): Phaser.GameObjects.Container {
-    const shade = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.55).setOrigin(0);
-    const title = this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 8, 'Paused', { ...TEXT.title, ...OUTLINE })
-      .setOrigin(0.5);
-    const help = this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 10, 'Press Esc to resume', TEXT.small)
-      .setOrigin(0.5);
-    return this.add.container(0, 0, [shade, title, help]).setVisible(false).setDepth(10);
-  }
-
-  private togglePause(): void {
-    // Esc also closes the inventory, which handles it itself.
-    if (MENU_SCENES.some((key) => this.scene.isActive(key))) return;
+  /** Opens the pause menu. Menus that are already open handle Esc themselves. */
+  private openPauseMenu(): void {
+    if (MENU_SCENES.some((key) => this.scene.isActive(key) || this.scene.isSleeping(key))) return;
     const world = this.scene.get('World');
-    if (world.scene.isPaused()) {
-      world.scene.resume();
-      this.pauseOverlay.setVisible(false);
-    } else {
-      world.scene.pause();
-      this.pauseOverlay.setVisible(true);
-    }
+    if (!world.scene.isActive() || world.scene.isPaused()) return;
+    world.scene.pause();
+    this.scene.launch('Pause');
   }
 
   private showDefeated(): void {

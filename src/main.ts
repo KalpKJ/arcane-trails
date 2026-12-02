@@ -5,8 +5,11 @@ import { bindAudioSettings } from './systems/audio';
 import { settings } from './systems/settings';
 import { BootScene } from './scenes/BootScene';
 import { ClassSelectScene } from './scenes/ClassSelectScene';
+import { CreditsScene } from './scenes/CreditsScene';
 import { DialogueScene } from './scenes/DialogueScene';
 import { InventoryScene } from './scenes/InventoryScene';
+import { PauseScene } from './scenes/PauseScene';
+import { SettingsScene } from './scenes/SettingsScene';
 import { ShopScene } from './scenes/ShopScene';
 import { HudScene } from './scenes/HudScene';
 import { WorldScene } from './scenes/WorldScene';
@@ -38,6 +41,9 @@ const game = new Phaser.Game({
     InventoryScene,
     DialogueScene,
     ShopScene,
+    PauseScene,
+    SettingsScene,
+    CreditsScene,
   ],
 });
 

@@ -9,6 +9,7 @@ import { getMusic } from '../systems/music/MusicPlayer';
 import { playSfx } from '../systems/audio';
 import { InputMap } from '../systems/InputMap';
 import { saveStorage, type SaveData } from '../systems/save';
+import type { SettingsSceneData } from './SettingsScene';
 import { OUTLINE, TEXT } from '../ui/text';
 
 const CHOICES: ClassDef[] = [ARCANIST, HUNTER];
@@ -29,6 +30,8 @@ export class ClassSelectScene extends Phaser.Scene {
   private selected = 0;
   private save: SaveData | null = null;
   private continueKey: Phaser.Input.Keyboard.Key | undefined;
+  private settingsKey: Phaser.Input.Keyboard.Key | undefined;
+  private creditsKey: Phaser.Input.Keyboard.Key | undefined;
   private leaving = false;
 
   constructor() {
@@ -74,6 +77,20 @@ export class ClassSelectScene extends Phaser.Scene {
 
     this.save = saveStorage.load();
     if (this.save) this.createContinueButton(this.save);
+    this.createCornerButton(8, 'Settings (O)', 0, () => this.openSettings());
+    this.createCornerButton(GAME_WIDTH - 8, 'Credits (R)', 1, () => this.openCredits());
+    this.settingsKey = this.input.keyboard?.addKey('O');
+    this.creditsKey = this.input.keyboard?.addKey('R');
+
+    // Coming back from the settings or credits screen.
+    const onResume = () => {
+      this.controls.reset();
+      this.input.setDefaultCursor('default');
+    };
+    this.events.on(Phaser.Scenes.Events.RESUME, onResume);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off(Phaser.Scenes.Events.RESUME, onResume);
+    });
 
     this.highlight();
     this.cameras.main.fadeIn(300, 0, 0, 0);
@@ -85,6 +102,8 @@ export class ClassSelectScene extends Phaser.Scene {
       this.continueGame();
       return;
     }
+    if (this.settingsKey && Phaser.Input.Keyboard.JustDown(this.settingsKey)) this.openSettings();
+    if (this.creditsKey && Phaser.Input.Keyboard.JustDown(this.creditsKey)) this.openCredits();
     if (this.controls.justPressed('left')) this.select(this.selected - 1);
     if (this.controls.justPressed('right')) this.select(this.selected + 1);
     if (this.controls.justPressed('confirm') || this.controls.justPressed('interact')) {
@@ -207,5 +226,26 @@ export class ClassSelectScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     button.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.continueGame());
     this.continueKey = this.input.keyboard?.addKey('C');
+  }
+
+  private createCornerButton(x: number, label: string, originX: number, onClick: () => void): void {
+    this.add
+      .text(x, 6, label, { ...TEXT.small, color: '#b8b0c8' })
+      .setOrigin(originX, 0)
+      .setInteractive({ useHandCursor: true })
+      .on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, onClick);
+  }
+
+  private openSettings(): void {
+    if (this.leaving) return;
+    const data: SettingsSceneData = { returnTo: 'ClassSelect' };
+    this.scene.pause();
+    this.scene.launch('Settings', data);
+  }
+
+  private openCredits(): void {
+    if (this.leaving) return;
+    this.scene.pause();
+    this.scene.launch('Credits');
   }
 }
