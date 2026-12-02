@@ -21,6 +21,13 @@ export interface EnemyDef {
   respawnSeconds: number;
   xp: number;
   loot: LootTable;
+  /**
+   * How long a hit stuns the enemy and knocks it back. 0 means hits never interrupt it
+   * (bosses). Defaults to a short stagger.
+   */
+  staggerMs?: number;
+  /** Bosses never respawn once defeated and show a health bar. */
+  boss?: boolean;
 }
 
 export interface SlimeDef extends EnemyDef {
@@ -93,5 +100,58 @@ export const WOLF: WolfDef = {
   recoverMs: 800,
 };
 
+export interface BossDef extends EnemyDef {
+  /** Health fraction at which the second, faster phase begins. */
+  phaseTwoAt: number;
+  /** Multiplier on telegraph and rest times in phase two (smaller is faster). */
+  phaseTwoSpeed: number;
+  idleMs: number;
+  chargeWindupMs: number;
+  chargeSpeed: number;
+  chargeMs: number;
+  slamWindupMs: number;
+  slamRadius: number;
+  slamDamage: number;
+  sporeWindupMs: number;
+  sporeCount: number;
+  sporeRadius: number;
+  sporeDamage: number;
+  recoverMs: number;
+}
+
+/**
+ * The Mire Heart, a giant slime swollen on the Hollow's magic. Every attack is telegraphed
+ * on the ground first, so a careful player can avoid all of it.
+ */
+export const MIRE_HEART: BossDef = {
+  id: 'mire-heart',
+  name: 'The Mire Heart',
+  texture: 'mire-heart',
+  maxHp: 420,
+  contactDamage: 6,
+  wanderSpeed: 22,
+  aggroRange: 0,
+  leashRange: 0,
+  respawnSeconds: Infinity,
+  xp: 70,
+  loot: { gold: [50, 70], items: [{ id: 'ember-ring', chance: 0.5 }] },
+  staggerMs: 0,
+  boss: true,
+  phaseTwoAt: 0.5,
+  phaseTwoSpeed: 0.72,
+  idleMs: 900,
+  chargeWindupMs: 750,
+  chargeSpeed: 250,
+  chargeMs: 650,
+  slamWindupMs: 850,
+  slamRadius: 38,
+  slamDamage: 10,
+  sporeWindupMs: 950,
+  sporeCount: 4,
+  sporeRadius: 20,
+  sporeDamage: 7,
+  recoverMs: 700,
+};
+
 /** Every enemy type that can be placed in a map, by the `enemyId` property used in Tiled. */
-export type EnemyId = 'slime' | 'wolf';
+export type EnemyId = 'slime' | 'wolf' | 'mire-heart';

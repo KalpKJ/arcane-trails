@@ -1,12 +1,14 @@
 import type Phaser from 'phaser';
 import type { EnemyId } from '../../data/enemies';
 import type { Enemy } from './Enemy';
+import { MireHeart } from './MireHeart';
 import { Slime } from './Slime';
 import { Wolf } from './Wolf';
 
 const FACTORIES: Record<EnemyId, (scene: Phaser.Scene, x: number, y: number) => Enemy> = {
   slime: (scene, x, y) => new Slime(scene, x, y),
   wolf: (scene, x, y) => new Wolf(scene, x, y),
+  'mire-heart': (scene, x, y) => new MireHeart(scene, x, y),
 };
 
 export function isEnemyId(value: unknown): value is EnemyId {
