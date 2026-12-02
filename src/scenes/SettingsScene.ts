@@ -11,6 +11,7 @@ import {
   settings,
 } from '../systems/settings';
 import { MenuList, type MenuItem } from '../ui/MenuList';
+import { prettyKey } from '../ui/keys';
 import { OUTLINE, TEXT } from '../ui/text';
 
 export interface SettingsSceneData {
@@ -162,19 +163,4 @@ function step(value: number, direction: -1 | 1): number {
 function keyName(keyCode: number): string | null {
   const codes = Phaser.Input.Keyboard.KeyCodes as Record<string, number>;
   return Object.keys(codes).find((name) => codes[name] === keyCode) ?? null;
-}
-
-/** Friendlier names for display. */
-function prettyKey(name: string): string {
-  const names: Record<string, string> = {
-    UP: 'Up',
-    DOWN: 'Down',
-    LEFT: 'Left',
-    RIGHT: 'Right',
-    SPACE: 'Space',
-    SHIFT: 'Shift',
-    TAB: 'Tab',
-    ONE: '1',
-  };
-  return names[name] ?? name;
 }

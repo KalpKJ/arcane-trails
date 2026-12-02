@@ -4,7 +4,9 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import type { PlayerStatus, SlotStatus } from '../entities/Player';
 import { GameEvent, type BossBar, type QuestTracker } from '../events';
 import { toggleMute } from '../systems/audio';
-import { InputMap } from '../systems/InputMap';
+import { InputMap, type Action } from '../systems/InputMap';
+import { settings } from '../systems/settings';
+import { keyFor } from '../ui/keys';
 import { OUTLINE, TEXT } from '../ui/text';
 
 /** Scenes that pause the world themselves and handle Esc on their own. */
@@ -73,12 +75,12 @@ export class HudScene extends Phaser.Scene {
 
     const slotsY = GAME_HEIGHT - MARGIN - SLOT_SIZE / 2 - 8;
     const centre = GAME_WIDTH / 2;
-    this.basicSlot = this.createSlot(centre - (SLOT_SIZE + SLOT_GAP) / 2, slotsY, 'J');
-    this.abilitySlot = this.createSlot(centre + (SLOT_SIZE + SLOT_GAP) / 2, slotsY, 'K');
-    this.potionSlot = this.createSlot(centre - ((SLOT_SIZE + SLOT_GAP) * 3) / 2, slotsY, 'Q');
+    this.basicSlot = this.createSlot(centre - (SLOT_SIZE + SLOT_GAP) / 2, slotsY, 'attack');
+    this.abilitySlot = this.createSlot(centre + (SLOT_SIZE + SLOT_GAP) / 2, slotsY, 'ability1');
+    this.potionSlot = this.createSlot(centre - ((SLOT_SIZE + SLOT_GAP) * 3) / 2, slotsY, 'potion');
     // The utility spell slot only appears once a spell is learned.
     const before = this.children.length;
-    this.spellSlot = this.createSlot(centre + ((SLOT_SIZE + SLOT_GAP) * 3) / 2, slotsY, 'L');
+    this.spellSlot = this.createSlot(centre + ((SLOT_SIZE + SLOT_GAP) * 3) / 2, slotsY, 'spell1');
     this.spellSlotParts = this.children.list.slice(before);
     this.setSpellSlotVisible(false);
     this.createBossBar();
@@ -227,7 +229,8 @@ export class HudScene extends Phaser.Scene {
       .fillRect(MARGIN, y, width, height);
   }
 
-  private createSlot(x: number, y: number, keyLabel: string): SlotView {
+  /** A slot labelled with the key currently bound to `action` (kept up to date on remap). */
+  private createSlot(x: number, y: number, action: Action): SlotView {
     const frame = this.add
       .rectangle(x, y, SLOT_SIZE, SLOT_SIZE, 0x2a2438, 0.9)
       .setStrokeStyle(1, 0x8a7fa8);
@@ -236,9 +239,14 @@ export class HudScene extends Phaser.Scene {
     const shade = this.add
       .rectangle(x - SLOT_SIZE / 2, y - SLOT_SIZE / 2, SLOT_SIZE, SLOT_SIZE, 0x000000, 0.6)
       .setOrigin(0, 0);
-    this.add
-      .text(x - SLOT_SIZE / 2 + 1, y + SLOT_SIZE / 2 + 1, keyLabel, { ...TEXT.small, ...OUTLINE })
+    const label = this.add
+      .text(x - SLOT_SIZE / 2 + 1, y + SLOT_SIZE / 2 + 1, keyFor(action), {
+        ...TEXT.small,
+        ...OUTLINE,
+      })
       .setOrigin(0, 0);
+    const unsubscribe = settings.subscribe(() => label.setText(keyFor(action)));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, unsubscribe);
     const cost = this.add
       .text(x + SLOT_SIZE / 2, y + SLOT_SIZE / 2 + 1, '', {
         ...TEXT.small,
@@ -262,7 +270,8 @@ export class HudScene extends Phaser.Scene {
       .text(
         GAME_WIDTH / 2,
         GAME_HEIGHT - 44,
-        'Click shoot   Right-click ability   Space dodge\nE open   I inventory   Esc pause   M mute',
+        `Click shoot   Right-click ability   ${keyFor('dodge')} dodge   ${keyFor('potion')} potion\n` +
+          `${keyFor('interact')} talk/open   ${keyFor('inventory')} inventory   Esc menu   M mute`,
         { ...TEXT.small, ...OUTLINE, align: 'center', lineSpacing: 2 },
       )
       .setOrigin(0.5, 1);
