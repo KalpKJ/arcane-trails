@@ -135,7 +135,7 @@ export class HudScene extends Phaser.Scene {
   override update(): void {
     this.controls.update();
     if (this.controls.justPressed('pause')) this.togglePause();
-    if (this.controls.justPressed('mute')) this.muteIcon.setVisible(toggleMute(this.game));
+    if (this.controls.justPressed('mute')) this.muteIcon.setVisible(toggleMute());
   }
 
   private render(status: PlayerStatus): void {

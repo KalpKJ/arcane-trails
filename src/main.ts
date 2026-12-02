@@ -1,7 +1,8 @@
 import '@fontsource/silkscreen/400.css';
 import Phaser from 'phaser';
 import { DEBUG, GAME_HEIGHT, GAME_WIDTH } from './config';
-import { loadMutePreference } from './systems/audio';
+import { bindAudioSettings } from './systems/audio';
+import { settings } from './systems/settings';
 import { BootScene } from './scenes/BootScene';
 import { ClassSelectScene } from './scenes/ClassSelectScene';
 import { DialogueScene } from './scenes/DialogueScene';
@@ -9,6 +10,9 @@ import { InventoryScene } from './scenes/InventoryScene';
 import { ShopScene } from './scenes/ShopScene';
 import { HudScene } from './scenes/HudScene';
 import { WorldScene } from './scenes/WorldScene';
+
+// Settings must load before any scene creates input bindings.
+settings.load();
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -37,7 +41,7 @@ const game = new Phaser.Game({
   ],
 });
 
-loadMutePreference(game);
+bindAudioSettings(game);
 
 // Handy for poking at the game from the browser console during development.
 if (import.meta.env.DEV) {
