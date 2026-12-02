@@ -98,5 +98,5 @@ writeMap('willowbrook', {
   ground,
   obstacles,
   objects,
-  properties: { displayName: 'Willowbrook' },
+  properties: { displayName: 'Willowbrook', safe: 'true' },
 });

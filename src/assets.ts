@@ -30,6 +30,7 @@ export const TextureKey = {
   LightGlow: 'light-glow',
   LightOrb: 'light-orb',
   Telegraph: 'telegraph',
+  Potion: 'potion',
   ItemWeapon: 'item-weapon',
   ItemArmour: 'item-armour',
   ItemAccessory: 'item-accessory',
@@ -60,6 +61,7 @@ export const SoundKey = {
   BarrierOpen: 'sfx-barrier-open',
   SpellLearn: 'sfx-spell-learn',
   OrbCast: 'sfx-orb-cast',
+  Potion: 'sfx-potion',
 } as const;
 
 export type SoundKey = (typeof SoundKey)[keyof typeof SoundKey];

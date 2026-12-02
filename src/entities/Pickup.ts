@@ -6,6 +6,7 @@ import { distance, normalize, type Vec2 } from '../utils/vector';
 export type PickupContents =
   | { kind: 'gold'; amount: number }
   | { kind: 'item'; id: ItemId }
+  | { kind: 'potion' }
   /** Gold dropped on defeat. Doesn't expire or fly to the player. */
   | { kind: 'satchel'; amount: number };
 
@@ -100,6 +101,8 @@ function textureFor(contents: PickupContents): string {
       return TextureKey.Coin;
     case 'satchel':
       return TextureKey.Satchel;
+    case 'potion':
+      return TextureKey.Potion;
     case 'item':
       return iconForItem(contents.id).texture;
   }

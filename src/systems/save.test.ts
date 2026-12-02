@@ -15,6 +15,7 @@ function playedState(): GameState {
   state.map = 'whispering-woods';
   state.spawn = 'from-village';
   state.hp = 20;
+  state.satchel = { map: 'whispering-woods', x: 100, y: 200, amount: 7 };
   state.mana = 11;
   return state;
 }
@@ -37,6 +38,8 @@ describe('save round trip', () => {
     expect(restored.spawn).toBe('from-village');
     expect(restored.hp).toBe(20);
     expect([...restored.flags]).toEqual(['spell:light-orb']);
+    expect(restored.satchel).toEqual({ map: 'whispering-woods', x: 100, y: 200, amount: 7 });
+    expect(restored.inventory.potions).toBe(original.inventory.potions);
   });
 });
 
@@ -54,6 +57,9 @@ describe('parseSave', () => {
     expect(parseSave({ ...valid(), gold: '100' })).toBeNull();
     expect(parseSave({ ...valid(), map: 'atlantis' })).toBeNull();
     expect(parseSave({ ...valid(), bag: [1, 2] })).toBeNull();
+    expect(
+      parseSave({ ...valid(), satchel: { map: 'nowhere', x: 0, y: 0, amount: 5 } }),
+    ).toBeNull();
   });
 
   it('loads saves from before story flags existed', () => {

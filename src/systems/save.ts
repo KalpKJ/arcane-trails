@@ -25,9 +25,25 @@ export interface SaveData {
    * before flags existed do not have it.
    */
   flags?: string[];
+  /** Health potions carried. Optional for older saves. */
+  potions?: number;
+  /** Gold left where the player was last defeated, until it is picked up. */
+  satchel?: SatchelSave | null;
   map: MapId;
   /** Spawn point to place the player at when the save is loaded. */
   spawn: string;
+}
+
+export interface SatchelSave {
+  map: MapId;
+  x: number;
+  y: number;
+  amount: number;
+}
+
+function isSatchel(v: unknown): v is SatchelSave {
+  if (!isRecord(v)) return false;
+  return isMapId(v.map) && isNumber(v.x) && isNumber(v.y) && isNumber(v.amount) && v.amount > 0;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -52,6 +68,8 @@ export function parseSave(raw: unknown): SaveData | null {
   }
   if (!isStringArray(raw.bag) || !isStringArray(raw.openedChests)) return null;
   if (raw.flags !== undefined && !isStringArray(raw.flags)) return null;
+  if (raw.potions !== undefined && !isNumber(raw.potions)) return null;
+  if (raw.satchel !== undefined && raw.satchel !== null && !isSatchel(raw.satchel)) return null;
   if (!isRecord(equipped)) return null;
   for (const slot of EQUIP_SLOTS) {
     const value = equipped[slot];

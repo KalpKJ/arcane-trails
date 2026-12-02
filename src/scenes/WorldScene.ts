@@ -163,6 +163,13 @@ export class WorldScene extends Phaser.Scene {
     this.player.on(PlayerEvent.Died, this.handlePlayerDeath, this);
     this.player.on(PlayerEvent.LevelUp, this.handleLevelUp, this);
     this.player.on(PlayerEvent.Sound, (key: SoundKey) => playSfx(this, key, 0.35));
+    this.player.on(PlayerEvent.Healed, (amount: number) => {
+      showDamageNumber(this, this.player.x, this.player.y, amount, 'heal');
+      this.burst(this.player.x, this.player.y, [0x8fe07a, 0xd4f5b0], 10);
+    });
+
+    this.restoreSatchel();
+    const rested = mapProperty(map, 'safe') === 'true' && this.restInSafeArea();
 
     const onResume = () => this.controls.reset();
     this.events.on(Phaser.Scenes.Events.RESUME, onResume);
@@ -177,8 +184,31 @@ export class WorldScene extends Phaser.Scene {
     this.time.delayedCall(0, () => {
       this.game.events.emit(GameEvent.AreaEntered, mapDisplayName(map, this.mapId));
       this.broadcastQuestTracker();
+      if (rested) this.toast('You rest in the village. Health and mana restored.', '#8fe07a');
     });
     this.saveGame();
+  }
+
+  /** Puts back the satchel dropped on the last defeat, if it was dropped in this map. */
+  private restoreSatchel(): void {
+    const saved = this.state.satchel;
+    if (!saved || saved.map !== this.mapId) return;
+    this.satchel = new Pickup(this, saved.x, saved.y, { kind: 'satchel', amount: saved.amount });
+    // No pop-out: it should lie exactly where it was dropped.
+    this.pickups.add(this.satchel);
+  }
+
+  /**
+   * Safe areas (map property `safe`) fully restore the player on arrival, so the village
+   * is a place to recover between trips. Returns whether anything was restored.
+   */
+  private restInSafeArea(): boolean {
+    const hurt =
+      this.player.health.current < this.player.health.max ||
+      this.player.mana.current < this.player.mana.max;
+    this.player.health.reset();
+    this.player.mana.reset();
+    return hurt;
   }
 
   override update(time: number, delta: number): void {
@@ -558,7 +588,8 @@ export class WorldScene extends Phaser.Scene {
 
   // --- Loot -----------------------------------------------------------------------------------
 
-  private dropLoot(x: number, y: number, gold: number, items: ItemId[]): void {
+  private dropLoot(x: number, y: number, gold: number, items: ItemId[], potions = 0): void {
+    for (let i = 0; i < potions; i++) this.spawnPickup(x, y, { kind: 'potion' });
     if (gold > 0) {
       const coins = Math.min(MAX_COINS_PER_DROP, gold);
       for (let i = 0; i < coins; i++) {
@@ -589,8 +620,16 @@ export class WorldScene extends Phaser.Scene {
       case 'satchel':
         this.player.inventory.addGold(contents.amount);
         this.satchel = null;
+        this.state.satchel = null;
         playSfx(this, SoundKey.ItemPickup, 0.4);
         this.toast(`Recovered ${contents.amount} gold`, '#ffd75e');
+        this.saveGame();
+        break;
+      case 'potion':
+        // Leave it on the ground if the player can't carry another.
+        if (this.player.inventory.addPotions(1) === 0) return;
+        playSfx(this, SoundKey.ItemPickup, 0.4);
+        this.toast('Found a health potion', '#ff9a9a');
         break;
       case 'item': {
         this.player.inventory.add(contents.id);
@@ -725,16 +764,15 @@ export class WorldScene extends Phaser.Scene {
   /**
    * Part of the carried gold is left behind in a satchel where the player fell. Walking back
    * to it recovers the gold; dying again before then replaces it, losing the older satchel.
-   * The satchel is not saved: reloading the page loses it.
+   * The satchel is saved, so it is still there after reloading or leaving the area.
    */
   private dropSatchel(): void {
     const lost = this.player.inventory.dropGoldOnDeath();
     if (lost <= 0) return;
     this.satchel?.destroy();
-    this.satchel = this.spawnPickup(this.player.x, this.player.y, {
-      kind: 'satchel',
-      amount: lost,
-    });
+    const { x, y } = this.player;
+    this.satchel = this.spawnPickup(x, y, { kind: 'satchel', amount: lost });
+    this.state.satchel = { map: this.mapId, x, y, amount: lost };
     this.time.delayedCall(DEATH_FADE_MS + 900, () => {
       this.toast(`Dropped ${lost} gold - recover your satchel`, '#ffd75e');
     });
@@ -763,7 +801,7 @@ export class WorldScene extends Phaser.Scene {
     playSfx(this, SoundKey.EnemyDie, 0.4);
 
     const loot = rollLoot(enemy.def.loot);
-    this.dropLoot(enemy.x, enemy.y, loot.gold, loot.items);
+    this.dropLoot(enemy.x, enemy.y, loot.gold, loot.items, loot.potions);
     this.player.gainXp(enemy.def.xp);
     if (enemy.def.boss) {
       this.defeatBoss(enemy);
@@ -882,7 +920,12 @@ function property(obj: Phaser.Types.Tilemaps.TiledObject, name: string): unknown
 
 /** The map's displayName property from Tiled, falling back to its id. */
 function mapDisplayName(map: Phaser.Tilemaps.Tilemap, id: MapId): string {
-  const props = (map.properties ?? []) as { name: string; value: unknown }[];
-  const name = props.find((p) => p.name === 'displayName')?.value;
+  const name = mapProperty(map, 'displayName');
   return typeof name === 'string' ? name : id;
+}
+
+/** Reads a custom property set on the Tiled map itself. */
+function mapProperty(map: Phaser.Tilemaps.Tilemap, name: string): unknown {
+  const props = (map.properties ?? []) as { name: string; value: unknown }[];
+  return props.find((p) => p.name === name)?.value;
 }

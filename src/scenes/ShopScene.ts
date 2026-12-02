@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
-import { SoundKey } from '../assets';
+import { SoundKey, TextureKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { describeBonus, getItem, type ItemId } from '../data/items';
-import { sellPrice, SHOP_STOCK } from '../data/npcs';
+import { POTION_PRICE, sellPrice, SHOP_STOCK } from '../data/npcs';
+import { MAX_POTIONS } from '../systems/Inventory';
 import { iconForItem } from '../entities/Pickup';
 import type { Player } from '../entities/Player';
 import { playSfx } from '../systems/audio';
@@ -12,8 +13,9 @@ import type { WorldScene } from './WorldScene';
 
 type Tab = 'buy' | 'sell';
 
+/** 'potion' is the health potion, which is a counter rather than a bag item. */
 interface Row {
-  id: ItemId;
+  id: ItemId | 'potion';
   price: number;
 }
 
@@ -88,7 +90,7 @@ export class ShopScene extends Phaser.Scene {
   }
 
   private rows(): Row[] {
-    if (this.tab === 'buy') return SHOP_STOCK;
+    if (this.tab === 'buy') return [{ id: 'potion', price: POTION_PRICE }, ...SHOP_STOCK];
     return this.player.inventory.items.map((id) => ({ id, price: sellPrice(id) }));
   }
 
@@ -116,6 +118,10 @@ export class ShopScene extends Phaser.Scene {
     const row = this.rows()[this.selected];
     if (!row) return;
     const inventory = this.player.inventory;
+    if (row.id === 'potion') {
+      this.buyPotion(row.price);
+      return;
+    }
     const item = getItem(row.id);
 
     if (this.tab === 'buy') {
@@ -133,6 +139,21 @@ export class ShopScene extends Phaser.Scene {
     }
     playSfx(this, SoundKey.Coin, 0.35);
     this.render();
+  }
+
+  private buyPotion(price: number): void {
+    const inventory = this.player.inventory;
+    if (inventory.potions >= MAX_POTIONS) {
+      this.feedback(`You can't carry more than ${MAX_POTIONS} potions`, BAD);
+      return;
+    }
+    if (!inventory.spendGold(price)) {
+      this.feedback(`You need ${price - inventory.gold} more gold`, BAD);
+      return;
+    }
+    inventory.addPotions(1);
+    playSfx(this, SoundKey.Coin, 0.35);
+    this.feedback(`Bought a health potion (${inventory.potions}/${MAX_POTIONS})`, GOOD);
   }
 
   private feedback(message: string, colour: string): void {
@@ -190,7 +211,6 @@ export class ShopScene extends Phaser.Scene {
 
   private drawRow(row: Row, index: number, y: number): void {
     const active = index === this.selected;
-    const item = getItem(row.id);
     const affordable = this.tab === 'sell' || row.price <= this.player.inventory.gold;
 
     const hitArea = this.add
@@ -211,10 +231,17 @@ export class ShopScene extends Phaser.Scene {
     });
     this.content.add(hitArea);
 
-    const icon = iconForItem(item);
-    this.content.add(this.add.image(LEFT + 5, y + 4, icon.texture).setTint(icon.tint));
-    const usable = this.player.inventory.canEquip(item).ok;
-    this.text(LEFT + 14, y, item.name, usable ? '#f2ead3' : MUTED);
+    if (row.id === 'potion') {
+      this.content.add(this.add.image(LEFT + 5, y + 4, TextureKey.Potion));
+      const carried = this.player.inventory.potions;
+      this.text(LEFT + 14, y, `Health Potion (${carried}/${MAX_POTIONS})`, '#f2ead3');
+    } else {
+      const item = getItem(row.id);
+      const icon = iconForItem(item);
+      this.content.add(this.add.image(LEFT + 5, y + 4, icon.texture).setTint(icon.tint));
+      const usable = this.player.inventory.canEquip(item).ok;
+      this.text(LEFT + 14, y, item.name, usable ? '#f2ead3' : MUTED);
+    }
     this.text(LEFT + LIST_WIDTH - 8, y, `${row.price}g`, affordable ? '#ffd75e' : BAD).setOrigin(
       1,
       0,
@@ -222,8 +249,14 @@ export class ShopScene extends Phaser.Scene {
   }
 
   private drawDetails(row: Row): void {
-    const item = getItem(row.id);
     let y = 32;
+    if (row.id === 'potion') {
+      this.text(RIGHT, y, 'Health Potion', '#f2ead3');
+      this.text(RIGHT, y + 14, 'Restores 40% of your health.', '#d8d0e8');
+      this.text(RIGHT, y + 28, 'Press Q to drink one.', GOOD);
+      return;
+    }
+    const item = getItem(row.id);
     this.text(RIGHT, y, item.name, '#f2ead3');
     y += 14;
     const description = this.text(RIGHT, y, item.description, '#d8d0e8');

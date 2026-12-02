@@ -12,7 +12,13 @@ export interface InventorySnapshot {
   gold: number;
   bag: string[];
   equipped: Record<EquipSlot, string | null>;
+  /** Optional: saves from before potions existed have none. */
+  potions?: number;
 }
+
+/** Health potions are a simple counter rather than bag items. */
+export const MAX_POTIONS = 9;
+export const STARTING_POTIONS = 2;
 
 /** Share of carried gold dropped on defeat. It can be recovered from the satchel. */
 export const DEATH_GOLD_PENALTY = 0.25;
@@ -22,6 +28,7 @@ export type EquipResult = { ok: true } | { ok: false; reason: string };
 /** Gold, the item bag and equipped items. Pure logic, no Phaser dependency. */
 export class Inventory {
   private goldAmount = 0;
+  private potionCount = STARTING_POTIONS;
   private readonly bag: ItemId[] = [];
   private readonly equipped: Record<EquipSlot, ItemId | null> = {
     weapon: null,
@@ -43,6 +50,7 @@ export class Inventory {
   static restore(classDef: ClassDef, saved: InventorySnapshot): Inventory {
     const inventory = new Inventory(classDef);
     inventory.goldAmount = Math.max(0, Math.floor(saved.gold));
+    inventory.potionCount = Math.max(0, Math.min(MAX_POTIONS, Math.floor(saved.potions ?? 0)));
     inventory.bag.length = 0;
     for (const slot of EQUIP_SLOTS) inventory.equipped[slot] = null;
 
@@ -57,7 +65,30 @@ export class Inventory {
   }
 
   toJSON(): InventorySnapshot {
-    return { gold: this.goldAmount, bag: [...this.bag], equipped: { ...this.equipped } };
+    return {
+      gold: this.goldAmount,
+      bag: [...this.bag],
+      equipped: { ...this.equipped },
+      potions: this.potionCount,
+    };
+  }
+
+  get potions(): number {
+    return this.potionCount;
+  }
+
+  /** Adds potions up to the carry limit and returns how many fit. */
+  addPotions(count: number): number {
+    const added = Math.max(0, Math.min(count, MAX_POTIONS - this.potionCount));
+    this.potionCount += added;
+    return added;
+  }
+
+  /** Uses one potion if there is one. */
+  usePotion(): boolean {
+    if (this.potionCount <= 0) return false;
+    this.potionCount--;
+    return true;
   }
 
   get gold(): number {

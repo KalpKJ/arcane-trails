@@ -76,3 +76,20 @@ describe('rollLoot', () => {
     expect(loot.items).toEqual(['longbow']);
   });
 });
+
+describe('potions', () => {
+  it('start at two, cap at the carry limit and can be used up', () => {
+    const inv = new Inventory(HUNTER);
+    expect(inv.potions).toBe(2);
+    expect(inv.addPotions(20)).toBe(7);
+    expect(inv.potions).toBe(9);
+    for (let i = 0; i < 9; i++) expect(inv.usePotion()).toBe(true);
+    expect(inv.usePotion()).toBe(false);
+  });
+
+  it('drop from loot tables by chance', () => {
+    const rolls = [0, 0.05];
+    const loot = rollLoot({ gold: [1, 1], potionChance: 0.1 }, () => rolls.shift() ?? 1);
+    expect(loot.potions).toBe(1);
+  });
+});

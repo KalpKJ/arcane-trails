@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { TextureKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import type { PlayerStatus, SlotStatus } from '../entities/Player';
 import { GameEvent, type BossBar, type QuestTracker } from '../events';
@@ -41,6 +42,7 @@ export class HudScene extends Phaser.Scene {
   private basicSlot!: SlotView;
   private abilitySlot!: SlotView;
   private spellSlot!: SlotView;
+  private potionSlot!: SlotView;
   private spellSlotParts: Phaser.GameObjects.GameObject[] = [];
   private bossBar!: Phaser.GameObjects.Container;
   private bossBarFill!: Phaser.GameObjects.Rectangle;
@@ -73,6 +75,7 @@ export class HudScene extends Phaser.Scene {
     const centre = GAME_WIDTH / 2;
     this.basicSlot = this.createSlot(centre - (SLOT_SIZE + SLOT_GAP) / 2, slotsY, 'J');
     this.abilitySlot = this.createSlot(centre + (SLOT_SIZE + SLOT_GAP) / 2, slotsY, 'K');
+    this.potionSlot = this.createSlot(centre - ((SLOT_SIZE + SLOT_GAP) * 3) / 2, slotsY, 'Q');
     // The utility spell slot only appears once a spell is learned.
     const before = this.children.length;
     this.spellSlot = this.createSlot(centre + ((SLOT_SIZE + SLOT_GAP) * 3) / 2, slotsY, 'L');
@@ -147,6 +150,7 @@ export class HudScene extends Phaser.Scene {
       status.level,
       status.xpRatio.toFixed(3),
       status.gold,
+      status.potions,
       status.spell ? `${status.spell.active}${status.spell.affordable}` : '-',
     ].join('|');
     if (key === this.lastStatusKey) return;
@@ -168,6 +172,15 @@ export class HudScene extends Phaser.Scene {
 
     this.renderSlot(this.basicSlot, status.basic);
     this.renderSlot(this.abilitySlot, status.ability);
+    this.renderSlot(this.potionSlot, {
+      name: 'Health Potion',
+      cooldown: 0,
+      cost: 0,
+      affordable: status.potions > 0,
+      texture: TextureKey.Potion,
+    });
+    // Show how many are left where other slots show their cost.
+    this.potionSlot.cost.setText(`x${status.potions}`).setColor('#ff9a9a');
     this.setSpellSlotVisible(Boolean(status.spell));
     if (status.spell) {
       this.renderSlot(this.spellSlot, status.spell);

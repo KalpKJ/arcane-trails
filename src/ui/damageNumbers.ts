@@ -1,12 +1,13 @@
 import type Phaser from 'phaser';
 import { OUTLINE, TEXT } from './text';
 
-export type DamageKind = 'normal' | 'crit' | 'player';
+export type DamageKind = 'normal' | 'crit' | 'player' | 'heal';
 
 const COLOURS: Record<DamageKind, string> = {
   normal: '#f2ead3',
   crit: '#ffd75e',
   player: '#ff6b6b',
+  heal: '#8fe07a',
 };
 
 /** Draw damage numbers above everything in the world. */
@@ -20,7 +21,7 @@ export function showDamageNumber(
   amount: number,
   kind: DamageKind,
 ): void {
-  const label = kind === 'crit' ? `${amount}!` : `${amount}`;
+  const label = kind === 'crit' ? `${amount}!` : kind === 'heal' ? `+${amount}` : `${amount}`;
   const text = scene.add
     .text(Math.round(x), Math.round(y - 10), label, {
       ...TEXT.small,
