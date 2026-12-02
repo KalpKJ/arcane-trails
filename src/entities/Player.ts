@@ -116,7 +116,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     scene.physics.add.existing(this);
 
     // Collide with the feet only, so the head can overlap things "behind" the player.
-    this.body.setSize(10, 6).setOffset(3, 10);
+    // Offsets are for the 32x32 player frame; the figure's feet sit around y=18-25.
+    this.body.setSize(12, 7).setOffset(10, 18);
     this.setCollideWorldBounds(true);
     this.play(characterAnim.idle(this.texture.key, this.facing));
   }

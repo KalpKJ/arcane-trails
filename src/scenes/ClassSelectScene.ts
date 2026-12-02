@@ -126,7 +126,7 @@ export class ClassSelectScene extends Phaser.Scene {
 
     const sprite = this.add
       .sprite(centre, CARD_TOP + 30, classDef.texture)
-      .setScale(3)
+      .setScale(1.5)
       .play(characterAnim.idle(classDef.texture, 'down'));
 
     const colour = `#${classDef.resource.colour.toString(16).padStart(6, '0')}`;
