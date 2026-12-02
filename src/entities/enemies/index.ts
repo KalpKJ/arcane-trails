@@ -1,0 +1,19 @@
+import type Phaser from 'phaser';
+import type { EnemyId } from '../../data/enemies';
+import type { Enemy } from './Enemy';
+import { Slime } from './Slime';
+import { Wolf } from './Wolf';
+
+const FACTORIES: Record<EnemyId, (scene: Phaser.Scene, x: number, y: number) => Enemy> = {
+  slime: (scene, x, y) => new Slime(scene, x, y),
+  wolf: (scene, x, y) => new Wolf(scene, x, y),
+};
+
+export function isEnemyId(value: unknown): value is EnemyId {
+  return typeof value === 'string' && value in FACTORIES;
+}
+
+/** Creates an enemy from the `enemyId` set on a Tiled object. */
+export function createEnemy(id: EnemyId, scene: Phaser.Scene, x: number, y: number): Enemy {
+  return FACTORIES[id](scene, x, y);
+}

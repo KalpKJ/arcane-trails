@@ -1,6 +1,10 @@
+import '@fontsource/silkscreen/400.css';
 import Phaser from 'phaser';
 import { DEBUG, GAME_HEIGHT, GAME_WIDTH } from './config';
+import { loadMutePreference } from './systems/audio';
 import { BootScene } from './scenes/BootScene';
+import { HudScene } from './scenes/HudScene';
+import { WorldScene } from './scenes/WorldScene';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -18,8 +22,10 @@ const game = new Phaser.Game({
     default: 'arcade',
     arcade: { debug: DEBUG },
   },
-  scene: [BootScene],
+  scene: [BootScene, WorldScene, HudScene],
 });
+
+loadMutePreference(game);
 
 // Handy for poking at the game from the browser console during development.
 if (import.meta.env.DEV) {
