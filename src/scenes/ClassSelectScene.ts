@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
 import { SoundKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { ARCANIST, HUNTER, type ClassDef } from '../data/classes';
+import { ARCANIST, CLASSES, HUNTER, type ClassDef } from '../data/classes';
 import { characterAnim } from '../entities/animations';
+import { GameState } from '../state/GameState';
 import { playSfx } from '../systems/audio';
 import { InputMap } from '../systems/InputMap';
+import { saveStorage, type SaveData } from '../systems/save';
 import { OUTLINE, TEXT } from '../ui/text';
 
 const CHOICES: ClassDef[] = [ARCANIST, HUNTER];
@@ -23,6 +25,9 @@ export class ClassSelectScene extends Phaser.Scene {
   private controls!: InputMap;
   private cards: Card[] = [];
   private selected = 0;
+  private save: SaveData | null = null;
+  private continueKey: Phaser.Input.Keyboard.Key | undefined;
+  private leaving = false;
 
   constructor() {
     super('ClassSelect');
@@ -32,13 +37,22 @@ export class ClassSelectScene extends Phaser.Scene {
     this.controls = new InputMap(this);
     this.cards = [];
     this.selected = 0;
+    this.leaving = false;
+    this.input.enabled = true;
     this.input.setDefaultCursor('default');
 
     this.add
       .text(GAME_WIDTH / 2, 18, 'Arcane Trails', { ...TEXT.title, ...OUTLINE, color: '#e8c46a' })
       .setOrigin(0.5, 0);
     this.add
-      .text(GAME_WIDTH / 2, 40, 'Choose your path. This choice is permanent.', TEXT.small)
+      .text(
+        GAME_WIDTH / 2,
+        40,
+        this.hasSave()
+          ? 'Choose a class to start a new game (replaces your save).'
+          : 'Choose your path. This choice is permanent.',
+        TEXT.small,
+      )
       .setOrigin(0.5, 0)
       .setAlpha(0.8);
 
@@ -55,12 +69,19 @@ export class ClassSelectScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 0);
 
+    this.save = saveStorage.load();
+    if (this.save) this.createContinueButton(this.save);
+
     this.highlight();
     this.cameras.main.fadeIn(300, 0, 0, 0);
   }
 
   override update(): void {
     this.controls.update();
+    if (this.save && this.continueKey?.isDown) {
+      this.continueGame();
+      return;
+    }
     if (this.controls.justPressed('left')) this.select(this.selected - 1);
     if (this.controls.justPressed('right')) this.select(this.selected + 1);
     if (this.controls.justPressed('confirm') || this.controls.justPressed('interact')) {
@@ -140,14 +161,48 @@ export class ClassSelectScene extends Phaser.Scene {
     });
   }
 
+  /** Starts a new game. Any existing save is replaced by the first autosave. */
+  private hasSave(): boolean {
+    return saveStorage.load() !== null;
+  }
+
   private begin(): void {
     const classDef = CHOICES[this.selected];
-    if (!classDef || !this.input.enabled) return;
+    if (!classDef) return;
+    this.enterWorld(() => GameState.newGame(classDef.id));
+  }
+
+  private continueGame(): void {
+    const save = this.save;
+    if (!save) return;
+    this.enterWorld(() => GameState.fromSave(save));
+  }
+
+  private enterWorld(createState: () => GameState): void {
+    if (this.leaving) return;
+    this.leaving = true;
     this.input.enabled = false;
     playSfx(this, SoundKey.UiConfirm, 0.4);
     this.cameras.main.fadeOut(400, 0, 0, 0);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start('World', { classId: classDef.id });
+      GameState.set(this.game, createState());
+      this.scene.start('World');
     });
+  }
+
+  private createContinueButton(save: SaveData): void {
+    const name = CLASSES[save.classId].name;
+    const button = this.add
+      .text(GAME_WIDTH / 2, GAME_HEIGHT - 32, `Continue: level ${save.level} ${name}  (C)`, {
+        ...TEXT.small,
+        ...OUTLINE,
+        color: '#ffd75e',
+        backgroundColor: '#2a2438',
+        padding: { x: 8, y: 3 },
+      })
+      .setOrigin(0.5, 0)
+      .setInteractive({ useHandCursor: true });
+    button.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.continueGame());
+    this.continueKey = this.input.keyboard?.addKey('C');
   }
 }

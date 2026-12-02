@@ -1,24 +1,43 @@
 import Phaser from 'phaser';
-import { MapKey, SoundKey, TextureKey, TILESET_NAME } from '../assets';
-import { CLASSES, type ClassId } from '../data/classes';
+import { SoundKey, TextureKey, TILESET_NAME } from '../assets';
 import { getItem, isItemId, type ItemId } from '../data/items';
+import { isMapId, type MapId } from '../data/maps';
+import { isNpcId, NPCS, pickDialogue, type DialogueEntry } from '../data/npcs';
+import { QUESTS } from '../data/quests';
 import { Chest } from '../entities/Chest';
 import { createEnemy, isEnemyId } from '../entities/enemies';
 import { EnemyEvent, type Enemy } from '../entities/enemies/Enemy';
+import { Npc, type QuestMarker } from '../entities/Npc';
 import { Pickup, type PickupContents } from '../entities/Pickup';
 import { Player, PlayerEvent } from '../entities/Player';
 import { Projectile, type ProjectileLaunch } from '../entities/Projectile';
-import { GameEvent } from '../events';
+import { GameEvent, type QuestTracker } from '../events';
+import { GameState } from '../state/GameState';
 import { playSfx } from '../systems/audio';
 import { calculateDamage } from '../systems/combat';
 import { InputMap } from '../systems/InputMap';
 import { rollLoot } from '../systems/loot';
+import type { QuestEvent } from '../systems/QuestLog';
+import { saveStorage } from '../systems/save';
 import { showDamageNumber } from '../ui/damageNumbers';
 import { OUTLINE, TEXT } from '../ui/text';
-import { distance, type Vec2 } from '../utils/vector';
+import { distance, type Direction, type Vec2 } from '../utils/vector';
+import type { DialogueSceneData } from './DialogueScene';
 
 export interface WorldSceneData {
-  classId?: ClassId;
+  /** Map and spawn point to load. Defaults to where the saved game left off. */
+  map?: MapId;
+  spawn?: string;
+}
+
+type TileLayer = NonNullable<ReturnType<Phaser.Tilemaps.Tilemap['createLayer']>>;
+
+/** Rectangles from the map's object layer, in world pixels. */
+interface Area {
+  name: string;
+  rect: Phaser.Geom.Rectangle;
+  targetMap?: MapId;
+  targetSpawn?: string;
 }
 
 const CAMERA_LERP = 0.12;
@@ -27,7 +46,8 @@ const MAX_PROJECTILES = 64;
 /** Respawned enemies wait if the player is standing near their spawn. */
 const RESPAWN_MIN_PLAYER_DISTANCE = 120;
 const DEATH_FADE_MS = 600;
-/** How close the player must be to a chest to open it. */
+const TRANSITION_FADE_MS = 250;
+/** How close the player must be to a chest or NPC to interact. */
 const INTERACT_RANGE = 22;
 /** Gold drops are split into at most this many coins. */
 const MAX_COINS_PER_DROP = 5;
@@ -36,12 +56,22 @@ const EXPLOSION_TINTS = [0xff7a2a, 0xffd75e, 0xb8321c];
 const LEVEL_UP_TINTS = [0xffd75e, 0xfff2a8, 0xe8c46a];
 const TOP_DEPTH = Number.MAX_SAFE_INTEGER / 2;
 
-/** The playable map: player, enemies, projectiles, loot, collisions and combat resolution. */
+/**
+ * One map of the world: player, enemies, NPCs, projectiles, loot, collisions and combat.
+ * Changing maps restarts this scene; anything that must persist lives in GameState.
+ */
 export class WorldScene extends Phaser.Scene {
+  private state!: GameState;
+  private mapId!: MapId;
   private player!: Player;
   private controls!: InputMap;
   private enemies: Enemy[] = [];
   private chests: Chest[] = [];
+  private npcs: Npc[] = [];
+  private exits: Area[] = [];
+  private zones: Area[] = [];
+  /** Zones the player is standing in, so entering triggers once per visit. */
+  private occupiedZones = new Set<string>();
   private projectiles!: Phaser.Physics.Arcade.Group;
   private pickups!: Phaser.Physics.Arcade.Group;
   private satchel: Pickup | null = null;
@@ -49,32 +79,39 @@ export class WorldScene extends Phaser.Scene {
   private trail!: Phaser.GameObjects.Particles.ParticleEmitter;
   private spawnPoint: Vec2 = { x: 0, y: 0 };
   private frozenUntil = 0;
+  private transitioning = false;
 
   constructor() {
     super('World');
   }
 
   create(data: WorldSceneData): void {
-    const classDef = CLASSES[data.classId ?? 'arcanist'];
-    const map = this.make.tilemap({ key: MapKey.TestMeadow });
-    const tileset = map.addTilesetImage(TILESET_NAME, TextureKey.Tiles);
-    if (!tileset) throw new Error(`Tileset "${TILESET_NAME}" not found in map`);
+    this.state = GameState.get(this.game);
+    this.mapId = data.map ?? this.state.map;
+    const spawnName = data.spawn ?? this.state.spawn;
+    // Entering a map makes its entrance the checkpoint you return to after a defeat.
+    this.state.map = this.mapId;
+    this.state.spawn = spawnName;
+    this.resetSceneState();
 
+    const map = this.make.tilemap({ key: this.mapId });
+    const tileset = map.addTilesetImage(TILESET_NAME, TextureKey.Tiles);
+    if (!tileset) throw new Error(`Tileset "${TILESET_NAME}" not found in map ${this.mapId}`);
     const ground = map.createLayer('Ground', tileset);
     const obstacles = map.createLayer('Obstacles', tileset);
-    if (!ground || !obstacles) throw new Error('Map is missing the Ground or Obstacles layer');
+    if (!ground || !obstacles) throw new Error(`Map ${this.mapId} is missing a tile layer`);
     ground.setCollisionByProperty({ collides: true });
     obstacles.setCollisionByProperty({ collides: true });
-
     this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
 
-    this.spawnPoint = this.findSpawnPoint(map);
+    this.spawnPoint = this.findSpawnPoint(map, spawnName);
     this.controls = new InputMap(this);
-    this.player = new Player(this, this.spawnPoint.x, this.spawnPoint.y, classDef);
+    this.player = new Player(this, this.spawnPoint.x, this.spawnPoint.y, this.state);
     this.enemies = this.createEnemies(map);
     this.chests = this.createChests(map);
-    this.satchel = null;
-    this.frozenUntil = 0;
+    this.npcs = this.createNpcs(map);
+    this.exits = this.areasOfType(map, 'exit');
+    this.zones = this.areasOfType(map, 'zone');
     this.projectiles = this.physics.add.group({
       classType: Projectile,
       maxSize: MAX_PROJECTILES,
@@ -94,18 +131,106 @@ export class WorldScene extends Phaser.Scene {
       .setDepth(TOP_DEPTH)
       .setVisible(false);
 
-    // Walking is blocked by water and obstacles; projectiles fly over water but not through trees.
-    const walls = [ground, obstacles];
-    this.physics.add.collider(this.player, [...walls, ...this.chests]);
-    this.physics.add.collider(this.enemies, [...walls, ...this.chests]);
+    this.setUpCollisions([ground, obstacles], obstacles);
+
+    this.cameras.main
+      .setBounds(0, 0, map.widthInPixels, map.heightInPixels)
+      .startFollow(this.player, true, CAMERA_LERP, CAMERA_LERP)
+      .fadeIn(TRANSITION_FADE_MS * 2, 0, 0, 0);
+    this.input.setDefaultCursor('crosshair');
+
+    this.player.on(PlayerEvent.Fire, this.fireProjectile, this);
+    this.player.on(PlayerEvent.Hurt, this.handlePlayerHurt, this);
+    this.player.on(PlayerEvent.Died, this.handlePlayerDeath, this);
+    this.player.on(PlayerEvent.LevelUp, this.handleLevelUp, this);
+    this.player.on(PlayerEvent.Sound, (key: SoundKey) => playSfx(this, key, 0.35));
+
+    const onResume = () => this.controls.reset();
+    this.events.on(Phaser.Scenes.Events.RESUME, onResume);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off(Phaser.Scenes.Events.RESUME, onResume);
+    });
+
+    if (!this.scene.isActive('Hud')) this.scene.launch('Hud');
+    this.refreshQuestMarkers();
+    // Defer one frame so the HUD has finished setting up its listeners.
+    this.time.delayedCall(0, () => {
+      this.game.events.emit(GameEvent.AreaEntered, mapDisplayName(map, this.mapId));
+      this.broadcastQuestTracker();
+    });
+    this.saveGame();
+  }
+
+  override update(time: number, delta: number): void {
+    if (this.transitioning) return;
+    if (time < this.frozenUntil) return;
+    if (this.physics.world.isPaused) this.unfreeze();
+
+    this.controls.update();
+    if (this.controls.justPressed('inventory') && this.player.isAlive) {
+      this.openOverlay('Inventory');
+      return;
+    }
+
+    this.player.update(time, delta, this.controls);
+    const target = this.player.isAlive ? this.player.body.center : null;
+    for (const enemy of this.enemies) enemy.update(time, target);
+    for (const npc of this.npcs) npc.update(time);
+    for (const pickup of this.pickups.getChildren()) {
+      (pickup as Pickup).update(time, this.player);
+    }
+    this.updateProjectiles();
+    this.updateInteraction();
+    this.updateAreas();
+
+    this.game.events.emit(GameEvent.PlayerStatus, this.player.status(time));
+  }
+
+  /** Shared with the inventory and shop screens so they can show stats and change gear. */
+  getPlayer(): Player {
+    return this.player;
+  }
+
+  /** Persists the playthrough to localStorage. Called at natural checkpoints. */
+  saveGame(): void {
+    if (this.player) {
+      this.state.hp = this.player.health.current;
+      this.state.mana = this.player.mana.current;
+    }
+    saveStorage.save(this.state.toSave());
+  }
+
+  private resetSceneState(): void {
+    this.satchel = null;
+    this.frozenUntil = 0;
+    this.transitioning = false;
+    this.occupiedZones = new Set();
+  }
+
+  /** Pause the world and open a menu scene on top of it. */
+  private openOverlay(key: 'Inventory' | 'Shop' | 'Dialogue', data?: object): void {
+    this.player.setVelocity(0, 0);
+    this.interactPrompt.setVisible(false);
+    this.scene.pause();
+    this.scene.launch(key, data);
+  }
+
+  private setUpCollisions(walls: TileLayer[], obstacles: TileLayer): void {
+    const solids = [...walls, ...this.chests, ...this.npcs];
+    this.physics.add.collider(this.player, solids);
+    this.physics.add.collider(this.enemies, solids);
     this.physics.add.collider(this.enemies, this.enemies);
     this.physics.add.collider(this.pickups, walls);
     // Phaser may pass collision pairs in either order (sprite-vs-group swaps them),
     // so identify objects by type rather than by argument position.
-    this.physics.add.collider(this.projectiles, [obstacles, ...this.chests], (a, b) => {
-      const projectile = a instanceof Projectile ? a : b;
-      if (projectile instanceof Projectile) this.endProjectile(projectile);
-    });
+    this.physics.add.collider(
+      this.projectiles,
+      [obstacles, ...this.chests, ...this.npcs],
+      (a, b) => {
+        const projectile = a instanceof Projectile ? a : b;
+        if (projectile instanceof Projectile) this.endProjectile(projectile);
+      },
+    );
     this.physics.add.overlap(this.projectiles, this.enemies, (a, b) => {
       const [projectile, enemy] = a instanceof Projectile ? [a, b] : [b, a];
       this.handleProjectileHit(projectile as Projectile, enemy as Enemy);
@@ -117,62 +242,16 @@ export class WorldScene extends Phaser.Scene {
       const pickup = a instanceof Pickup ? a : b;
       if (pickup instanceof Pickup) this.collect(pickup);
     });
-
-    this.cameras.main
-      .setBounds(0, 0, map.widthInPixels, map.heightInPixels)
-      .startFollow(this.player, true, CAMERA_LERP, CAMERA_LERP)
-      .fadeIn(400, 0, 0, 0);
-    this.input.setDefaultCursor('crosshair');
-
-    this.player.on(PlayerEvent.Fire, this.fireProjectile, this);
-    this.player.on(PlayerEvent.Hurt, this.handlePlayerHurt, this);
-    this.player.on(PlayerEvent.Died, this.handlePlayerDeath, this);
-    this.player.on(PlayerEvent.LevelUp, this.handleLevelUp, this);
-    this.player.on(PlayerEvent.Sound, (key: SoundKey) => playSfx(this, key, 0.35));
-
-    this.scene.launch('Hud');
-    this.events.on(Phaser.Scenes.Events.RESUME, () => this.controls.reset());
-  }
-
-  override update(time: number, delta: number): void {
-    if (time < this.frozenUntil) return;
-    if (this.physics.world.isPaused) this.unfreeze();
-
-    this.controls.update();
-    if (this.controls.justPressed('inventory') && this.player.isAlive) {
-      this.openInventory();
-      return;
-    }
-
-    this.player.update(time, delta, this.controls);
-    const target = this.player.isAlive ? this.player.body.center : null;
-    for (const enemy of this.enemies) enemy.update(time, target);
-    for (const pickup of this.pickups.getChildren()) {
-      (pickup as Pickup).update(time, this.player);
-    }
-    this.updateProjectiles();
-    this.updateInteraction();
-
-    this.game.events.emit(GameEvent.PlayerStatus, this.player.status(time));
-  }
-
-  /** Shared by the inventory screen so it can show stats and equip items. */
-  getPlayer(): Player {
-    return this.player;
-  }
-
-  private openInventory(): void {
-    this.player.setVelocity(0, 0);
-    this.scene.pause();
-    this.scene.launch('Inventory');
   }
 
   // --- Map objects ----------------------------------------------------------------------------
 
-  private findSpawnPoint(map: Phaser.Tilemaps.Tilemap): Vec2 {
-    const spawn = map.findObject('Objects', (obj) => obj.name === 'player-spawn');
+  private findSpawnPoint(map: Phaser.Tilemaps.Tilemap, name: string): Vec2 {
+    const spawns = this.objectsOfType(map, 'spawn');
+    const spawn =
+      spawns.find((obj) => obj.name === name) ?? spawns.find((obj) => obj.name === 'start');
     if (!spawn || spawn.x === undefined || spawn.y === undefined) {
-      throw new Error('Map has no "player-spawn" object');
+      throw new Error(`Map ${this.mapId} has no spawn point "${name}" or "start"`);
     }
     return { x: spawn.x, y: spawn.y };
   }
@@ -197,10 +276,42 @@ export class WorldScene extends Phaser.Scene {
       if (itemId !== undefined && !isItemId(itemId)) {
         console.warn(`Chest ${obj.id} has unknown itemId`, itemId);
       }
-      return new Chest(this, obj.x ?? 0, obj.y ?? 0, {
-        itemId: isItemId(itemId) ? itemId : null,
-        gold: typeof gold === 'number' ? gold : 0,
-      });
+      const chestId = `${this.mapId}/${obj.name || obj.id}`;
+      return new Chest(
+        this,
+        obj.x ?? 0,
+        obj.y ?? 0,
+        { itemId: isItemId(itemId) ? itemId : null, gold: typeof gold === 'number' ? gold : 0 },
+        chestId,
+        this.state.openedChests.has(chestId),
+      );
+    });
+  }
+
+  private createNpcs(map: Phaser.Tilemaps.Tilemap): Npc[] {
+    return this.objectsOfType(map, 'npc').flatMap((obj) => {
+      const id = property(obj, 'npcId');
+      if (!isNpcId(id)) {
+        console.warn(`Skipping NPC object ${obj.id}: unknown npcId`, id);
+        return [];
+      }
+      const facing = property(obj, 'facing');
+      const direction: Direction =
+        facing === 'up' || facing === 'left' || facing === 'right' ? facing : 'down';
+      return [new Npc(this, obj.x ?? 0, obj.y ?? 0, NPCS[id], direction)];
+    });
+  }
+
+  private areasOfType(map: Phaser.Tilemaps.Tilemap, type: string): Area[] {
+    return this.objectsOfType(map, type).map((obj) => {
+      const targetMap = property(obj, 'targetMap');
+      const targetSpawn = property(obj, 'targetSpawn');
+      return {
+        name: obj.name,
+        rect: new Phaser.Geom.Rectangle(obj.x ?? 0, obj.y ?? 0, obj.width ?? 0, obj.height ?? 0),
+        targetMap: isMapId(targetMap) ? targetMap : undefined,
+        targetSpawn: typeof targetSpawn === 'string' ? targetSpawn : undefined,
+      };
     });
   }
 
@@ -208,25 +319,63 @@ export class WorldScene extends Phaser.Scene {
     return map.filterObjects('Objects', (obj) => obj.type === type) ?? [];
   }
 
-  // --- Interaction ----------------------------------------------------------------------------
+  // --- Exits and zones ------------------------------------------------------------------------
 
-  private updateInteraction(): void {
-    const chest = this.player.isAlive ? this.nearestClosedChest() : null;
-    this.interactPrompt.setVisible(chest !== null);
-    if (!chest) return;
+  private updateAreas(): void {
+    if (!this.player.isAlive) return;
+    const { x, y } = this.player.body.center;
 
-    this.interactPrompt.setPosition(chest.x, chest.y - 9 + Math.sin(this.time.now / 150));
-    if (this.controls.justPressed('interact')) this.openChest(chest);
+    const exit = this.exits.find((area) => area.rect.contains(x, y));
+    if (exit?.targetMap) {
+      this.changeMap(exit.targetMap, exit.targetSpawn ?? 'start');
+      return;
+    }
+
+    for (const zone of this.zones) {
+      const inside = zone.rect.contains(x, y);
+      if (inside && !this.occupiedZones.has(zone.name)) {
+        this.occupiedZones.add(zone.name);
+        this.notifyQuests({ type: 'reach', zone: zone.name });
+      } else if (!inside) {
+        this.occupiedZones.delete(zone.name);
+      }
+    }
   }
 
-  private nearestClosedChest(): Chest | null {
+  private changeMap(map: MapId, spawn: string): void {
+    this.transitioning = true;
+    this.player.setVelocity(0, 0);
+    this.state.hp = this.player.health.current;
+    this.state.mana = this.player.mana.current;
+    this.cameras.main.fadeOut(TRANSITION_FADE_MS, 0, 0, 0);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      this.scene.restart({ map, spawn } satisfies WorldSceneData);
+    });
+  }
+
+  // --- Interaction (chests and NPCs) ----------------------------------------------------------
+
+  private updateInteraction(): void {
+    const target = this.player.isAlive ? this.nearestInteractable() : null;
+    this.interactPrompt.setVisible(target !== null);
+    if (!target) return;
+
+    const offset = target instanceof Npc ? 22 : 9;
+    this.interactPrompt.setPosition(target.x, target.y - offset + Math.sin(this.time.now / 150));
+    if (!this.controls.justPressed('interact')) return;
+    if (target instanceof Npc) this.talkTo(target);
+    else this.openChest(target);
+  }
+
+  private nearestInteractable(): Chest | Npc | null {
     const feet = this.player.body.center;
-    let best: Chest | null = null;
+    let best: Chest | Npc | null = null;
     let bestDistance = INTERACT_RANGE;
-    for (const chest of this.chests) {
-      const d = distance(feet, chest.body.center);
-      if (!chest.isOpen && d < bestDistance) {
-        best = chest;
+    const candidates = [...this.chests.filter((c) => !c.isOpen), ...this.npcs];
+    for (const candidate of candidates) {
+      const d = distance(feet, candidate.body.center);
+      if (d < bestDistance) {
+        best = candidate;
         bestDistance = d;
       }
     }
@@ -236,9 +385,102 @@ export class WorldScene extends Phaser.Scene {
   private openChest(chest: Chest): void {
     const contents = chest.open();
     if (!contents) return;
+    this.state.openedChests.add(chest.chestId);
     playSfx(this, SoundKey.ChestOpen, 0.5);
     this.burst(chest.x, chest.y - 4, LEVEL_UP_TINTS, 10);
     this.dropLoot(chest.x, chest.y + 6, contents.gold, contents.itemId ? [contents.itemId] : []);
+    this.saveGame();
+  }
+
+  private talkTo(npc: Npc): void {
+    npc.lookAt(this.player);
+    const entry = pickDialogue(npc.def, this.state.quests);
+    const data: DialogueSceneData = {
+      speaker: npc.def.name,
+      portrait: npc.def.texture,
+      lines: entry.lines,
+      onClose: () => this.finishDialogue(npc, entry),
+    };
+    this.openOverlay('Dialogue', data);
+  }
+
+  /** Runs after the dialogue box closes (the dialogue scene resumes this one first). */
+  private finishDialogue(npc: Npc, entry: DialogueEntry): void {
+    npc.resetFacing();
+    let openShop = false;
+    for (const action of entry.actions ?? []) {
+      if (action.type === 'startQuest' && this.state.quests.start(action.quest)) {
+        playSfx(this, SoundKey.UiConfirm, 0.4);
+        this.toast(`New quest: ${QUESTS[action.quest].name}`, '#ffd75e');
+      }
+      if (action.type === 'openShop') openShop = true;
+    }
+    this.notifyQuests({ type: 'talk', npcId: npc.def.id });
+    this.refreshQuestMarkers();
+    this.broadcastQuestTracker();
+    this.saveGame();
+    if (openShop) this.openOverlay('Shop');
+  }
+
+  private refreshQuestMarkers(): void {
+    for (const npc of this.npcs) {
+      const entry = pickDialogue(npc.def, this.state.quests);
+      let marker: QuestMarker = null;
+      if (entry.when?.status === 'waiting-on-me') marker = '?';
+      else if (entry.actions?.some((a) => a.type === 'startQuest')) marker = '!';
+      npc.setMarker(marker);
+    }
+  }
+
+  // --- Quests ---------------------------------------------------------------------------------
+
+  private notifyQuests(event: QuestEvent): void {
+    const updates = this.state.quests.notify(event);
+    if (updates.length === 0) return;
+
+    for (const { questId, kind } of updates) {
+      const progress = this.state.quests.progress(questId);
+      const objective = this.state.quests.currentObjective(questId);
+      if (kind === 'progress' && objective?.type === 'kill' && progress) {
+        this.toast(`${objective.text}: ${progress.count}/${objective.count}`);
+      } else if (kind === 'step' && objective) {
+        playSfx(this, SoundKey.UiConfirm, 0.35);
+        this.toast(objective.text, '#ffd75e');
+      } else if (kind === 'complete') {
+        this.completeQuest(questId);
+      }
+    }
+    this.refreshQuestMarkers();
+    this.broadcastQuestTracker();
+    this.saveGame();
+  }
+
+  private completeQuest(questId: keyof typeof QUESTS): void {
+    const { name, rewards } = QUESTS[questId];
+    this.toast(`Quest complete: ${name}`, '#ffd75e');
+    playSfx(this, SoundKey.LevelUp, 0.45);
+    this.player.inventory.addGold(rewards.gold);
+    const itemId = rewards.item?.[this.player.classDef.id];
+    if (itemId) {
+      this.player.inventory.add(itemId);
+      this.toast(`Received ${getItem(itemId).name} - press I to equip`, '#9fe8ff');
+    }
+    this.toast(`+${rewards.gold} gold  +${rewards.xp} XP`);
+    this.player.gainXp(rewards.xp);
+  }
+
+  private broadcastQuestTracker(): void {
+    // Show the most recently started quest that is still active.
+    const questId = this.state.quests.activeQuests().at(-1);
+    const objective = questId ? this.state.quests.currentObjective(questId) : null;
+    let tracker: QuestTracker | null = null;
+    if (questId && objective) {
+      const progress = this.state.quests.progress(questId);
+      const count =
+        objective.type === 'kill' && progress ? ` (${progress.count}/${objective.count})` : '';
+      tracker = { name: QUESTS[questId].name, objective: `${objective.text}${count}` };
+    }
+    this.game.events.emit(GameEvent.QuestTracker, tracker);
   }
 
   // --- Loot -----------------------------------------------------------------------------------
@@ -283,6 +525,7 @@ export class WorldScene extends Phaser.Scene {
         const item = getItem(contents.id);
         const usable = this.player.inventory.canEquip(contents.id).ok;
         this.toast(`Found ${item.name}${usable ? ' - press I to equip' : ''}`, '#9fe8ff');
+        this.saveGame();
         break;
       }
     }
@@ -409,6 +652,7 @@ export class WorldScene extends Phaser.Scene {
   /**
    * Part of the carried gold is left behind in a satchel where the player fell. Walking back
    * to it recovers the gold; dying again before then replaces it, losing the older satchel.
+   * The satchel is not saved: reloading the page loses it.
    */
   private dropSatchel(): void {
     const lost = this.player.inventory.dropGoldOnDeath();
@@ -425,12 +669,14 @@ export class WorldScene extends Phaser.Scene {
 
   private respawnPlayer(): void {
     const now = this.time.now;
+    // Respawn at the entrance used to enter this map: the checkpoint.
     this.player.respawn(now, this.spawnPoint.x, this.spawnPoint.y);
     // Reset the area so the player doesn't respawn into the fight that beat them.
     for (const enemy of this.enemies) enemy.respawn(now);
     for (const child of this.projectiles.getChildren()) (child as Projectile).stop();
     this.cameras.main.fadeIn(DEATH_FADE_MS, 0, 0, 0);
     this.game.events.emit(GameEvent.PlayerRespawned);
+    this.saveGame();
   }
 
   // --- Enemy death, rewards and respawn -------------------------------------------------------
@@ -442,6 +688,7 @@ export class WorldScene extends Phaser.Scene {
     const loot = rollLoot(enemy.def.loot);
     this.dropLoot(enemy.x, enemy.y, loot.gold, loot.items);
     this.player.gainXp(enemy.def.xp);
+    if (isEnemyId(enemy.def.id)) this.notifyQuests({ type: 'kill', enemyId: enemy.def.id });
 
     this.scheduleRespawn(enemy, enemy.def.respawnSeconds * 1000);
   }
@@ -451,6 +698,7 @@ export class WorldScene extends Phaser.Scene {
     this.ring(this.player.x, this.player.y, 0xffd75e, 48, 500);
     this.burst(this.player.x, this.player.y, LEVEL_UP_TINTS, 24);
     this.game.events.emit(GameEvent.LevelUp, level);
+    this.saveGame();
   }
 
   private scheduleRespawn(enemy: Enemy, delayMs: number): void {
@@ -519,4 +767,11 @@ export class WorldScene extends Phaser.Scene {
 function property(obj: Phaser.Types.Tilemaps.TiledObject, name: string): unknown {
   const props = (obj.properties ?? []) as { name: string; value: unknown }[];
   return props.find((p) => p.name === name)?.value;
+}
+
+/** The map's displayName property from Tiled, falling back to its id. */
+function mapDisplayName(map: Phaser.Tilemaps.Tilemap, id: MapId): string {
+  const props = (map.properties ?? []) as { name: string; value: unknown }[];
+  const name = props.find((p) => p.name === 'displayName')?.value;
+  return typeof name === 'string' ? name : id;
 }

@@ -136,6 +136,7 @@ export class InventoryScene extends Phaser.Scene {
   private close(): void {
     this.scene.stop();
     this.scene.resume('World');
+    (this.scene.get('World') as WorldScene).saveGame();
   }
 
   // --- Drawing --------------------------------------------------------------------------------
