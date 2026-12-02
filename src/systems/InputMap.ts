@@ -9,6 +9,7 @@ export type Action =
   | 'right'
   | 'attack'
   | 'ability1'
+  | 'spell1'
   | 'dodge'
   | 'interact'
   | 'pause'
@@ -26,6 +27,7 @@ export const DEFAULT_BINDINGS: KeyBindings = {
   right: ['D', 'RIGHT'],
   attack: ['J'],
   ability1: ['K'],
+  spell1: ['L', 'ONE'],
   dodge: ['SPACE', 'SHIFT'],
   interact: ['E'],
   pause: ['ESC', 'P'],
