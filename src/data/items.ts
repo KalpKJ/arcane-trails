@@ -64,6 +64,14 @@ export const ITEMS = defineItems({
     bonus: { attack: 3, maxResource: 8 },
     tint: 0x8fd4ff,
   },
+  'elder-staff': {
+    name: 'Elder Staff',
+    slot: 'weapon',
+    weaponType: 'staff',
+    description: "Elin's own staff, carved from whisperroot.",
+    bonus: { attack: 5, maxResource: 10 },
+    tint: 0x9fe8a0,
+  },
   'short-bow': {
     name: 'Short Bow',
     slot: 'weapon',
@@ -87,6 +95,14 @@ export const ITEMS = defineItems({
     description: 'Pale wood, deadly accurate.',
     bonus: { attack: 2, critChance: 0.08 },
     tint: 0xe6dcc0,
+  },
+  'heartwood-bow': {
+    name: 'Heartwood Bow',
+    slot: 'weapon',
+    weaponType: 'bow',
+    description: 'Strung with moonleaf fibre. It never seems to miss.',
+    bonus: { attack: 4, critChance: 0.1 },
+    tint: 0xd8a060,
   },
   'travellers-tunic': {
     name: "Traveller's Tunic",

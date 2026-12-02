@@ -83,3 +83,29 @@ describe('pickDialogue', () => {
     }
   });
 });
+
+describe('quest chain', () => {
+  it('Mira offers Into the Hollow only after The Missing Herbalist is done', () => {
+    const log = new QuestLog();
+    const mira = NPCS.assistant;
+    expect(pickDialogue(mira, log).actions).toEqual([
+      { type: 'startQuest', quest: 'missing-herbalist' },
+    ]);
+    log.start('missing-herbalist');
+    log.notify({ type: 'reach', zone: 'herbalist-camp' });
+    for (let i = 0; i < 3; i++) log.notify({ type: 'kill', enemyId: 'wolf' });
+    log.notify({ type: 'talk', npcId: 'assistant' });
+    expect(pickDialogue(mira, log).actions).toEqual([
+      { type: 'startQuest', quest: 'into-the-hollow' },
+    ]);
+  });
+
+  it('needs the boss defeated before Elin can be spoken to for the quest', () => {
+    const log = new QuestLog();
+    log.start('into-the-hollow');
+    log.notify({ type: 'reach', zone: 'hollow-entrance' });
+    expect(log.notify({ type: 'talk', npcId: 'herbalist' })).toEqual([]);
+    log.notify({ type: 'kill', enemyId: 'mire-heart' });
+    expect(log.isWaitingOn('into-the-hollow', 'herbalist')).toBe(true);
+  });
+});

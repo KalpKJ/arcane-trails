@@ -2,7 +2,7 @@ import type { ClassId } from './classes';
 import type { EnemyId } from './enemies';
 import type { ItemId } from './items';
 
-export type NpcId = 'guildmaster' | 'assistant' | 'merchant' | 'villager';
+export type NpcId = 'guildmaster' | 'assistant' | 'merchant' | 'villager' | 'herbalist';
 
 /** One step of a quest. Steps are completed in order. */
 export type Objective =
@@ -48,6 +48,20 @@ export const QUESTS = defineQuests({
       gold: 60,
       xp: 40,
       item: { arcanist: 'crystal-staff', hunter: 'ashwood-bow' },
+    },
+  },
+  'into-the-hollow': {
+    name: 'Into the Hollow',
+    objectives: [
+      { type: 'reach', zone: 'hollow-entrance', text: "Enter the cave below Elin's camp" },
+      { type: 'kill', enemyId: 'mire-heart', count: 1, text: 'Defeat what lurks in the Hollow' },
+      { type: 'talk', npcId: 'herbalist', text: 'Speak with Elin' },
+      { type: 'talk', npcId: 'assistant', text: 'Bring the news to Mira' },
+    ],
+    rewards: {
+      gold: 120,
+      xp: 90,
+      item: { arcanist: 'elder-staff', hunter: 'heartwood-bow' },
     },
   },
 });
