@@ -5,8 +5,10 @@ import { isMapId, type MapId } from '../data/maps';
 import { isNpcId, NPCS, pickDialogue, type DialogueEntry } from '../data/npcs';
 import { QUESTS } from '../data/quests';
 import { Chest } from '../entities/Chest';
+import { Shrine } from '../entities/dungeon';
 import { createEnemy, isEnemyId } from '../entities/enemies';
 import { EnemyEvent, type Enemy } from '../entities/enemies/Enemy';
+import { MireHeart, type BossHooks } from '../entities/enemies/MireHeart';
 import { Npc, type QuestMarker } from '../entities/Npc';
 import { Pickup, type PickupContents } from '../entities/Pickup';
 import { Player, PlayerEvent } from '../entities/Player';
@@ -23,6 +25,7 @@ import { showDamageNumber } from '../ui/damageNumbers';
 import { OUTLINE, TEXT } from '../ui/text';
 import { distance, type Direction, type Vec2 } from '../utils/vector';
 import type { DialogueSceneData } from './DialogueScene';
+import { DungeonFeatures } from './world/DungeonFeatures';
 
 export interface WorldSceneData {
   /** Map and spawn point to load. Defaults to where the saved game left off. */
@@ -55,6 +58,11 @@ const ENEMY_DEATH_TINTS = [0x6cc04a, 0x8a8f9e, 0xd4f5b0, 0xc8ccd6];
 const EXPLOSION_TINTS = [0xff7a2a, 0xffd75e, 0xb8321c];
 const LEVEL_UP_TINTS = [0xffd75e, 0xfff2a8, 0xe8c46a];
 const TOP_DEPTH = Number.MAX_SAFE_INTEGER / 2;
+/** Entering this zone wakes the map's boss. */
+const BOSS_ARENA_ZONE = 'boss-arena';
+
+/** Story flag set when a boss is defeated, so it never comes back. */
+const bossFlag = (id: string) => 'boss:' + id;
 
 /**
  * One map of the world: player, enemies, NPCs, projectiles, loot, collisions and combat.
@@ -80,6 +88,11 @@ export class WorldScene extends Phaser.Scene {
   private spawnPoint: Vec2 = { x: 0, y: 0 };
   private frozenUntil = 0;
   private transitioning = false;
+  private dungeon!: DungeonFeatures;
+  private boss: MireHeart | null = null;
+  private bossBarShown = false;
+  /** Enemies summoned during a fight. They never respawn. */
+  private summoned = new Set<Enemy>();
 
   constructor() {
     super('World');
@@ -110,6 +123,10 @@ export class WorldScene extends Phaser.Scene {
     this.enemies = this.createEnemies(map);
     this.chests = this.createChests(map);
     this.npcs = this.createNpcs(map);
+    this.dungeon = new DungeonFeatures(this, map, this.mapId, this.state, {
+      toast: (text, colour) => this.toast(text, colour),
+      save: () => this.saveGame(),
+    });
     this.exits = this.areasOfType(map, 'exit');
     this.zones = this.areasOfType(map, 'zone');
     this.projectiles = this.physics.add.group({
@@ -181,9 +198,13 @@ export class WorldScene extends Phaser.Scene {
     }
     this.updateProjectiles();
     this.updateInteraction();
-    this.updateAreas();
+    this.updateAreas(time);
+    this.dungeon.update(time, this.player, this.controls);
+    this.updateBossBar();
 
-    this.game.events.emit(GameEvent.PlayerStatus, this.player.status(time));
+    const status = this.player.status(time);
+    status.spell = this.dungeon.spellStatus(time, this.player);
+    this.game.events.emit(GameEvent.PlayerStatus, status);
   }
 
   /** Shared with the inventory and shop screens so they can show stats and change gear. */
@@ -205,6 +226,10 @@ export class WorldScene extends Phaser.Scene {
     this.frozenUntil = 0;
     this.transitioning = false;
     this.occupiedZones = new Set();
+    this.boss = null;
+    this.bossBarShown = false;
+    this.summoned = new Set();
+    this.game.events.emit(GameEvent.BossBar, null);
   }
 
   /** Pause the world and open a menu scene on top of it. */
@@ -216,21 +241,18 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private setUpCollisions(walls: TileLayer[], obstacles: TileLayer): void {
-    const solids = [...walls, ...this.chests, ...this.npcs];
+    const objects = [...this.chests, ...this.npcs, ...this.dungeon.solids];
+    const solids = [...walls, ...objects];
     this.physics.add.collider(this.player, solids);
     this.physics.add.collider(this.enemies, solids);
     this.physics.add.collider(this.enemies, this.enemies);
     this.physics.add.collider(this.pickups, walls);
     // Phaser may pass collision pairs in either order (sprite-vs-group swaps them),
     // so identify objects by type rather than by argument position.
-    this.physics.add.collider(
-      this.projectiles,
-      [obstacles, ...this.chests, ...this.npcs],
-      (a, b) => {
-        const projectile = a instanceof Projectile ? a : b;
-        if (projectile instanceof Projectile) this.endProjectile(projectile);
-      },
-    );
+    this.physics.add.collider(this.projectiles, [obstacles, ...objects], (a, b) => {
+      const projectile = a instanceof Projectile ? a : b;
+      if (projectile instanceof Projectile) this.endProjectile(projectile);
+    });
     this.physics.add.overlap(this.projectiles, this.enemies, (a, b) => {
       const [projectile, enemy] = a instanceof Projectile ? [a, b] : [b, a];
       this.handleProjectileHit(projectile as Projectile, enemy as Enemy);
@@ -263,10 +285,50 @@ export class WorldScene extends Phaser.Scene {
         console.warn(`Skipping enemy object ${obj.id}: unknown enemyId`, id);
         return [];
       }
+      // Defeated bosses stay defeated.
+      if (this.state.flags.has(bossFlag(id))) return [];
       const enemy = createEnemy(id, this, obj.x ?? 0, obj.y ?? 0);
       enemy.on(EnemyEvent.Died, this.handleEnemyDeath, this);
+      if (enemy instanceof MireHeart) {
+        this.boss = enemy;
+        enemy.setHooks(this.bossHooks());
+      }
       return [enemy];
     });
+  }
+
+  private bossHooks(): BossHooks {
+    return {
+      damageArea: (x, y, radius, damage) => {
+        if (!this.player.isAlive) return;
+        // A little leeway so the hit matches what the telegraph showed.
+        if (distance(this.player.body.center, { x, y }) > radius + 4) return;
+        const dealt = calculateDamage({ power: damage, defense: this.player.stats.defense });
+        this.player.takeHit(this.time.now, dealt, { x, y });
+      },
+      summon: (enemyId, x, y) => {
+        const enemy = createEnemy(enemyId, this, x, y);
+        enemy.on(EnemyEvent.Died, this.handleEnemyDeath, this);
+        this.summoned.add(enemy);
+        // The colliders hold this same array, so new members collide straight away.
+        this.enemies.push(enemy);
+        this.burst(x, y, ENEMY_DEATH_TINTS, 10);
+      },
+      burst: (x, y, tints, count) => this.burst(x, y, tints, count),
+      sound: (key, volume) => playSfx(this, key, volume),
+      shake: (durationMs, intensity) => this.cameras.main.shake(durationMs, intensity),
+    };
+  }
+
+  private updateBossBar(): void {
+    const boss = this.boss;
+    const show = boss !== null && boss.isActive && this.player.isAlive;
+    if (show) {
+      this.game.events.emit(GameEvent.BossBar, { name: boss.def.name, ratio: boss.health.ratio });
+    } else if (this.bossBarShown) {
+      this.game.events.emit(GameEvent.BossBar, null);
+    }
+    this.bossBarShown = show;
   }
 
   private createChests(map: Phaser.Tilemaps.Tilemap): Chest[] {
@@ -321,7 +383,7 @@ export class WorldScene extends Phaser.Scene {
 
   // --- Exits and zones ------------------------------------------------------------------------
 
-  private updateAreas(): void {
+  private updateAreas(time: number): void {
     if (!this.player.isAlive) return;
     const { x, y } = this.player.body.center;
 
@@ -335,6 +397,7 @@ export class WorldScene extends Phaser.Scene {
       const inside = zone.rect.contains(x, y);
       if (inside && !this.occupiedZones.has(zone.name)) {
         this.occupiedZones.add(zone.name);
+        if (zone.name === BOSS_ARENA_ZONE) this.boss?.activate(time);
         this.notifyQuests({ type: 'reach', zone: zone.name });
       } else if (!inside) {
         this.occupiedZones.delete(zone.name);
@@ -360,18 +423,23 @@ export class WorldScene extends Phaser.Scene {
     this.interactPrompt.setVisible(target !== null);
     if (!target) return;
 
-    const offset = target instanceof Npc ? 22 : 9;
+    const offset = target instanceof Npc ? 22 : 12;
     this.interactPrompt.setPosition(target.x, target.y - offset + Math.sin(this.time.now / 150));
     if (!this.controls.justPressed('interact')) return;
     if (target instanceof Npc) this.talkTo(target);
+    else if (target instanceof Shrine) this.dungeon.useShrine(target);
     else this.openChest(target);
   }
 
-  private nearestInteractable(): Chest | Npc | null {
+  private nearestInteractable(): Chest | Npc | Shrine | null {
     const feet = this.player.body.center;
-    let best: Chest | Npc | null = null;
+    let best: Chest | Npc | Shrine | null = null;
     let bestDistance = INTERACT_RANGE;
-    const candidates = [...this.chests.filter((c) => !c.isOpen), ...this.npcs];
+    const candidates = [
+      ...this.chests.filter((c) => !c.isOpen),
+      ...this.npcs,
+      ...this.dungeon.interactables(),
+    ];
     for (const candidate of candidates) {
       const d = distance(feet, candidate.body.center);
       if (d < bestDistance) {
@@ -672,7 +740,11 @@ export class WorldScene extends Phaser.Scene {
     // Respawn at the entrance used to enter this map: the checkpoint.
     this.player.respawn(now, this.spawnPoint.x, this.spawnPoint.y);
     // Reset the area so the player doesn't respawn into the fight that beat them.
+    // Summoned adds disappear; everything else (including an undefeated boss) resets.
+    for (const enemy of this.summoned) this.removeEnemy(enemy);
+    this.summoned.clear();
     for (const enemy of this.enemies) enemy.respawn(now);
+    this.occupiedZones.clear();
     for (const child of this.projectiles.getChildren()) (child as Projectile).stop();
     this.cameras.main.fadeIn(DEATH_FADE_MS, 0, 0, 0);
     this.game.events.emit(GameEvent.PlayerRespawned);
@@ -688,9 +760,43 @@ export class WorldScene extends Phaser.Scene {
     const loot = rollLoot(enemy.def.loot);
     this.dropLoot(enemy.x, enemy.y, loot.gold, loot.items);
     this.player.gainXp(enemy.def.xp);
+    if (enemy.def.boss) {
+      this.defeatBoss(enemy);
+    } else if (this.summoned.has(enemy)) {
+      this.summoned.delete(enemy);
+      this.removeEnemy(enemy);
+    } else {
+      this.scheduleRespawn(enemy, enemy.def.respawnSeconds * 1000);
+    }
+    // After the boss bookkeeping, so the quest sees the boss flag already set.
     if (isEnemyId(enemy.def.id)) this.notifyQuests({ type: 'kill', enemyId: enemy.def.id });
+  }
 
-    this.scheduleRespawn(enemy, enemy.def.respawnSeconds * 1000);
+  private defeatBoss(enemy: Enemy): void {
+    if (isEnemyId(enemy.def.id)) this.state.flags.add(bossFlag(enemy.def.id));
+    if (enemy instanceof MireHeart) enemy.clearTelegraphs();
+    this.boss = null;
+    this.removeEnemy(enemy);
+    // The boss's adds flee when it falls.
+    for (const add of this.summoned) {
+      this.burst(add.x, add.y, ENEMY_DEATH_TINTS, 8);
+      this.removeEnemy(add);
+    }
+    this.summoned.clear();
+    this.ring(enemy.x, enemy.y, 0xc15cff, 120, 900);
+    this.burst(enemy.x, enemy.y, [0xc15cff, 0x3d5a3a, 0xffd75e], 40);
+    this.cameras.main.shake(500, 0.012);
+    playSfx(this, SoundKey.BarrierOpen, 0.5);
+    this.toast(`${enemy.def.name} is defeated!`, '#ffd75e');
+    this.saveGame();
+  }
+
+  /** Takes an enemy out of the fight for good (dead boss, summoned add). */
+  private removeEnemy(enemy: Enemy): void {
+    const index = this.enemies.indexOf(enemy);
+    // Splice rather than reassign: colliders hold a reference to this array.
+    if (index !== -1) this.enemies.splice(index, 1);
+    enemy.destroy();
   }
 
   private handleLevelUp(level: number): void {
