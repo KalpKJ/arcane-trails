@@ -20,6 +20,8 @@ const SPRITESHEETS: readonly (readonly [string, string, number])[] = [
   [TextureKey.NpcMerchant, 'assets/sprites/npc-merchant.png', CHAR_FRAME],
   [TextureKey.NpcVillager, 'assets/sprites/npc-villager.png', CHAR_FRAME],
   [TextureKey.NpcHerbalist, 'assets/sprites/npc-herbalist.png', CHAR_FRAME],
+  // Run cycles (8 frames per direction), same 48px frame as the idle sheets.
+  [TextureKey.PlayerArcanistRun, 'assets/sprites/player-arcanist-run.png', CHAR_FRAME],
   [TextureKey.Crystal, 'assets/sprites/crystal.png', TILE_SIZE],
   [TextureKey.Shrine, 'assets/sprites/shrine.png', TILE_SIZE],
   [TextureKey.Chest, 'assets/sprites/chest.png', TILE_SIZE],
