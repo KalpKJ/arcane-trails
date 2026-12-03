@@ -1,0 +1,32 @@
+{
+  "group_id": "eec102e6-f43c-4a3b-90df-067e4f118b96",
+  "states": [
+    {
+      "character": {
+        "id": "82d7f632-568b-46ce-a313-a6319d978473",
+        "name": "Idle",
+        "prompt": "STYLE: 16-bit top-down action RPG sprite, clean pixel art, bold readable silhouette, limited cohesive palette, flat shading with light from the upper-left, soft dark outline (never pure black), no dithering, no anti-aliasing, no gradients, no text, transparent background. Match this world's palette: forest green, earthy brown, warm tan, amber gold, muted stone grey.\n\n\n\nBOSS CREATURE: the Mire Heart, a huge corrupted swamp slime. Dark mossy-green\nsemi-translucent body, a glowing violet crystalline core pulsing through its\ncentre, jagged thorny dark growths rising from its top, two menacing amber\neyes. Oozing, ancient, ominous. Top-down RPG view, filling most of the frame.",
+        "size": {
+          "width": 64,
+          "height": 64
+        },
+        "template_id": "custom",
+        "directions": 4,
+        "view": "low top-down",
+        "created_at": "2026-12-03T19:28:57.988493+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "west": "Idle/rotations/west.png",
+          "east": "Idle/rotations/east.png",
+          "north": "Idle/rotations/north.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-03T19:30:30.531820"
+}
