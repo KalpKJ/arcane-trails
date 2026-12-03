@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SoundKey, TextureKey, TILESET_NAME } from '../assets';
+import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { getItem, isItemId, type ItemId } from '../data/items';
 import { MAP_MUSIC } from '../data/music';
 import { isMapId, type MapId } from '../data/maps';
@@ -60,6 +61,13 @@ const ENEMY_DEATH_TINTS = [0x6cc04a, 0x8a8f9e, 0xd4f5b0, 0xc8ccd6];
 const EXPLOSION_TINTS = [0xff7a2a, 0xffd75e, 0xb8321c];
 const LEVEL_UP_TINTS = [0xffd75e, 0xfff2a8, 0xe8c46a];
 const TOP_DEPTH = Number.MAX_SAFE_INTEGER / 2;
+/** Shadows sit just above the ground, below every character. */
+const SHADOW_DEPTH = 5;
+/**
+ * Ambient light sits above the world but below cave darkness (500000) and the HUD, so the warm
+ * wash and vignette colour the overworld yet leave lit caves dark.
+ */
+const AMBIENT_DEPTH = 400_000;
 /** Entering this zone wakes the map's boss. */
 const BOSS_ARENA_ZONE = 'boss-arena';
 
@@ -87,6 +95,8 @@ export class WorldScene extends Phaser.Scene {
   private satchel: Pickup | null = null;
   private interactPrompt!: Phaser.GameObjects.Text;
   private trail!: Phaser.GameObjects.Particles.ParticleEmitter;
+  /** Soft contact shadows under characters, redrawn each frame. */
+  private shadows!: Phaser.GameObjects.Graphics;
   private spawnPoint: Vec2 = { x: 0, y: 0 };
   private frozenUntil = 0;
   private transitioning = false;
@@ -151,6 +161,7 @@ export class WorldScene extends Phaser.Scene {
       .setVisible(false);
 
     this.setUpCollisions([ground, obstacles], obstacles);
+    this.createAmbientLight();
 
     this.cameras.main
       .setBounds(0, 0, map.widthInPixels, map.heightInPixels)
@@ -232,6 +243,7 @@ export class WorldScene extends Phaser.Scene {
     for (const pickup of this.pickups.getChildren()) {
       (pickup as Pickup).update(time, this.player.body.center);
     }
+    this.renderShadows();
     this.updateProjectiles();
     this.updateInteraction();
     this.updateAreas(time);
@@ -602,6 +614,48 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     for (const id of items) this.spawnPickup(x, y, { kind: 'item', id });
+  }
+
+  /**
+   * A warm wash lifts and tints the overworld (which reads as murky at full contrast), and a
+   * soft vignette frames the view. Both are camera-fixed and sit below cave darkness, so lit
+   * caves stay dark. Shadows are set up here too, as part of the same ground-lighting pass.
+   */
+  private createAmbientLight(): void {
+    this.add
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x6a5526)
+      .setOrigin(0, 0)
+      .setScrollFactor(0)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setAlpha(0.14)
+      .setDepth(AMBIENT_DEPTH);
+    this.add
+      .image(0, 0, TextureKey.Vignette)
+      .setOrigin(0, 0)
+      .setDisplaySize(GAME_WIDTH, GAME_HEIGHT)
+      .setScrollFactor(0)
+      .setAlpha(0.5)
+      .setDepth(AMBIENT_DEPTH + 1);
+    this.shadows = this.add.graphics().setDepth(SHADOW_DEPTH);
+  }
+
+  /** Draw a soft contact shadow under each living character at its feet. */
+  private renderShadows(): void {
+    this.shadows.clear();
+    const draw = (
+      obj: Phaser.GameObjects.Components.Visible & { body: Phaser.Physics.Arcade.Body | null },
+    ): void => {
+      const body = obj.body;
+      if (!body || !(obj as unknown as { visible: boolean }).visible) return;
+      const rx = Math.max(5, body.halfWidth + 3);
+      this.shadows.fillStyle(0x0a0712, 0.22);
+      this.shadows.fillEllipse(body.center.x, body.bottom - 1, rx * 2, rx * 0.9);
+    };
+    if (this.player.isAlive) draw(this.player);
+    for (const npc of this.npcs) draw(npc as unknown as Parameters<typeof draw>[0]);
+    for (const enemy of this.enemies)
+      if (enemy.active) draw(enemy as unknown as Parameters<typeof draw>[0]);
+    if (this.boss && this.boss.active) draw(this.boss as unknown as Parameters<typeof draw>[0]);
   }
 
   private spawnPickup(x: number, y: number, contents: PickupContents): Pickup {

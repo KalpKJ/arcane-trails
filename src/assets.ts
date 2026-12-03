@@ -31,6 +31,7 @@ export const TextureKey = {
   Coin: 'coin',
   Satchel: 'satchel',
   LightGlow: 'light-glow',
+  Vignette: 'vignette',
   LightOrb: 'light-orb',
   Telegraph: 'telegraph',
   Potion: 'potion',
