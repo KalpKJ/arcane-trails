@@ -37,7 +37,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
-    this.showProgressBar();
+    this.showLoadingScreen();
 
     this.load.image(TextureKey.Tiles, 'assets/tilesets/placeholder.png');
     this.load.image(TextureKey.Barrier, 'assets/sprites/barrier.png');
@@ -75,14 +75,75 @@ export class BootScene extends Phaser.Scene {
       });
   }
 
-  private showProgressBar(): void {
-    const width = 160;
-    const x = (GAME_WIDTH - width) / 2;
-    const y = GAME_HEIGHT / 2;
-    this.add.rectangle(x, y, width, 6, 0x2a2438).setOrigin(0, 0.5);
-    const bar = this.add.rectangle(x, y, 0, 6, 0xe8c46a).setOrigin(0, 0.5);
+  /** A themed loading screen: title, a framed progress bar, percentage and a rotating tip. */
+  private showLoadingScreen(): void {
+    const cx = GAME_WIDTH / 2;
+    const font = `"${UI_FONT}", sans-serif`;
+
+    // Warm, slightly-lit backdrop so the bare loader doesn't flash plain black.
+    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x16121d).setOrigin(0, 0);
+    this.add
+      .rectangle(cx, 96, 220, 220, 0x37506a)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setAlpha(0.12);
+
+    // A small arcane sigil above the title, drawn so we need no loaded texture yet.
+    const sigil = this.add.graphics({ x: cx, y: 70 });
+    sigil.lineStyle(2, 0xe8c46a, 0.9).strokeCircle(0, 0, 16);
+    sigil.lineStyle(1, 0x9fc0ff, 0.8).strokeCircle(0, 0, 10);
+    sigil.fillStyle(0xfff2c0, 1).fillCircle(0, 0, 3);
+    this.tweens.add({ targets: sigil, angle: 360, duration: 6000, repeat: -1 });
+
+    this.add
+      .text(cx, 116, 'Arcane Trails', {
+        fontFamily: font,
+        fontSize: '22px',
+        fontStyle: '700',
+        color: '#e8c46a',
+      })
+      .setOrigin(0.5)
+      .setStroke('#1a1420', 4)
+      .setResolution(3);
+    this.add
+      .text(cx, 138, 'An adventure in Willowbrook', {
+        fontFamily: font,
+        fontSize: '9px',
+        color: '#b9aed0',
+      })
+      .setOrigin(0.5)
+      .setResolution(3);
+
+    // Framed progress bar.
+    const barWidth = 200;
+    const barX = cx - barWidth / 2;
+    const barY = 176;
+    this.add.rectangle(cx, barY, barWidth + 4, 12, 0x000000, 0.35).setStrokeStyle(1, 0x5a4f73);
+    const fill = this.add.rectangle(barX + 1, barY, 0, 8, 0xe8c46a).setOrigin(0, 0.5);
+
+    const percent = this.add
+      .text(cx, barY + 18, '0%', { fontFamily: font, fontSize: '9px', color: '#f2ead3' })
+      .setOrigin(0.5)
+      .setResolution(3);
+
+    const tips = [
+      'Space attacks, Shift dodges - fight while you move.',
+      'Potions are scarce. Save them for the Hollow.',
+      'Lumen crystals wake to the Light Orb.',
+      'A well-timed dodge slips through a wolf’s leap.',
+    ];
+    this.add
+      .text(cx, GAME_HEIGHT - 24, tips[Math.floor(Math.random() * tips.length)], {
+        fontFamily: font,
+        fontSize: '8px',
+        color: '#8a7fa8',
+        align: 'center',
+      })
+      .setOrigin(0.5)
+      .setResolution(3);
+
     this.load.on(Phaser.Loader.Events.PROGRESS, (progress: number) => {
-      bar.width = width * progress;
+      fill.width = (barWidth - 2) * progress;
+      percent.setText(`${Math.round(progress * 100)}%`);
     });
   }
 }
