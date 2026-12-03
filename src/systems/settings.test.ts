@@ -9,17 +9,17 @@ describe('rebind', () => {
   });
 
   it('swaps with an action that already used the key', () => {
-    // E is Interact; giving it to Attack moves Attack's old key (J) to Interact.
+    // E is Interact; giving it to Attack hands Attack's old primary (SPACE) to Interact.
     const next = rebind(DEFAULT_BINDINGS, 'attack', 'E');
-    expect(next.attack).toEqual(['E']);
-    expect(next.interact).toEqual(['J']);
+    expect(next.attack).toEqual(['E', 'J']);
+    expect(next.interact).toEqual(['SPACE']);
   });
 
   it('only removes the key from an action that has other keys', () => {
-    // SHIFT is a secondary dodge key; dodge keeps SPACE.
+    // SHIFT is dodge's primary but dodge also has CTRL, so dodge keeps CTRL.
     const next = rebind(DEFAULT_BINDINGS, 'potion', 'SHIFT');
     expect(next.potion).toEqual(['SHIFT']);
-    expect(next.dodge).toEqual(['SPACE']);
+    expect(next.dodge).toEqual(['CTRL']);
   });
 
   it('does not modify the input', () => {
