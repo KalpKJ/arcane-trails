@@ -270,7 +270,7 @@ export class HudScene extends Phaser.Scene {
       .text(
         GAME_WIDTH / 2,
         GAME_HEIGHT - 44,
-        `Click shoot   Right-click ability   ${keyFor('dodge')} dodge   ${keyFor('potion')} potion\n` +
+        `${keyFor('attack')}/Click attack   ${keyFor('ability1')}/Right-click ability   ${keyFor('dodge')} dodge   ${keyFor('potion')} potion\n` +
           `${keyFor('interact')} talk/open   ${keyFor('inventory')} inventory   Esc menu   M mute`,
         { ...TEXT.small, ...OUTLINE, align: 'center', lineSpacing: 2 },
       )

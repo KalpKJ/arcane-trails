@@ -8,6 +8,7 @@ const FRIENDLY_NAMES: Record<string, string> = {
   RIGHT: 'Right',
   SPACE: 'Space',
   SHIFT: 'Shift',
+  CTRL: 'Ctrl',
   TAB: 'Tab',
   ESC: 'Esc',
   ENTER: 'Enter',
