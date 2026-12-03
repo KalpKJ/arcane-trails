@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { PIXEL_FONT, SoundKey, TextureKey } from '../assets';
+import { UI_FONT, SoundKey, TextureKey } from '../assets';
 import { classIdFromUrl } from '../data/classes';
 import { MAP_IDS, mapPath } from '../data/maps';
 import { GameState } from '../state/GameState';
@@ -22,6 +22,7 @@ const SPRITESHEETS: readonly (readonly [string, string, number])[] = [
   [TextureKey.NpcHerbalist, 'assets/sprites/npc-herbalist.png', CHAR_FRAME],
   // Run cycles (8 frames per direction), same 48px frame as the idle sheets.
   [TextureKey.PlayerArcanistRun, 'assets/sprites/player-arcanist-run.png', CHAR_FRAME],
+  [TextureKey.PlayerHunterRun, 'assets/sprites/player-hunter-run.png', CHAR_FRAME],
   [TextureKey.Crystal, 'assets/sprites/crystal.png', TILE_SIZE],
   [TextureKey.Shrine, 'assets/sprites/shrine.png', TILE_SIZE],
   [TextureKey.Chest, 'assets/sprites/chest.png', TILE_SIZE],
@@ -59,9 +60,11 @@ export class BootScene extends Phaser.Scene {
     createAnimations(this);
 
     // Text drawn before the web font loads would use a fallback font and never update.
-    document.fonts
-      .load(`8px "${PIXEL_FONT}"`)
-      .catch((error: unknown) => console.warn('Pixel font failed to load', error))
+    Promise.all([
+      document.fonts.load(`8px "${UI_FONT}"`),
+      document.fonts.load(`700 16px "${UI_FONT}"`),
+    ])
+      .catch((error: unknown) => console.warn('UI font failed to load', error))
       .finally(() => {
         const classId = classIdFromUrl();
         // ?class=hunter starts a fresh game with that class (handy for testing).

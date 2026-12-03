@@ -8,6 +8,7 @@ export const TextureKey = {
   PlayerHunter: 'player-hunter',
   /** Optional 8-frame run cycles, played while moving when present (else the walk-bob). */
   PlayerArcanistRun: 'player-arcanist-run',
+  PlayerHunterRun: 'player-hunter-run',
   NpcGuildmaster: 'npc-guildmaster',
   NpcAssistant: 'npc-assistant',
   NpcMerchant: 'npc-merchant',
@@ -71,5 +72,5 @@ export type SoundKey = (typeof SoundKey)[keyof typeof SoundKey];
 /** Name of the tileset inside the Tiled map (must match the map file). */
 export const TILESET_NAME = 'placeholder';
 
-/** CSS font family of the bundled pixel font (Silkscreen, OFL-1.1). */
-export const PIXEL_FONT = 'Silkscreen';
+/** CSS font family of the bundled UI font (Rubik, OFL-1.1). Clean and legible at small sizes. */
+export const UI_FONT = 'Rubik';

@@ -12,6 +12,7 @@ const RUN_FRAMES_PER_ROW = 8;
 /** Base character sheet -> its optional run-cycle texture. Played while moving when present. */
 const RUN_TEXTURES: Partial<Record<string, string>> = {
   [TextureKey.PlayerArcanist]: TextureKey.PlayerArcanistRun,
+  [TextureKey.PlayerHunter]: TextureKey.PlayerHunterRun,
 };
 
 /** Every sheet that uses the shared character layout. */
