@@ -7,20 +7,24 @@ import { GAME_HEIGHT, GAME_WIDTH, TILE_SIZE } from '../config';
 import { createAnimations } from '../entities/animations';
 import { createGeneratedTextures } from './generatedTextures';
 
-const SPRITESHEETS = [
-  [TextureKey.Player, 'assets/sprites/player.png'],
-  [TextureKey.PlayerArcanist, 'assets/sprites/player-arcanist.png'],
-  [TextureKey.PlayerHunter, 'assets/sprites/player-hunter.png'],
-  [TextureKey.NpcGuildmaster, 'assets/sprites/npc-guildmaster.png'],
-  [TextureKey.NpcAssistant, 'assets/sprites/npc-assistant.png'],
-  [TextureKey.NpcMerchant, 'assets/sprites/npc-merchant.png'],
-  [TextureKey.NpcVillager, 'assets/sprites/npc-villager.png'],
-  [TextureKey.NpcHerbalist, 'assets/sprites/npc-herbalist.png'],
-  [TextureKey.Crystal, 'assets/sprites/crystal.png'],
-  [TextureKey.Shrine, 'assets/sprites/shrine.png'],
-  [TextureKey.Chest, 'assets/sprites/chest.png'],
-  [TextureKey.Slime, 'assets/sprites/slime.png'],
-  [TextureKey.Wolf, 'assets/sprites/wolf.png'],
+/** People (both classes and every villager) use detailed 48x48 frames. */
+const CHAR_FRAME = TILE_SIZE * 3;
+
+/** [textureKey, path, frameSize]. Characters are 48x48; props/enemies stay 16x16. */
+const SPRITESHEETS: readonly (readonly [string, string, number])[] = [
+  [TextureKey.Player, 'assets/sprites/player.png', CHAR_FRAME],
+  [TextureKey.PlayerArcanist, 'assets/sprites/player-arcanist.png', CHAR_FRAME],
+  [TextureKey.PlayerHunter, 'assets/sprites/player-hunter.png', CHAR_FRAME],
+  [TextureKey.NpcGuildmaster, 'assets/sprites/npc-guildmaster.png', CHAR_FRAME],
+  [TextureKey.NpcAssistant, 'assets/sprites/npc-assistant.png', CHAR_FRAME],
+  [TextureKey.NpcMerchant, 'assets/sprites/npc-merchant.png', CHAR_FRAME],
+  [TextureKey.NpcVillager, 'assets/sprites/npc-villager.png', CHAR_FRAME],
+  [TextureKey.NpcHerbalist, 'assets/sprites/npc-herbalist.png', CHAR_FRAME],
+  [TextureKey.Crystal, 'assets/sprites/crystal.png', TILE_SIZE],
+  [TextureKey.Shrine, 'assets/sprites/shrine.png', TILE_SIZE],
+  [TextureKey.Chest, 'assets/sprites/chest.png', TILE_SIZE],
+  [TextureKey.Slime, 'assets/sprites/slime.png', TILE_SIZE],
+  [TextureKey.Wolf, 'assets/sprites/wolf.png', TILE_SIZE],
 ] as const;
 
 /** Loads every asset, builds animations and generated textures, then starts the game. */
@@ -39,8 +43,8 @@ export class BootScene extends Phaser.Scene {
       frameHeight: TILE_SIZE * 2,
     });
     for (const id of MAP_IDS) this.load.tilemapTiledJSON(id, mapPath(id));
-    for (const [key, path] of SPRITESHEETS) {
-      this.load.spritesheet(key, path, { frameWidth: TILE_SIZE, frameHeight: TILE_SIZE });
+    for (const [key, path, frame] of SPRITESHEETS) {
+      this.load.spritesheet(key, path, { frameWidth: frame, frameHeight: frame });
     }
     for (const key of Object.values(SoundKey)) {
       // File names match the keys without the "sfx-" prefix.

@@ -1,0 +1,32 @@
+{
+  "group_id": "f40d85f9-c9e0-4a1b-a28b-6151a699cd54",
+  "states": [
+    {
+      "character": {
+        "id": "c105b51f-428b-4764-9cb3-f750c472bf2e",
+        "name": "Idle",
+        "prompt": "STYLE: 16-bit top-down action RPG character, clean pixel art, bold readable silhouette, limited cohesive palette, flat shading with a single light source from the upper-left, soft dark-navy outline (never pure black), no dithering, no anti-aliasing, no gradients, no blur, no text. Keep colours bright and readable, not muddy. The character fills most of the frame height with its feet near the bottom. Consistent proportions and outfit across every frame. Shared palette: forest green, earthy brown, warm tan, amber gold, muted stone grey, with one accent colour per character.\n\n\nCHARACTER: a village herbalist. Mossy-green hooded shawl over a tan dress, small\npouches of dried herbs on the belt, a woven basket of leaves on one arm. Gentle,\nweathered. Accent: sage green.",
+        "size": {
+          "width": 48,
+          "height": 48
+        },
+        "template_id": "mannequin",
+        "directions": 4,
+        "view": "low top-down",
+        "created_at": "2026-12-03T02:38:21.767915+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "west": "Idle/rotations/west.png",
+          "east": "Idle/rotations/east.png",
+          "north": "Idle/rotations/north.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-03T02:38:56.328104"
+}

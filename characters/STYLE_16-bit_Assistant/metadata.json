@@ -1,0 +1,32 @@
+{
+  "group_id": "832594d7-a363-4e54-8327-514747027fe8",
+  "states": [
+    {
+      "character": {
+        "id": "bf3db1bc-04c5-4cc9-b696-6b2ca99e1144",
+        "name": "Idle",
+        "prompt": "STYLE: 16-bit top-down action RPG character, clean pixel art, bold readable silhouette, limited cohesive palette, flat shading with a single light source from the upper-left, soft dark-navy outline (never pure black), no dithering, no anti-aliasing, no gradients, no blur, no text. Keep colours bright and readable, not muddy. The character fills most of the frame height with its feet near the bottom. Consistent proportions and outfit across every frame. Shared palette: forest green, earthy brown, warm tan, amber gold, muted stone grey, with one accent colour per character.\n\n\nCHARACTER: a young guild assistant. Simple sand-coloured tunic under a brown apron,\nrolled sleeves, a satchel and a small ledger book held at the side. Eager, tidy.\nAccent: soft blue.",
+        "size": {
+          "width": 48,
+          "height": 48
+        },
+        "template_id": "mannequin",
+        "directions": 4,
+        "view": "low top-down",
+        "created_at": "2026-12-03T02:31:50.151752+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "west": "Idle/rotations/west.png",
+          "east": "Idle/rotations/east.png",
+          "north": "Idle/rotations/north.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-03T02:32:59.218785"
+}
