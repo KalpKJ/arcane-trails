@@ -33,7 +33,6 @@ export function createGeneratedTextures(scene: Phaser.Scene): void {
   });
 
   createLightGlow(scene);
-  createVignette(scene);
 
   // White ring, tinted and scaled for explosions.
   bake(TextureKey.Ring, 64, 64, () => {
@@ -115,25 +114,6 @@ function createLightGlow(scene: Phaser.Scene): void {
   gradient.addColorStop(0, 'rgba(255,255,255,1)');
   gradient.addColorStop(0.5, 'rgba(255,255,255,0.85)');
   gradient.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, size, size);
-  texture.refresh();
-}
-
-/**
- * A soft vignette: clear through the middle, darkening towards the corners. Stretched over the
- * screen it gently frames the view, which reads calmer than a flat, evenly-lit scene.
- */
-function createVignette(scene: Phaser.Scene): void {
-  const size = 256;
-  const texture = scene.textures.createCanvas(TextureKey.Vignette, size, size);
-  if (!texture) return;
-  const ctx = texture.getContext();
-  const r = size / 2;
-  const gradient = ctx.createRadialGradient(r, r, r * 0.55, r, r, r);
-  gradient.addColorStop(0, 'rgba(10,8,18,0)');
-  gradient.addColorStop(0.8, 'rgba(10,8,18,0.28)');
-  gradient.addColorStop(1, 'rgba(8,6,14,0.75)');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, size, size);
   texture.refresh();

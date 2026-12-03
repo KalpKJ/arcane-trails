@@ -1,6 +1,5 @@
-import '@fontsource/rubik/400.css';
-import '@fontsource/rubik/500.css';
-import '@fontsource/rubik/700.css';
+import '@fontsource/pixelify-sans/400.css';
+import '@fontsource/pixelify-sans/700.css';
 import Phaser from 'phaser';
 import { DEBUG, GAME_HEIGHT, GAME_WIDTH } from './config';
 import { bindAudioSettings } from './systems/audio';

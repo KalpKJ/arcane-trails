@@ -13,7 +13,7 @@ export const CREDITS: { heading: string; lines: string[] }[] = [
   },
   {
     heading: 'Font',
-    lines: ['Rubik by Hubert and Fischer (SIL Open Font License 1.1)'],
+    lines: ['Pixelify Sans by Stefie Justprince (SIL Open Font License 1.1)'],
   },
   {
     heading: 'Art, music and sound',

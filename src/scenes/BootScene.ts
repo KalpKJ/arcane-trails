@@ -95,23 +95,21 @@ export class BootScene extends Phaser.Scene {
     this.tweens.add({ targets: sigil, angle: 360, duration: 6000, repeat: -1 });
 
     this.add
-      .text(cx, 116, 'Arcane Trails', {
+      .text(cx, 114, 'Arcane Trails', {
         fontFamily: font,
-        fontSize: '22px',
+        fontSize: '24px',
         fontStyle: '700',
         color: '#e8c46a',
       })
       .setOrigin(0.5)
-      .setStroke('#1a1420', 4)
-      .setResolution(3);
+      .setStroke('#1a1420', 4);
     this.add
       .text(cx, 138, 'An adventure in Willowbrook', {
         fontFamily: font,
-        fontSize: '9px',
+        fontSize: '8px',
         color: '#b9aed0',
       })
-      .setOrigin(0.5)
-      .setResolution(3);
+      .setOrigin(0.5);
 
     // Framed progress bar.
     const barWidth = 200;
@@ -121,9 +119,8 @@ export class BootScene extends Phaser.Scene {
     const fill = this.add.rectangle(barX + 1, barY, 0, 8, 0xe8c46a).setOrigin(0, 0.5);
 
     const percent = this.add
-      .text(cx, barY + 18, '0%', { fontFamily: font, fontSize: '9px', color: '#f2ead3' })
-      .setOrigin(0.5)
-      .setResolution(3);
+      .text(cx, barY + 18, '0%', { fontFamily: font, fontSize: '8px', color: '#f2ead3' })
+      .setOrigin(0.5);
 
     const tips = [
       'Space attacks, Shift dodges - fight while you move.',
@@ -138,8 +135,7 @@ export class BootScene extends Phaser.Scene {
         color: '#8a7fa8',
         align: 'center',
       })
-      .setOrigin(0.5)
-      .setResolution(3);
+      .setOrigin(0.5);
 
     this.load.on(Phaser.Loader.Events.PROGRESS, (progress: number) => {
       fill.width = (barWidth - 2) * progress;

@@ -22,7 +22,7 @@
     "assets:sfx": "node tools/generate-sfx.mjs"
   },
   "dependencies": {
-    "@fontsource/rubik": "^5.3.0",
+    "@fontsource/pixelify-sans": "^5.3.0",
     "phaser": "4.2.1"
   },
   "devDependencies": {

@@ -31,7 +31,6 @@ export const TextureKey = {
   Coin: 'coin',
   Satchel: 'satchel',
   LightGlow: 'light-glow',
-  Vignette: 'vignette',
   LightOrb: 'light-orb',
   Telegraph: 'telegraph',
   Potion: 'potion',
@@ -73,5 +72,8 @@ export type SoundKey = (typeof SoundKey)[keyof typeof SoundKey];
 /** Name of the tileset inside the Tiled map (must match the map file). */
 export const TILESET_NAME = 'placeholder';
 
-/** CSS font family of the bundled UI font (Rubik, OFL-1.1). Clean and legible at small sizes. */
-export const UI_FONT = 'Rubik';
+/**
+ * CSS font family of the bundled UI font (Pixelify Sans, OFL-1.1). A crisp, mixed-case pixel
+ * font: it stays sharp through the low-res canvas upscale, unlike a smooth font which blurs.
+ */
+export const UI_FONT = 'Pixelify Sans';

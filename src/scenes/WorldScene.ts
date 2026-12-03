@@ -61,6 +61,18 @@ const ENEMY_DEATH_TINTS = [0x6cc04a, 0x8a8f9e, 0xd4f5b0, 0xc8ccd6];
 const EXPLOSION_TINTS = [0xff7a2a, 0xffd75e, 0xb8321c];
 const LEVEL_UP_TINTS = [0xffd75e, 0xfff2a8, 0xe8c46a];
 const TOP_DEPTH = Number.MAX_SAFE_INTEGER / 2;
+/**
+ * A high-contrast reticle cursor: white strokes over a thick dark outline with a cyan centre,
+ * so the aim point stays visible over grass, stone, dirt and dark caves alike. The browser's
+ * plain "crosshair" is a thin black cross that vanishes on busy or dark tiles.
+ */
+const RETICLE_SVG = `<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'>
+<g fill='none' stroke='#0a0a0a' stroke-width='4' stroke-linecap='round'>
+<path d='M13 2.5V9 M13 17V23.5 M2.5 13H9 M17 13H23.5'/></g>
+<g fill='none' stroke='#f7fbff' stroke-width='1.8' stroke-linecap='round'>
+<path d='M13 2.5V9 M13 17V23.5 M2.5 13H9 M17 13H23.5'/></g>
+<circle cx='13' cy='13' r='2.1' fill='#45e6ff' stroke='#0a0a0a' stroke-width='1.2'/></svg>`;
+const CROSSHAIR_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(RETICLE_SVG)}") 13 13, crosshair`;
 /** Shadows sit just above the ground, below every character. */
 const SHADOW_DEPTH = 5;
 /**
@@ -167,7 +179,7 @@ export class WorldScene extends Phaser.Scene {
       .setBounds(0, 0, map.widthInPixels, map.heightInPixels)
       .startFollow(this.player, true, CAMERA_LERP, CAMERA_LERP)
       .fadeIn(TRANSITION_FADE_MS * 2, 0, 0, 0);
-    this.input.setDefaultCursor('crosshair');
+    this.input.setDefaultCursor(CROSSHAIR_CURSOR);
 
     this.player.on(PlayerEvent.Fire, this.fireProjectile, this);
     this.player.on(PlayerEvent.Hurt, this.handlePlayerHurt, this);
@@ -617,25 +629,18 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /**
-   * A warm wash lifts and tints the overworld (which reads as murky at full contrast), and a
-   * soft vignette frames the view. Both are camera-fixed and sit below cave darkness, so lit
-   * caves stay dark. Shadows are set up here too, as part of the same ground-lighting pass.
+   * A gentle, even warm wash gives the overworld a soft daylight feel without muddying it.
+   * It is camera-fixed and sits below cave darkness, so lit caves stay dark. Shadows are set
+   * up here too, as part of the same ground-lighting pass.
    */
   private createAmbientLight(): void {
     this.add
-      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x6a5526)
+      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0xffe6b0)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setBlendMode(Phaser.BlendModes.ADD)
-      .setAlpha(0.14)
+      .setAlpha(0.07)
       .setDepth(AMBIENT_DEPTH);
-    this.add
-      .image(0, 0, TextureKey.Vignette)
-      .setOrigin(0, 0)
-      .setDisplaySize(GAME_WIDTH, GAME_HEIGHT)
-      .setScrollFactor(0)
-      .setAlpha(0.5)
-      .setDepth(AMBIENT_DEPTH + 1);
     this.shadows = this.add.graphics().setDepth(SHADOW_DEPTH);
   }
 
