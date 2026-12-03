@@ -13,7 +13,7 @@ export const CREDITS: { heading: string; lines: string[] }[] = [
   },
   {
     heading: 'Font',
-    lines: ['Silkscreen by Jason Kottke (SIL Open Font License 1.1)'],
+    lines: ['Rubik by Hubert and Fischer (SIL Open Font License 1.1)'],
   },
   {
     heading: 'Art, music and sound',
