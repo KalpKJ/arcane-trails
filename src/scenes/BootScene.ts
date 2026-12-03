@@ -7,19 +7,19 @@ import { GAME_HEIGHT, GAME_WIDTH, TILE_SIZE } from '../config';
 import { createAnimations } from '../entities/animations';
 import { createGeneratedTextures } from './generatedTextures';
 
-/** The playable classes use larger, more detailed 32x32 frames. */
-const PLAYER_FRAME = TILE_SIZE * 2;
+/** People (both classes and every villager) use detailed 48x48 frames. */
+const CHAR_FRAME = TILE_SIZE * 3;
 
-/** [textureKey, path, frameSize]. Player sheets are 32x32; everything else is 16x16. */
+/** [textureKey, path, frameSize]. Characters are 48x48; props/enemies stay 16x16. */
 const SPRITESHEETS: readonly (readonly [string, string, number])[] = [
-  [TextureKey.Player, 'assets/sprites/player.png', PLAYER_FRAME],
-  [TextureKey.PlayerArcanist, 'assets/sprites/player-arcanist.png', PLAYER_FRAME],
-  [TextureKey.PlayerHunter, 'assets/sprites/player-hunter.png', PLAYER_FRAME],
-  [TextureKey.NpcGuildmaster, 'assets/sprites/npc-guildmaster.png', TILE_SIZE],
-  [TextureKey.NpcAssistant, 'assets/sprites/npc-assistant.png', TILE_SIZE],
-  [TextureKey.NpcMerchant, 'assets/sprites/npc-merchant.png', TILE_SIZE],
-  [TextureKey.NpcVillager, 'assets/sprites/npc-villager.png', TILE_SIZE],
-  [TextureKey.NpcHerbalist, 'assets/sprites/npc-herbalist.png', TILE_SIZE],
+  [TextureKey.Player, 'assets/sprites/player.png', CHAR_FRAME],
+  [TextureKey.PlayerArcanist, 'assets/sprites/player-arcanist.png', CHAR_FRAME],
+  [TextureKey.PlayerHunter, 'assets/sprites/player-hunter.png', CHAR_FRAME],
+  [TextureKey.NpcGuildmaster, 'assets/sprites/npc-guildmaster.png', CHAR_FRAME],
+  [TextureKey.NpcAssistant, 'assets/sprites/npc-assistant.png', CHAR_FRAME],
+  [TextureKey.NpcMerchant, 'assets/sprites/npc-merchant.png', CHAR_FRAME],
+  [TextureKey.NpcVillager, 'assets/sprites/npc-villager.png', CHAR_FRAME],
+  [TextureKey.NpcHerbalist, 'assets/sprites/npc-herbalist.png', CHAR_FRAME],
   [TextureKey.Crystal, 'assets/sprites/crystal.png', TILE_SIZE],
   [TextureKey.Shrine, 'assets/sprites/shrine.png', TILE_SIZE],
   [TextureKey.Chest, 'assets/sprites/chest.png', TILE_SIZE],

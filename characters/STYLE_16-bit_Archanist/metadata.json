@@ -1,0 +1,32 @@
+{
+  "group_id": "2d0d6d0c-f2f3-48f6-8e37-814018e19c19",
+  "states": [
+    {
+      "character": {
+        "id": "63530b71-9faf-41c1-87e7-6121be2b6850",
+        "name": "Idle",
+        "prompt": "STYLE: 16-bit top-down action RPG character, clean pixel art, bold readable\nsilhouette, limited cohesive palette, flat shading with a single light source\nfrom the upper-left, soft dark-navy outline (never pure black), no dithering,\nno anti-aliasing, no gradients, no blur, no text. Keep colours bright and\nreadable, not muddy. The character fills most of the frame height with its feet\nnear the bottom. Consistent proportions and outfit across every frame.\nShared palette: forest green, earthy brown, warm tan, amber gold, muted stone\ngrey, with one accent colour per character.\n\n\n\nCHARACTER: a young spellcaster in a hooded arcane robe. Deep indigo-violet robe\nwith teal trim and a short cape, a leather satchel of scrolls at the hip, and a\nwooden staff topped with a glowing cyan crystal. Silver clasp at the collar.\nSlender, calm, focused. No armour. Accent: glowing violet.",
+        "size": {
+          "width": 48,
+          "height": 48
+        },
+        "template_id": "mannequin",
+        "directions": 4,
+        "view": "low top-down",
+        "created_at": "2026-12-03T02:22:43.046504+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "west": "Idle/rotations/west.png",
+          "east": "Idle/rotations/east.png",
+          "north": "Idle/rotations/north.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-03T02:45:46.935706"
+}
