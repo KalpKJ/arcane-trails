@@ -6,6 +6,13 @@ import { WOLF_RUN_ANIM } from './enemies/Wolf';
 /** Row of each facing in a character sheet. Each row has 3 frames: stand, step A, step B. */
 const CHARACTER_ROWS: Record<Direction, number> = { down: 0, left: 1, right: 2, up: 3 };
 const FRAMES_PER_ROW = 3;
+/** Run sheets lay out 8 frames per direction row. */
+const RUN_FRAMES_PER_ROW = 8;
+
+/** Base character sheet -> its optional run-cycle texture. Played while moving when present. */
+const RUN_TEXTURES: Partial<Record<string, string>> = {
+  [TextureKey.PlayerArcanist]: TextureKey.PlayerArcanistRun,
+};
 
 /** Every sheet that uses the shared character layout. */
 const CHARACTER_SHEETS = [
@@ -23,6 +30,7 @@ const CHARACTER_SHEETS = [
 export const characterAnim = {
   walk: (sheet: string, d: Direction) => `${sheet}-walk-${d}`,
   idle: (sheet: string, d: Direction) => `${sheet}-idle-${d}`,
+  run: (sheet: string, d: Direction) => `${sheet}-run-${d}`,
 };
 
 export function createAnimations(scene: Phaser.Scene): void {
@@ -40,6 +48,23 @@ export function createAnimations(scene: Phaser.Scene): void {
       scene.anims.create({
         key: characterAnim.idle(sheet, direction),
         frames: [{ key: sheet, frame: first }],
+      });
+    }
+  }
+
+  // Optional run cycles: 8 frames per direction, from a separate run texture.
+  for (const [sheet, runTexture] of Object.entries(RUN_TEXTURES)) {
+    if (!runTexture) continue;
+    for (const [direction, row] of Object.entries(CHARACTER_ROWS) as [Direction, number][]) {
+      const first = row * RUN_FRAMES_PER_ROW;
+      scene.anims.create({
+        key: characterAnim.run(sheet, direction),
+        frames: scene.anims.generateFrameNumbers(runTexture, {
+          start: first,
+          end: first + RUN_FRAMES_PER_ROW - 1,
+        }),
+        frameRate: 13,
+        repeat: -1,
       });
     }
   }

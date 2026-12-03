@@ -345,10 +345,16 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   private updateAnimation(): void {
     const moving = this.body.velocity.lengthSq() > 1;
-    const sheet = this.texture.key;
-    const key = moving
-      ? characterAnim.walk(sheet, this.facing)
-      : characterAnim.idle(sheet, this.facing);
+    // Use the class's base sheet key: playing a run cycle swaps the live texture,
+    // so this.texture.key is unreliable for building animation keys.
+    const sheet = this.classDef.texture;
+    let key: string;
+    if (moving) {
+      const runKey = characterAnim.run(sheet, this.facing);
+      key = this.scene.anims.exists(runKey) ? runKey : characterAnim.walk(sheet, this.facing);
+    } else {
+      key = characterAnim.idle(sheet, this.facing);
+    }
     this.anims.timeScale = this.mode === 'dodging' ? 2 : 1;
     this.play(key, true);
   }
