@@ -226,8 +226,11 @@ export class WorldScene extends Phaser.Scene {
     const target = this.player.isAlive ? this.player.body.center : null;
     for (const enemy of this.enemies) enemy.update(time, target);
     for (const npc of this.npcs) npc.update(time);
+    // Aim the collect-magnet at the body (feet), not the sprite origin: a 48px sprite's
+    // centre is the torso, well above the small feet hitbox, so coins would otherwise park
+    // on the sprite and never overlap the collider.
     for (const pickup of this.pickups.getChildren()) {
-      (pickup as Pickup).update(time, this.player);
+      (pickup as Pickup).update(time, this.player.body.center);
     }
     this.updateProjectiles();
     this.updateInteraction();
@@ -626,8 +629,12 @@ export class WorldScene extends Phaser.Scene {
         this.saveGame();
         break;
       case 'potion':
-        // Leave it on the ground if the player can't carry another.
-        if (this.player.inventory.addPotions(1) === 0) return;
+        // Leave it on the ground if the player can't carry another. Stop the magnet for a
+        // moment so a full-pouch potion doesn't orbit the player instead of resting.
+        if (this.player.inventory.addPotions(1) === 0) {
+          pickup.decline();
+          return;
+        }
         playSfx(this, SoundKey.ItemPickup, 0.4);
         this.toast('Found a health potion', '#ff9a9a');
         break;

@@ -34,6 +34,8 @@ export class Pickup extends Phaser.Physics.Arcade.Image {
 
   private readonly collectableAt: number;
   private readonly expiresAt: number;
+  /** While set, the magnet is paused (e.g. a potion the player has no room for). */
+  private suppressMagnetUntil = 0;
 
   constructor(
     scene: Phaser.Scene,
@@ -68,7 +70,10 @@ export class Pickup extends Phaser.Physics.Arcade.Image {
     }
 
     // Coins and items drift to a nearby player so collecting doesn't need pixel precision.
-    const magnetic = this.contents.kind !== 'satchel' && time >= this.collectableAt;
+    const magnetic =
+      this.contents.kind !== 'satchel' &&
+      time >= this.collectableAt &&
+      time >= this.suppressMagnetUntil;
     if (magnetic && distance(this, player) < MAGNET_RADIUS) {
       const toward = normalize({ x: player.x - this.x, y: player.y - this.y });
       this.setVelocity(toward.x * MAGNET_SPEED, toward.y * MAGNET_SPEED);
@@ -76,6 +81,12 @@ export class Pickup extends Phaser.Physics.Arcade.Image {
       this.body.velocity.scale(0.85);
     }
     this.setDepth(this.y - 4);
+  }
+
+  /** Pause the magnet briefly: the player declined this drop (e.g. a full potion pouch). */
+  decline(): void {
+    this.suppressMagnetUntil = this.scene.time.now + 1500;
+    this.body.velocity.scale(0.2);
   }
 
   /**
