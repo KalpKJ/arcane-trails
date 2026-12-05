@@ -25,3 +25,15 @@ export const RENDER_SCALE = (() => {
 
 /** Append `?debug` to the URL to draw physics bodies. */
 export const DEBUG = new URLSearchParams(window.location.search).has('debug');
+
+/**
+ * Where a full-screen, camera-fixed overlay (scrollFactor 0) has to sit.
+ *
+ * Every camera is zoomed by RENDER_SCALE, and that zoom scales objects which ignore scroll
+ * just like everything else. An overlay placed at (0, 0) is drawn off to the top-left and
+ * covers only part of the viewport, so it has to start here instead.
+ */
+export const OVERLAY_ORIGIN = {
+  x: (GAME_WIDTH * (RENDER_SCALE - 1)) / 2,
+  y: (GAME_HEIGHT * (RENDER_SCALE - 1)) / 2,
+};

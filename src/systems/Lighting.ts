@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { TextureKey } from '../assets';
-import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { GAME_HEIGHT, GAME_WIDTH, OVERLAY_ORIGIN } from '../config';
 
 export interface LightSource {
   x: number;
@@ -32,7 +32,7 @@ export class Lighting {
     private readonly darkness = 0.93,
   ) {
     this.layer = scene.add
-      .renderTexture(0, 0, GAME_WIDTH, GAME_HEIGHT)
+      .renderTexture(OVERLAY_ORIGIN.x, OVERLAY_ORIGIN.y, GAME_WIDTH, GAME_HEIGHT)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(DARKNESS_DEPTH);

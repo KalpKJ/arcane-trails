@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { SoundKey, TextureKey, TILESET_NAME } from '../assets';
-import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { GAME_HEIGHT, GAME_WIDTH, OVERLAY_ORIGIN } from '../config';
 import { getItem, isItemId, type ItemId } from '../data/items';
 import { MAP_MUSIC } from '../data/music';
 import { isMapId, type MapId } from '../data/maps';
@@ -635,7 +635,7 @@ export class WorldScene extends Phaser.Scene {
    */
   private createAmbientLight(): void {
     this.add
-      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0xffe6b0)
+      .rectangle(OVERLAY_ORIGIN.x, OVERLAY_ORIGIN.y, GAME_WIDTH, GAME_HEIGHT, 0xffe6b0)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setBlendMode(Phaser.BlendModes.ADD)
