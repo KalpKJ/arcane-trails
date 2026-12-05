@@ -57,7 +57,8 @@ export class MireHeart extends Enemy<BossDef> {
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, MIRE_HEART);
-    this.body.setSize(24, 16).setOffset(4, 14);
+    // The mound spans x5-58, base y62 in its 64px frame.
+    this.body.setSize(40, 24).setOffset(12, 38);
     this.body.pushable = false;
   }
 

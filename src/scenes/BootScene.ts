@@ -10,7 +10,7 @@ import { createGeneratedTextures } from './generatedTextures';
 /** People (both classes and every villager) use detailed 48x48 frames. */
 const CHAR_FRAME = TILE_SIZE * 3;
 
-/** [textureKey, path, frameSize]. Characters are 48x48; props/enemies stay 16x16. */
+/** [textureKey, path, frameSize]. Characters are 48x48, enemies 32x32, props 16x16. */
 const SPRITESHEETS: readonly (readonly [string, string, number])[] = [
   [TextureKey.Player, 'assets/sprites/player.png', CHAR_FRAME],
   [TextureKey.PlayerArcanist, 'assets/sprites/player-arcanist.png', CHAR_FRAME],
@@ -26,8 +26,9 @@ const SPRITESHEETS: readonly (readonly [string, string, number])[] = [
   [TextureKey.Crystal, 'assets/sprites/crystal.png', TILE_SIZE],
   [TextureKey.Shrine, 'assets/sprites/shrine.png', TILE_SIZE],
   [TextureKey.Chest, 'assets/sprites/chest.png', TILE_SIZE],
-  [TextureKey.Slime, 'assets/sprites/slime.png', TILE_SIZE],
-  [TextureKey.Wolf, 'assets/sprites/wolf.png', TILE_SIZE],
+  // Enemies are real art built from the PixelLab exports (tools/build-enemy-sheets.py).
+  [TextureKey.Slime, 'assets/sprites/slime.png', TILE_SIZE * 2],
+  [TextureKey.Wolf, 'assets/sprites/wolf.png', TILE_SIZE * 2],
 ] as const;
 
 /** Loads every asset, builds animations and generated textures, then starts the game. */
@@ -45,8 +46,8 @@ export class BootScene extends Phaser.Scene {
     this.load.image(TextureKey.Tiles, 'assets/tilesets/placeholder.png');
     this.load.image(TextureKey.Barrier, 'assets/sprites/barrier.png');
     this.load.spritesheet(TextureKey.MireHeart, 'assets/sprites/mire-heart.png', {
-      frameWidth: TILE_SIZE * 2,
-      frameHeight: TILE_SIZE * 2,
+      frameWidth: TILE_SIZE * 4,
+      frameHeight: TILE_SIZE * 4,
     });
     for (const id of MAP_IDS) this.load.tilemapTiledJSON(id, mapPath(id));
     for (const [key, path, frame] of SPRITESHEETS) {

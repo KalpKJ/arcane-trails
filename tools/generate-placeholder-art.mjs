@@ -382,78 +382,10 @@ function drawTileset() {
 }
 
 // ---------------------------------------------------------------------------
-// Slime: 3 frames (rest, squash = wind-up, stretch = hop).
+// Enemies are NOT generated here any more - the slime, wolf and Mire Heart are real art
+// built from the PixelLab exports in characters/ (see tools/build-enemy-sheets.py), so
+// running this script can never overwrite them.
 // ---------------------------------------------------------------------------
-function drawSlime() {
-  const c = new PixelCanvas(T * 3, T);
-  const frames = [
-    { cx: 8, cy: 10.5, rx: 6.5, ry: 5 },
-    { cx: 8, cy: 11.8, rx: 7.5, ry: 3.8 },
-    { cx: 8, cy: 9, rx: 5.5, ry: 6.2 },
-  ];
-  frames.forEach(({ cx, cy, rx, ry }, i) => {
-    const ox = i * T;
-    c.ellipse(ox + cx, cy + ry * 0.95, rx * 0.9, 1.3, '#14200f');
-    c.ellipse(ox + cx, cy, rx + 1, ry + 1, '#1e3817');
-    c.ellipse(ox + cx, cy, rx, ry, '#5ab23e');
-    c.ellipse(ox + cx, cy + ry * 0.45, rx * 0.85, ry * 0.5, '#469130');
-    c.ellipse(ox + cx - rx * 0.35, cy - ry * 0.35, rx * 0.35, ry * 0.3, '#7fd05a');
-    c.rect(ox + Math.round(cx - rx * 0.45), Math.round(cy - ry * 0.6), 2, 1, '#d8f7b8');
-    const ey = Math.round(cy - 1);
-    c.rect(ox + Math.round(cx - 2.5), ey, 1, 2, '#141018');
-    c.rect(ox + Math.round(cx + 1.5), ey, 1, 2, '#141018');
-    c.set(ox + Math.round(cx - 2.5), ey, '#f4fff0');
-    c.set(ox + Math.round(cx + 1.5), ey, '#f4fff0');
-  });
-  c.save(path.join(OUT, 'sprites/slime.png'));
-}
-
-// ---------------------------------------------------------------------------
-// Wolf: 4 frames facing right (run A, run B, crouch = wind-up, leap). Flipped in code for left.
-// ---------------------------------------------------------------------------
-const WOLF_PALETTE = {
-  o: '#201b28',
-  g: '#8a8f9e',
-  G: '#5d6170',
-  w: '#c8ccd6',
-  e: '#f0cf4a',
-  n: '#141018',
-};
-const WOLF_BODY = [
-  '..........o.o...',
-  '.........ogog...',
-  '.........ogggoo.',
-  'o.......oggeggno',
-  'og.....ogggggoo.',
-  '.ogooooggggggo..',
-  '..oGggggggggwo..',
-  '..oGGgggggggwo..',
-  '...oGGGgggwwo...',
-];
-const WOLF_FRAMES = [
-  {
-    bodyY: 4,
-    legs: ['...oGo.....oGo..', '..oGo.......oGo.', '..oo.........oo.'],
-  },
-  {
-    bodyY: 4,
-    legs: ['....oGo...oGo...', '....oGo...oGo...', '....oo....oo....'],
-  },
-  { bodyY: 6, legs: ['...oGo....oGo...'] },
-  {
-    bodyY: 2,
-    legs: ['..oGo.......oGo.', '.oGo.........oGo', 'oo............oo'],
-  },
-];
-
-function drawWolf() {
-  const c = new PixelCanvas(T * WOLF_FRAMES.length, T);
-  WOLF_FRAMES.forEach(({ bodyY, legs }, i) => {
-    c.pattern(i * T, bodyY, WOLF_BODY, WOLF_PALETTE);
-    c.pattern(i * T, bodyY + WOLF_BODY.length, legs, WOLF_PALETTE);
-  });
-  c.save(path.join(OUT, 'sprites/wolf.png'));
-}
 
 // ---------------------------------------------------------------------------
 // Chest: 2 frames (closed, open).
@@ -533,52 +465,11 @@ function drawBarrier() {
   c.save(path.join(OUT, 'sprites/barrier.png'));
 }
 
-/** The Mire Heart, first boss: a huge corrupted slime. 32x32 frames: rest, squash, stretch. */
-function drawBoss() {
-  const S = 32;
-  const c = new PixelCanvas(S * 3, S);
-  [
-    { cy: 20, rx: 13, ry: 10 },
-    { cy: 23, rx: 15, ry: 7.5 },
-    { cy: 17, rx: 11, ry: 13 },
-  ].forEach(({ cy, rx, ry }, i) => {
-    const ox = i * S;
-    const cx = ox + 16;
-    c.ellipse(cx, cy + ry * 0.95, rx * 0.9, 2.2, '#0c0a12');
-    c.ellipse(cx, cy, rx + 1, ry + 1, '#14101a');
-    c.ellipse(cx, cy, rx, ry, '#3d5a3a');
-    c.ellipse(cx, cy + ry * 0.4, rx * 0.85, ry * 0.5, '#2c4229');
-    c.ellipse(cx - rx * 0.35, cy - ry * 0.4, rx * 0.4, ry * 0.32, '#4f7049');
-    // Corrupted core, glowing through the body.
-    c.ellipse(cx, cy + 1, rx * 0.35, ry * 0.4, '#5a1f6e');
-    c.ellipse(cx, cy + 1, rx * 0.22, ry * 0.27, '#c15cff');
-    c.ellipse(cx, cy + 1, rx * 0.1, ry * 0.12, '#f2c8ff');
-    // Thorny growths on top.
-    for (const dx of [-7, -2, 4, 8]) {
-      const top = Math.round(cy - ry);
-      c.rect(cx + dx, top - 2, 1, 3, '#14101a');
-      c.set(cx + dx, top - 3, '#7a4a8a');
-    }
-    // Eyes.
-    const ey = Math.round(cy - ry * 0.35);
-    c.rect(cx - 6, ey, 3, 2, '#ffd75e');
-    c.rect(cx + 4, ey, 3, 2, '#ffd75e');
-    c.rect(cx - 5, ey, 1, 2, '#14101a');
-    c.rect(cx + 5, ey, 1, 2, '#14101a');
-    // Shine.
-    c.rect(cx - Math.round(rx * 0.6), Math.round(cy - ry * 0.6), 3, 1, '#8fb080');
-  });
-  c.save(path.join(OUT, 'sprites/mire-heart.png'));
-}
-
 drawTileset();
 drawChest();
-drawSlime();
-drawWolf();
 drawCrystal();
 drawShrine();
 drawBarrier();
-drawBoss();
 
 // ---------------------------------------------------------------------------
 // Favicon: a lumen crystal on a dark tile, 32x32 (served from public/).
