@@ -2,11 +2,13 @@
 // Open the result in Tiled to edit it by hand; this script is only a starting point.
 // Re-running it overwrites manual edits, so stop using it once the map is hand-edited.
 import { seededRandom } from './lib/pixel-canvas.mjs';
-import { grid, ObjectLayer, T, writeMap } from './lib/tiled.mjs';
+import { bigTree, grid, ObjectLayer, T, writeMap } from './lib/tiled.mjs';
 
-const W = 40;
-const H = 30;
-const ROAD_Y = 15;
+// The village is laid out so a person reads as small: houses stand six tiles tall and the
+// trees around the edge are 2x3, rather than everything being one tile like a doll's house.
+const W = 56;
+const H = 42;
+const ROAD_Y = 21;
 
 const rand = seededRandom(7);
 const ground = grid(W, H, T.GRASS);
@@ -21,78 +23,89 @@ for (let y = 0; y < H; y++) {
   for (let x = 0; x < W; x++) if (rand() < 0.06) ground[y][x] = T.FLOWERS;
 }
 
-// Tree border, open on the east where the road leaves for Whispering Woods.
-for (let y = 0; y < H; y++) {
-  for (let x = 0; x < W; x++) {
-    if (x < 2 || y < 2 || x >= W - 2 || y >= H - 2) obstacles[y][x] = T.TREE;
-  }
+// A band of full-size trees around the edge, open on the east where the road leaves.
+for (let x = 0; x < W; x += 2) {
+  bigTree(obstacles, x, 0);
+  bigTree(obstacles, x, H - 3);
+}
+for (let y = 0; y < H - 2; y += 3) {
+  bigTree(obstacles, 0, y);
+  bigTree(obstacles, W - 2, y);
 }
 fill(obstacles, W - 2, ROAD_Y - 1, 2, 4, T.EMPTY);
 
 // Central plaza and roads.
-fill(ground, 14, 11, 12, 9, T.PLAZA);
-fill(ground, 26, ROAD_Y, W - 26, 2, T.PATH); // east road to the woods
-fill(ground, 19, 4, 2, 7, T.PATH); // north to the guild hall
-fill(ground, 19, 20, 2, 4, T.PATH); // south
+fill(ground, 20, 16, 16, 12, T.PLAZA);
+fill(ground, 36, ROAD_Y, W - 36, 2, T.PATH); // east road to the woods
+fill(ground, 27, 10, 2, 6, T.PATH); // north to the guild hall
+fill(ground, 27, 28, 2, 7, T.PATH); // south
 
 /**
- * A house: two rows of roof, a row of eaves, then a wall row with windows and a door.
- * Returns the tile just below the door, where NPCs can stand.
+ * A house: three rows of roof, a row of eaves, then two wall rows with windows and a door.
+ * Six tiles tall, so it stands well above a person. Returns the tile below the door.
  */
 function house(x, y, width) {
-  fill(obstacles, x, y, width, 2, T.ROOF);
-  fill(obstacles, x, y + 2, width, 1, T.EAVE);
-  fill(obstacles, x, y + 3, width, 1, T.WALL);
+  fill(obstacles, x, y, width, 3, T.ROOF);
+  fill(obstacles, x, y + 3, width, 1, T.EAVE);
+  fill(obstacles, x, y + 4, width, 2, T.WALL);
   const door = x + Math.floor(width / 2);
-  obstacles[y + 3][x + 1] = T.WINDOW;
-  obstacles[y + 3][x + width - 2] = T.WINDOW;
-  obstacles[y + 3][door] = T.DOOR;
-  ground[y + 4][door] = T.PATH;
-  return { x: door, y: y + 4 };
+  obstacles[y + 4][x + 1] = T.WINDOW;
+  obstacles[y + 4][x + width - 2] = T.WINDOW;
+  obstacles[y + 5][x + 1] = T.WINDOW;
+  obstacles[y + 5][x + width - 2] = T.WINDOW;
+  obstacles[y + 5][door] = T.DOOR;
+  ground[y + 6][door] = T.PATH;
+  return { x: door, y: y + 6 };
 }
 
-house(16, 2, 8); // Adventurer's Guild hall (north)
-house(4, 5, 6); // home (north-west)
-const shopDoor = house(4, 19, 7); // shop (south-west)
-house(28, 4, 6); // home (north-east)
-house(28, 20, 6); // home (south-east)
+const guildDoor = house(22, 4, 12); // Adventurer's Guild hall (north)
+house(5, 9, 8); // home (north-west)
+const shopDoor = house(5, 27, 9); // shop (south-west)
+house(44, 7, 8); // home (north-east)
+house(44, 28, 8); // home (south-east)
 
-// A path from the shop door to the plaza.
+// Paths from the guild and shop doors to the plaza.
+fill(ground, guildDoor.x, guildDoor.y, 1, 16 - guildDoor.y, T.PATH);
 fill(ground, shopDoor.x, shopDoor.y, 1, 1, T.PATH);
-fill(ground, shopDoor.x, shopDoor.y, 14 - shopDoor.x, 1, T.PATH);
+fill(ground, shopDoor.x, shopDoor.y, 20 - shopDoor.x, 1, T.PATH);
 
-// Crates by the shop, a fenced garden and a few trees for shade.
-obstacles[23][13] = T.CRATE;
-obstacles[24][13] = T.CRATE;
-fill(obstacles, 4, 13, 6, 1, T.FENCE);
-fill(obstacles, 4, 16, 6, 1, T.FENCE);
+// Crates by the shop, a fenced garden and a few shade trees.
+obstacles[34][18] = T.CRATE;
+obstacles[35][18] = T.CRATE;
+fill(obstacles, 5, 18, 7, 1, T.FENCE);
+fill(obstacles, 5, 22, 7, 1, T.FENCE);
 for (const [x, y] of [
-  [11, 9],
-  [26, 9],
-  [33, 12],
-  [12, 25],
-  [25, 25],
-  [35, 25],
+  [15, 11],
+  [38, 12],
+  [16, 36],
+  [38, 33],
+  [49, 25],
 ]) {
-  obstacles[y][x] = T.TREE;
+  bigTree(obstacles, x, y);
 }
 
 const objects = new ObjectLayer();
-objects.point('start', 'spawn', 20, 16);
-objects.point('from-woods', 'spawn', W - 4, ROAD_Y);
+objects.point('start', 'spawn', 28, 22);
+objects.point('from-woods', 'spawn', W - 5, ROAD_Y);
 objects.rect('to-woods', 'exit', W - 0.5, ROAD_Y - 1, 0.5, 4, {
   targetMap: 'whispering-woods',
   targetSpawn: 'from-village',
 });
 
 // Villagers. Their dialogue lives in src/data/npcs.ts under the same npcId.
-objects.point('Guildmaster Rowan', 'npc', 20, 8, { npcId: 'guildmaster', facing: 'down' });
-objects.point('Mira', 'npc', 23, 13, { npcId: 'assistant', facing: 'left' });
+objects.point('Guildmaster Rowan', 'npc', guildDoor.x, guildDoor.y + 1, {
+  npcId: 'guildmaster',
+  facing: 'down',
+});
+objects.point('Mira', 'npc', guildDoor.x + 4, guildDoor.y + 2, {
+  npcId: 'assistant',
+  facing: 'left',
+});
 objects.point('Tobin', 'npc', shopDoor.x + 1, shopDoor.y + 1, {
   npcId: 'merchant',
   facing: 'down',
 });
-objects.point('Old Hessa', 'npc', 15, 18, { npcId: 'villager', facing: 'right' });
+objects.point('Old Hessa', 'npc', 21, 24, { npcId: 'villager', facing: 'right' });
 
 writeMap('willowbrook', {
   ground,

@@ -11,15 +11,28 @@ import { PixelCanvas, seededRandom } from './lib/pixel-canvas.mjs';
 const OUT = path.resolve('public/assets');
 const T = 16;
 
+/** Copies a block from one canvas into another, leaving transparent source pixels alone. */
+function blit(dst, src, sx, sy, w, h, dx, dy) {
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const si = (src.width * (sy + y) + (sx + x)) * 4;
+      if (src.png.data[si + 3] === 0) continue;
+      const di = (dst.width * (dy + y) + (dx + x)) * 4;
+      for (let k = 0; k < 4; k++) dst.png.data[di + k] = src.png.data[si + k];
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
-// Tileset: 24 tiles in one row. Index order is relied on by the map generators.
+// Tileset: 30 tiles in one row. Index order is relied on by the map generators.
 // 0 grass, 1 flowers, 2 path, 3 water, 4 tree, 5 rock, 6 bush, 7 tall grass,
 // 8 plaza, 9 fence, 10 roof, 11 roof eave, 12 wall, 13 window, 14 door, 15 crate,
 // 16 cave floor, 17 mossy floor, 18 cave wall, 19 wall face, 20 boulder, 21 cave mouth,
-// 22 cracked floor, 23 stalagmite
+// 22 cracked floor, 23 stalagmite,
+// 24-29 big tree (2 tiles wide x 3 tall: 24/25 crown, 26/27 canopy, 28/29 trunk)
 // ---------------------------------------------------------------------------
 function drawTileset() {
-  const c = new PixelCanvas(T * 24, T);
+  const c = new PixelCanvas(T * 30, T);
   const rand = seededRandom(1234);
   const pick = (arr) => arr[Math.floor(rand() * arr.length)];
 
@@ -324,6 +337,45 @@ function drawTileset() {
     const half = Math.floor((y - 2) / 3) + 1;
     c.rect(368 + 8 - half, y, half * 2, 1, y < 5 ? '#8a8494' : '#625c6c');
     c.set(368 + 8 - half, y, '#4a4452');
+  }
+
+  // 24-29 big tree: drawn whole at 32x48, then sliced into six tiles so the world has
+  // something that properly towers over a person. Transparent around the tree, so it can
+  // stand on grass or a path.
+  const tree = new PixelCanvas(32, 48);
+  const trand = seededRandom(90210);
+  // Trunk, widening into roots at the base.
+  tree.rect(13, 26, 6, 21, '#4a321f');
+  tree.rect(13, 26, 2, 21, '#6b4a2f');
+  tree.rect(18, 26, 1, 21, '#33210f');
+  for (const [x, y, w] of [
+    [11, 44, 10],
+    [10, 45, 12],
+    [9, 46, 14],
+  ]) {
+    tree.rect(x, y, w, 1, '#4a321f');
+  }
+  tree.ellipse(16, 47, 9, 2, '#2f4a2a');
+  // Layered canopy.
+  tree.ellipse(16, 20, 15.5, 14, '#14351e');
+  tree.ellipse(16, 19, 14, 12.5, '#24552e');
+  tree.ellipse(14.5, 17, 11.5, 9.5, '#35773e');
+  tree.ellipse(12.5, 14, 7.5, 5.5, '#4e9c52');
+  tree.ellipse(11, 12, 4, 2.8, '#64b765');
+  const treeLeaf = ['#1b4225', '#2f6d37', '#4a9a4e', '#5fb061'];
+  for (let i = 0; i < 90; i++) {
+    const a = trand() * Math.PI * 2;
+    const rr = Math.sqrt(trand());
+    const x = 16 + Math.round(Math.cos(a) * 14 * rr);
+    const y = 20 + Math.round(Math.sin(a) * 12.5 * rr);
+    tree.set(x, y, treeLeaf[Math.floor(trand() * treeLeaf.length)]);
+  }
+  // Slice into tiles 24..29, row by row (left tile then right tile).
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 2; col++) {
+      const index = 24 + row * 2 + col;
+      blit(c, tree, col * 16, row * 16, T, T, index * T, 0);
+    }
   }
 
   c.save(path.join(OUT, 'tilesets/placeholder.png'));

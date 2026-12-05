@@ -2,10 +2,10 @@
 // Open the result in Tiled to edit it by hand; this script is only a starting point.
 // Re-running it overwrites manual edits, so stop using it once the map is hand-edited.
 import { seededRandom } from './lib/pixel-canvas.mjs';
-import { grid, ObjectLayer, T, writeMap } from './lib/tiled.mjs';
+import { bigTree, grid, ObjectLayer, T, writeMap } from './lib/tiled.mjs';
 
 const W = 60;
-const H = 40;
+const H = 42;
 
 const rand = seededRandom(42);
 const ground = grid(W, H, T.GRASS);
@@ -45,11 +45,14 @@ for (let y = 0; y < H; y++) {
   }
 }
 
-// A two-tile tree border, with a gap on the west where the road leads to the village.
-for (let y = 0; y < H; y++) {
-  for (let x = 0; x < W; x++) {
-    if (x < 2 || y < 2 || x >= W - 2 || y >= H - 2) obstacles[y][x] = T.TREE;
-  }
+// A band of full-size trees around the edge, with a gap on the west for the village road.
+for (let x = 0; x < W; x += 2) {
+  bigTree(obstacles, x, 0);
+  bigTree(obstacles, x, H - 3);
+}
+for (let y = 0; y < H - 2; y += 3) {
+  bigTree(obstacles, 0, y);
+  bigTree(obstacles, W - 2, y);
 }
 const roadY = pathRow[0];
 for (let y = roadY - 1; y <= roadY + 2; y++) for (let x = 0; x < 2; x++) obstacles[y][x] = T.EMPTY;
@@ -67,14 +70,22 @@ const canPlace = (x, y) =>
   !(y < H - 1 && isPath(x, y + 1)) &&
   !isNear(x, y, start, 5);
 
-for (let i = 0; i < 14; i++) {
-  const cx = 3 + Math.floor(rand() * (W - 6));
-  const cy = 3 + Math.floor(rand() * (H - 6));
-  const size = 3 + Math.floor(rand() * 6);
+/** A big tree needs its whole 2x3 footprint clear. */
+const canPlaceBig = (x, y) => {
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 2; col++) if (!canPlace(x + col, y + row)) return false;
+  }
+  return true;
+};
+
+for (let i = 0; i < 16; i++) {
+  const cx = 3 + Math.floor(rand() * (W - 8));
+  const cy = 3 + Math.floor(rand() * (H - 8));
+  const size = 2 + Math.floor(rand() * 4);
   for (let j = 0; j < size; j++) {
-    const x = cx + Math.floor((rand() - 0.5) * 5);
-    const y = cy + Math.floor((rand() - 0.5) * 4);
-    if (canPlace(x, y)) obstacles[y][x] = T.TREE;
+    const x = cx + Math.floor((rand() - 0.5) * 7);
+    const y = cy + Math.floor((rand() - 0.5) * 6);
+    if (canPlaceBig(x, y)) bigTree(obstacles, x, y);
   }
 }
 for (let y = 2; y < H - 2; y++) {

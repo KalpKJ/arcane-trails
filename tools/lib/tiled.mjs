@@ -31,9 +31,32 @@ export const T = {
   CAVE_MOUTH: 21,
   CRACKED: 22,
   STALAGMITE: 23,
+  // Big tree, 2 tiles wide by 3 tall. Place with bigTree() rather than by hand.
+  TREE_CROWN_L: 24,
+  TREE_CROWN_R: 25,
+  TREE_CANOPY_L: 26,
+  TREE_CANOPY_R: 27,
+  TREE_TRUNK_L: 28,
+  TREE_TRUNK_R: 29,
 };
 
-const TILESET_COLUMNS = 24;
+/**
+ * Stamps a big tree into an obstacle layer. (x, y) is its top-left tile; it fills 2x3 tiles.
+ * Every part collides, so a tree is a solid thing you walk around.
+ */
+export function bigTree(layer, x, y) {
+  const height = layer.length;
+  const width = layer[0].length;
+  if (x < 0 || y < 0 || x + 2 > width || y + 3 > height) return false;
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 2; col++) {
+      layer[y + row][x + col] = T.TREE_CROWN_L + row * 2 + col;
+    }
+  }
+  return true;
+}
+
+const TILESET_COLUMNS = 30;
 const COLLIDING_TILES = [
   T.WATER,
   T.TREE,
@@ -50,6 +73,12 @@ const COLLIDING_TILES = [
   T.WALL_FACE,
   T.BOULDER,
   T.STALAGMITE,
+  T.TREE_CROWN_L,
+  T.TREE_CROWN_R,
+  T.TREE_CANOPY_L,
+  T.TREE_CANOPY_R,
+  T.TREE_TRUNK_L,
+  T.TREE_TRUNK_R,
 ];
 
 export function grid(width, height, fill) {
