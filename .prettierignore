@@ -4,3 +4,6 @@ node_modules/
 package-lock.json
 public/assets/maps/
 characters/
+
+# Python art-build helpers (prettier has no parser for these)
+*.py

@@ -32,7 +32,8 @@ export class Wolf extends Enemy<WolfDef> {
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, WOLF);
-    this.body.setSize(12, 7).setOffset(2, 9);
+    // The wolf spans x2-30, base y27 in its 32px frame.
+    this.body.setSize(18, 9).setOffset(7, 18);
   }
 
   protected think(time: number, target: Vec2 | null): void {

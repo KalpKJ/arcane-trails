@@ -26,7 +26,8 @@ export class Slime extends Enemy<SlimeDef> {
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, SLIME);
-    this.body.setSize(12, 8).setOffset(2, 7);
+    // The blob sits at x8-24, base y26 in its 32px frame.
+    this.body.setSize(12, 8).setOffset(10, 18);
   }
 
   protected think(time: number, target: Vec2 | null): void {
