@@ -3,7 +3,7 @@ import { UI_FONT, SoundKey, TextureKey } from '../assets';
 import { classIdFromUrl } from '../data/classes';
 import { MAP_IDS, mapPath } from '../data/maps';
 import { GameState } from '../state/GameState';
-import { GAME_HEIGHT, GAME_WIDTH, TILE_SIZE } from '../config';
+import { GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE, TILE_SIZE } from '../config';
 import { createAnimations } from '../entities/animations';
 import { createGeneratedTextures } from './generatedTextures';
 
@@ -37,6 +37,9 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
+    // Boot starts before main.ts can attach its camera hook, so scale this one here:
+    // the loading screen is drawn during preload and would otherwise sit unscaled.
+    this.cameras.main.setZoom(RENDER_SCALE).centerOn(GAME_WIDTH / 2, GAME_HEIGHT / 2);
     this.showLoadingScreen();
 
     this.load.image(TextureKey.Tiles, 'assets/tilesets/placeholder.png');
@@ -100,6 +103,7 @@ export class BootScene extends Phaser.Scene {
         fontSize: '24px',
         fontStyle: '700',
         color: '#e8c46a',
+        resolution: RENDER_SCALE,
       })
       .setOrigin(0.5)
       .setStroke('#1a1420', 4);
@@ -108,6 +112,7 @@ export class BootScene extends Phaser.Scene {
         fontFamily: font,
         fontSize: '8px',
         color: '#b9aed0',
+        resolution: RENDER_SCALE,
       })
       .setOrigin(0.5);
 
@@ -119,7 +124,12 @@ export class BootScene extends Phaser.Scene {
     const fill = this.add.rectangle(barX + 1, barY, 0, 8, 0xe8c46a).setOrigin(0, 0.5);
 
     const percent = this.add
-      .text(cx, barY + 18, '0%', { fontFamily: font, fontSize: '8px', color: '#f2ead3' })
+      .text(cx, barY + 18, '0%', {
+        fontFamily: font,
+        fontSize: '8px',
+        color: '#f2ead3',
+        resolution: RENDER_SCALE,
+      })
       .setOrigin(0.5);
 
     const tips = [
@@ -134,6 +144,7 @@ export class BootScene extends Phaser.Scene {
         fontSize: '8px',
         color: '#8a7fa8',
         align: 'center',
+        resolution: RENDER_SCALE,
       })
       .setOrigin(0.5);
 

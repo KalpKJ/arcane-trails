@@ -1,7 +1,8 @@
-import '@fontsource/pixelify-sans/400.css';
-import '@fontsource/pixelify-sans/700.css';
+import '@fontsource/rubik/400.css';
+import '@fontsource/rubik/500.css';
+import '@fontsource/rubik/700.css';
 import Phaser from 'phaser';
-import { DEBUG, GAME_HEIGHT, GAME_WIDTH } from './config';
+import { DEBUG, GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE } from './config';
 import { bindAudioSettings } from './systems/audio';
 import { settings } from './systems/settings';
 import { BootScene } from './scenes/BootScene';
@@ -21,8 +22,8 @@ settings.load();
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  width: GAME_WIDTH,
-  height: GAME_HEIGHT,
+  width: GAME_WIDTH * RENDER_SCALE,
+  height: GAME_HEIGHT * RENDER_SCALE,
   backgroundColor: '#14121b',
   pixelArt: true,
   roundPixels: true,
@@ -46,6 +47,23 @@ const game = new Phaser.Game({
     SettingsScene,
     CreditsScene,
   ],
+});
+
+/**
+ * Every scene is authored in design units, so each camera zooms by RENDER_SCALE and is centred
+ * on the design viewport. A scene that moves its own camera (the world follows the player)
+ * keeps doing so - only the zoom matters there.
+ */
+game.events.once(Phaser.Core.Events.READY, () => {
+  // Scene instances only exist once the game has booted. START covers anything drawn during
+  // preload (the loading screen); CREATE re-applies it for scenes that rebuild their camera.
+  for (const scene of game.scene.scenes) {
+    const applyRenderScale = (): void => {
+      scene.cameras.main?.setZoom(RENDER_SCALE).centerOn(GAME_WIDTH / 2, GAME_HEIGHT / 2);
+    };
+    scene.events.on(Phaser.Scenes.Events.START, applyRenderScale);
+    scene.events.on(Phaser.Scenes.Events.CREATE, applyRenderScale);
+  }
 });
 
 bindAudioSettings(game);

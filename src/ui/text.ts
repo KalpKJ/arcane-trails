@@ -1,21 +1,25 @@
 import type Phaser from 'phaser';
 import { UI_FONT } from '../assets';
+import { RENDER_SCALE } from '../config';
 
 /**
- * Pixelify Sans is a pixel font: it renders crisply at its native size on the low-res canvas.
- * Sizes are whole pixels so glyphs stay aligned to the pixel grid.
+ * Text is rasterised at RENDER_SCALE times its size and the camera zooms by the same factor,
+ * so glyphs map one-to-one onto real pixels: smooth and legible rather than a blocky upscale.
+ * Sizes stay in design units, so layout is unchanged.
  */
 export const TEXT = {
   small: {
     fontFamily: UI_FONT,
     fontSize: '8px',
     color: '#f2ead3',
+    resolution: RENDER_SCALE,
   },
   title: {
     fontFamily: UI_FONT,
     fontSize: '16px',
     fontStyle: '700',
     color: '#f2ead3',
+    resolution: RENDER_SCALE,
   },
 } satisfies Record<string, Phaser.Types.GameObjects.Text.TextStyle>;
 
