@@ -5,6 +5,9 @@ they earn their power. Everything in `src/data/` should be able to point back to
 
 This is a working document. Change it when the game changes.
 
+`WORLD.md` holds the mythology, the power system, the regions, the bestiary and the
+endgame — including the prologue's secret, which the rest of this document quietly serves.
+
 ---
 
 ## 1. The premise
@@ -89,13 +92,11 @@ order. Nothing here needs a new map or a new enemy.
 treeline, lumen motes drifting up. Menu: _New Game · Continue · Settings · Credits_.
 Right now the game opens on a class-select grid, which reads as a settings page.
 
-**2. Cold open.** Three or four text cards, skippable, one sentence each. Not lore — just
-the situation:
-
-> The crystals along the east road went out, one by one.
-> The woods have been getting braver ever since.
-> Willowbrook's guild is one old man and an empty ledger.
-> This season, one recruit answered the call.
+**2. The prologue.** Four minutes, playable, unwinnable: the Heartwood burning, Ashling
+coming down, the glitched accusation, and a hard cut to a bedroom on an ordinary morning.
+Full beat list and the two craft notes that keep it from leaking the twist are in
+`WORLD.md` §7. This replaces the text cards an earlier draft of this document called for —
+a scene the player holds the controller for is worth more than four sentences they skip.
 
 **3. Class select, in fiction.** Same screen, reframed. It isn't a menu asking you to pick
 a build; it's Rowan asking what you trained as. One line of his dialogue above the cards
@@ -128,9 +129,13 @@ Each act is the same template, which is what makes more of them affordable:
 | 1 — The Trial             | Willowbrook        | Class ability | Content exists, framing doesn't |
 | 2 — The Missing Herbalist | Whispering Woods   | Better weapon | `missing-herbalist` exists      |
 | 3 — Into the Hollow       | Whisperroot Hollow | **Light Orb** | `into-the-hollow` exists        |
-| 4+                        | —                  | —             | Not designed                    |
+| 4–7                       | See `WORLD.md` §4  | One mote each | Designed, not built             |
 
 Acts 1–3 are already built as quests. They need the opening, the gating, and an ending.
+
+**Act 3 has to be a real ending.** Regions 4–7 are a second arc, and the most likely way
+this project dies is reaching region four with nothing shippable. The prologue makes that
+painless: a flash-forward promises a bigger story without owing the player one yet.
 
 ### Gating
 
@@ -152,10 +157,10 @@ job is to earn the right to roll it.
 
 ## 6. Open questions
 
-- **Levelling needs to give something you can feel.** `+maxHp` is invisible. Options: a
-  small upgrade choice every few levels, or move levelling's weight onto gear and keep
-  levels as gates.
-- **Why is the Whisperroot dying?** Act 3 should hint, not answer. Nothing is committed yet
-  — keep it open until Act 4 is designed.
-- **Act 4's spell.** Decide the _obstacle_ first, then the spell that clears it, then the
+Levelling and the cause of the dimming are both settled in `WORLD.md` (levels are gates,
+not progression; the dimming is deliberate). What's left here:
+
+- **Act 4's mote.** Decide the _obstacle_ first, then the mote that clears it, then the
   places in Willowbrook and the Woods where that obstacle gets retrofitted.
+- **The four open decisions in `WORLD.md` §9**, one of which — who the villain is — blocks
+  every line of Act 1 dialogue.
