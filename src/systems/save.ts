@@ -4,7 +4,9 @@ import { isMapId, type MapId } from '../data/maps';
 import type { QuestProgress } from './QuestLog';
 
 /** Bump when the save format changes incompatibly, and add a migration in parseSave. */
-export const SAVE_VERSION = 1;
+// 2: the class ability is learned rather than started with, so a save has to record it.
+// A version 1 save has no such flag and would be locked out of its ability for good.
+export const SAVE_VERSION = 2;
 const STORAGE_KEY = 'arcane-trails:save';
 
 export interface SaveData {

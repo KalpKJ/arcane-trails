@@ -66,6 +66,12 @@ export type WeaponType = 'staff' | 'bow';
 
 export type ClassId = 'arcanist' | 'hunter';
 
+/**
+ * Story flag set when the class ability is taught. You arrive with your basic attack and
+ * nothing else; see docs/STORY.md for why every power past it has to be handed over.
+ */
+export const ABILITY_FLAG = 'ability-learned';
+
 /** Slow, powerful magic with area damage. Has to manage mana. */
 export const ARCANIST: ClassDef = {
   id: 'arcanist',
