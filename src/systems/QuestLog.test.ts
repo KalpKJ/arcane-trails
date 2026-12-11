@@ -11,6 +11,30 @@ describe('QuestLog', () => {
     expect(log.status('slime-bounty')).toBe('active');
   });
 
+  it('refuses a second contract while one is unfinished', () => {
+    const log = new QuestLog();
+    expect(log.start('slime-bounty')).toBe(true);
+    expect(log.start('missing-herbalist')).toBe(false);
+    expect(log.status('missing-herbalist')).toBe('not-started');
+  });
+
+  it('allows the next contract once the last one is done', () => {
+    const log = new QuestLog();
+    log.start('slime-bounty');
+    for (let i = 0; i < 5; i++) log.notify({ type: 'kill', enemyId: 'slime' });
+    log.notify({ type: 'talk', npcId: 'guildmaster' });
+    expect(log.status('slime-bounty')).toBe('complete');
+    expect(log.start('missing-herbalist')).toBe(true);
+  });
+
+  it('does not offer a new contract while one is running', () => {
+    const log = new QuestLog();
+    log.start('slime-bounty');
+    // Mira offers the herbalist quest, but not while the bounty is still open.
+    const entry = pickDialogue(NPCS.assistant, log);
+    expect(entry.actions ?? []).toEqual([]);
+  });
+
   it('counts kills, then moves to the next objective', () => {
     const log = new QuestLog();
     log.start('slime-bounty');

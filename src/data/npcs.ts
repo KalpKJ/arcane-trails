@@ -1,5 +1,6 @@
 import { TextureKey } from '../assets';
 import type { QuestLog, QuestStatus } from '../systems/QuestLog';
+import type { EnemyId } from './enemies';
 import type { ItemId } from './items';
 import type { NpcId, QuestId } from './quests';
 
@@ -27,6 +28,11 @@ export interface NpcDef {
   texture: string;
   /** Checked top to bottom; the first entry whose condition matches is used. */
   dialogue: DialogueEntry[];
+  /**
+   * Out of reach until this boss is defeated: no interact prompt and no conversation.
+   * Elin is trapped past the Mire Heart, so talking to her first would skip the fight.
+   */
+  unreachableUntilBoss?: EnemyId;
 }
 
 export const NPCS: Record<NpcId, NpcDef> = {
@@ -118,6 +124,7 @@ export const NPCS: Record<NpcId, NpcDef> = {
     id: 'herbalist',
     name: 'Elin',
     texture: TextureKey.NpcHerbalist,
+    unreachableUntilBoss: 'mire-heart',
     dialogue: [
       {
         when: { quest: 'into-the-hollow', status: 'waiting-on-me' },
@@ -172,7 +179,10 @@ export function isNpcId(value: unknown): value is NpcId {
 
 /** The dialogue an NPC should say right now, based on quest progress. */
 export function pickDialogue(npc: NpcDef, quests: QuestLog): DialogueEntry {
-  const entry = npc.dialogue.find(({ when }) => {
+  const busy = quests.activeQuests().length > 0;
+  const entry = npc.dialogue.find(({ when, actions }) => {
+    // QuestLog refuses a second contract, so don't let anyone offer one and look ignored.
+    if (busy && actions?.some((action) => action.type === 'startQuest')) return false;
     if (!when) return true;
     if (when.status === 'waiting-on-me') return quests.isWaitingOn(when.quest, npc.id);
     return quests.status(when.quest) === when.status;

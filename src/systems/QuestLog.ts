@@ -53,9 +53,14 @@ export class QuestLog {
     return [...this.quests.entries()].filter(([, p]) => !p.complete).map(([id]) => id);
   }
 
-  /** Starts a quest. Returns false if it was already started or finished. */
+  /**
+   * Starts a quest. Returns false if it was already started or finished, or if another
+   * quest is still running: the player carries one contract at a time, so objectives can
+   * never arrive interleaved and out of story order.
+   */
   start(id: QuestId): boolean {
     if (this.quests.has(id)) return false;
+    if (this.activeQuests().length > 0) return false;
     this.quests.set(id, { step: 0, count: 0, complete: false });
     return true;
   }

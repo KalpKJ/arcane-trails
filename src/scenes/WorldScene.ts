@@ -1,10 +1,9 @@
 import Phaser from 'phaser';
 import { SoundKey, TextureKey, TILESET_NAME } from '../assets';
-import { GAME_HEIGHT, GAME_WIDTH, OVERLAY_ORIGIN } from '../config';
 import { ABILITY_FLAG } from '../data/classes';
 import { getItem, isItemId, type ItemId } from '../data/items';
 import { MAP_MUSIC } from '../data/music';
-import { isMapId, type MapId } from '../data/maps';
+import { isMapId, MAP_REQUIRES, type MapId } from '../data/maps';
 import { isNpcId, NPCS, pickDialogue, type DialogueEntry } from '../data/npcs';
 import { QUESTS } from '../data/quests';
 import { Chest } from '../entities/Chest';
@@ -77,11 +76,10 @@ const RETICLE_SVG = `<svg xmlns='http://www.w3.org/2000/svg' width='26' height='
 const CROSSHAIR_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(RETICLE_SVG)}") 13 13, crosshair`;
 /** Shadows sit just above the ground, below every character. */
 const SHADOW_DEPTH = 5;
-/**
- * Ambient light sits above the world but below cave darkness (500000) and the HUD, so the warm
- * wash and vignette colour the overworld yet leave lit caves dark.
- */
-const AMBIENT_DEPTH = 400_000;
+const SHADOW_COLOUR = 0x0a0712;
+const SHADOW_ALPHA = 0.28;
+/** Height of a contact shadow as a fraction of its width. Low and wide reads as ground. */
+const SHADOW_FLATNESS = 0.38;
 /** Entering this zone wakes the map's boss. */
 const BOSS_ARENA_ZONE = 'boss-arena';
 
@@ -114,6 +112,8 @@ export class WorldScene extends Phaser.Scene {
   private spawnPoint: Vec2 = { x: 0, y: 0 };
   private frozenUntil = 0;
   private transitioning = false;
+  /** Exit the player is standing in but cannot take, so they are only told once. */
+  private refusedExit: MapId | null = null;
   private dungeon!: DungeonFeatures;
   private boss: MireHeart | null = null;
   private bossBarShown = false;
@@ -175,7 +175,7 @@ export class WorldScene extends Phaser.Scene {
       .setVisible(false);
 
     this.setUpCollisions([ground, obstacles], obstacles);
-    this.createAmbientLight();
+    this.createGroundShadows();
 
     this.cameras.main
       .setBounds(0, 0, map.widthInPixels, map.heightInPixels)
@@ -453,9 +453,19 @@ export class WorldScene extends Phaser.Scene {
 
     const exit = this.exits.find((area) => area.rect.contains(x, y));
     if (exit?.targetMap) {
-      this.changeMap(exit.targetMap, exit.targetSpawn ?? 'start');
+      const refusal = this.exitRefusal(exit.targetMap);
+      if (!refusal) {
+        this.changeMap(exit.targetMap, exit.targetSpawn ?? 'start');
+        return;
+      }
+      // Only say it once per approach, or it would fire every frame they stand there.
+      if (this.refusedExit !== exit.targetMap) {
+        this.refusedExit = exit.targetMap;
+        this.toast(refusal, '#ffd75e');
+      }
       return;
     }
+    this.refusedExit = null;
 
     for (const zone of this.zones) {
       const inside = zone.rect.contains(x, y);
@@ -467,6 +477,21 @@ export class WorldScene extends Phaser.Scene {
         this.occupiedZones.delete(zone.name);
       }
     }
+  }
+
+  /**
+   * Why the player cannot take this exit, or null if they can. Covers both the story gate
+   * on a map and the arena sealing itself once a boss has woken up.
+   */
+  private exitRefusal(target: MapId): string | null {
+    if (this.boss?.isActive && this.player.isAlive) {
+      return 'The roots have closed over the way out.';
+    }
+    const required = MAP_REQUIRES[target];
+    if (required && this.state.quests.status(required) !== 'complete') {
+      return 'A cold draught comes up out of the dark. Not yet.';
+    }
+    return null;
   }
 
   private changeMap(map: MapId, spawn: string): void {
@@ -501,7 +526,7 @@ export class WorldScene extends Phaser.Scene {
     let bestDistance = INTERACT_RANGE;
     const candidates = [
       ...this.chests.filter((c) => !c.isOpen),
-      ...this.npcs,
+      ...this.npcs.filter((npc) => this.canReach(npc)),
       ...this.dungeon.interactables(),
     ];
     for (const candidate of candidates) {
@@ -512,6 +537,12 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     return best;
+  }
+
+  /** False while the NPC is shut away behind a boss that is still alive. */
+  private canReach(npc: Npc): boolean {
+    const boss = npc.def.unreachableUntilBoss;
+    return !boss || this.state.flags.has(bossFlag(boss));
   }
 
   private openChest(chest: Chest): void {
@@ -638,35 +669,35 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /**
-   * A gentle, even warm wash gives the overworld a soft daylight feel without muddying it.
-   * It is camera-fixed and sits below cave darkness, so lit caves stay dark. Shadows are set
-   * up here too, as part of the same ground-lighting pass.
+   * Sets up ground lighting. There is deliberately no global colour wash: Fire Red tints
+   * nothing, reads bright and flat, and gets all of its depth from a hard contact shadow
+   * under everything that stands on the ground.
    */
-  private createAmbientLight(): void {
-    this.add
-      .rectangle(OVERLAY_ORIGIN.x, OVERLAY_ORIGIN.y, GAME_WIDTH, GAME_HEIGHT, 0xffe6b0)
-      .setOrigin(0, 0)
-      .setScrollFactor(0)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setAlpha(0.07)
-      .setDepth(AMBIENT_DEPTH);
+  private createGroundShadows(): void {
     this.shadows = this.add.graphics().setDepth(SHADOW_DEPTH);
   }
 
-  /** Draw a soft contact shadow under each living character at its feet. */
+  /**
+   * A contact shadow under everything that stands on the ground. Kept tight to the feet and
+   * much wider than it is tall, which is what gives Fire Red its grounded look without any
+   * lighting model behind it.
+   */
   private renderShadows(): void {
     this.shadows.clear();
+    this.shadows.fillStyle(SHADOW_COLOUR, SHADOW_ALPHA);
     const draw = (
       obj: Phaser.GameObjects.Components.Visible & { body: Phaser.Physics.Arcade.Body | null },
     ): void => {
       const body = obj.body;
       if (!body || !(obj as unknown as { visible: boolean }).visible) return;
-      const rx = Math.max(5, body.halfWidth + 3);
-      this.shadows.fillStyle(0x0a0712, 0.22);
-      this.shadows.fillEllipse(body.center.x, body.bottom - 1, rx * 2, rx * 0.9);
+      const width = Math.max(10, body.width + 6);
+      this.shadows.fillEllipse(body.center.x, body.bottom - 1, width, width * SHADOW_FLATNESS);
     };
     if (this.player.isAlive) draw(this.player);
     for (const npc of this.npcs) draw(npc as unknown as Parameters<typeof draw>[0]);
+    for (const chest of this.chests) draw(chest as unknown as Parameters<typeof draw>[0]);
+    for (const prop of this.dungeon.interactables())
+      draw(prop as unknown as Parameters<typeof draw>[0]);
     for (const enemy of this.enemies)
       if (enemy.active) draw(enemy as unknown as Parameters<typeof draw>[0]);
     if (this.boss && this.boss.active) draw(this.boss as unknown as Parameters<typeof draw>[0]);
