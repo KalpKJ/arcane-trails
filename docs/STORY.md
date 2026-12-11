@@ -92,11 +92,15 @@ order. Nothing here needs a new map or a new enemy.
 treeline, lumen motes drifting up. Menu: _New Game · Continue · Settings · Credits_.
 Right now the game opens on a class-select grid, which reads as a settings page.
 
-**2. The prologue.** Four minutes, playable, unwinnable: the Heartwood burning, Ashling
-coming down, the glitched accusation, and a hard cut to a bedroom on an ordinary morning.
-Full beat list and the two craft notes that keep it from leaking the twist are in
-`WORLD.md` §7. This replaces the text cards an earlier draft of this document called for —
-a scene the player holds the controller for is worth more than four sentences they skip.
+**2. The prologue.** Four minutes, playable, unwinnable, and — though nothing says so —
+fifty years ago: the Heartwood burning, Ashling coming down, the glitched accusation, the
+vessel's dying thought, and a hard cut to a bedroom on an ordinary morning. Full beat list
+and the three craft notes that keep it from leaking the twist are in `WORLD.md` §7. This
+replaces the text cards an earlier draft of this document called for — a scene the player
+holds the controller for is worth more than four sentences they skip.
+
+The dying thought is the one piece of text to get right: it warns the player not to let
+anybody tell them this is a job, and then beat 4 below is Rowan handing them a job.
 
 **3. Class select, in fiction.** Same screen, reframed. It isn't a menu asking you to pick
 a build; it's Rowan asking what you trained as. One line of his dialogue above the cards
@@ -135,7 +139,7 @@ Acts 1–3 are already built as quests. They need the opening, the gating, and a
 
 **Act 3 has to be a real ending.** Regions 4–7 are a second arc, and the most likely way
 this project dies is reaching region four with nothing shippable. The prologue makes that
-painless: a flash-forward promises a bigger story without owing the player one yet.
+painless: a past event promises a bigger story without owing the player one yet.
 
 ### Gating
 
@@ -162,5 +166,5 @@ not progression; the dimming is deliberate). What's left here:
 
 - **Act 4's mote.** Decide the _obstacle_ first, then the mote that clears it, then the
   places in Willowbrook and the Woods where that obstacle gets retrofitted.
-- **The four open decisions in `WORLD.md` §9**, one of which — who the villain is — blocks
-  every line of Act 1 dialogue.
+- **The remaining open decisions in `WORLD.md` §9.** None of them block Act 1 any more; the
+  villain, the prologue and the hero's voice are all settled.

@@ -17,11 +17,13 @@ carried in your body. By the last act you are the brightest thing in the world. 
 a hero who got strong — you are a **cup that got full**, and someone has been waiting for
 you to finish filling.
 
-The dragon in the prologue is not razing the world. It came for **you**. The Heartwood burns
-because you were standing next to it.
+The dragon in the prologue is not razing the world. It came for the **vessel** — and the
+Heartwood burns because somebody full of light was standing next to it.
 
-That is the grave sin. It is un-nameable in the prologue because _you have not committed it
-yet_ — the player's own future is what is censored.
+The prologue is a past event: the vessel before you, fifty years ago, broken open by the
+Master when he turned out not to be strong enough. The player will assume they are watching
+their own future, because they are holding the controller. They are watching their job
+description.
 
 > **This sentence is the spine of the game: _the light you gathered was the thing that let it in._**
 
@@ -194,39 +196,48 @@ the region before it**, so the hardest fight in the game feels legible instead o
 
 ---
 
-## 6. The villain
+## 6. The villains
 
-**This is the one decision that cannot wait.** Act 1 dialogue has to foreshadow it, so it has
-to be fixed before another line of dialogue is written.
+Two of them, on two tiers. The separation is what makes the story work.
 
-Their goal, whoever they are: gather the Whisperroot's light into a single body, then break
-that body to release it, and wake what the light has been keeping asleep. The player is the
-cup. Ashling is the hammer.
+Their shared goal: gather the Whisperroot's light into a single body, break that body to
+release it, and wake what the light has been keeping asleep. The player is the cup. Ashling
+is the hammer.
 
-**Recommendation — Guildmaster Rowan.**
+### Rowan — mid-game reveal, late-game companion
 
 He sends you on every contract. He hands you the ability that ends Act 1. He is "too old to
 walk the trails himself," which is a flawless reason to need someone else to carry the light.
-The man who gives you every power is assembling a vessel.
+The man who gives you every power is assembling a vessel, and the player can check this
+themselves: every entry on their mote list came from a job he gave them.
 
-Mentor-betrayal is a well-worn beat, but it is _earned_ here in a way it usually isn't,
-because the mechanics do the work: the player will be able to look at their own mote list and
-see that every single entry came from a job Rowan gave them.
+**He did not break the last vessel — he watched his master do it and said nothing.**
+Complicity, not murder. That distinction is doing a lot of work: it is the only reason a
+player who saw the prologue can later accept him as a companion.
 
-**Alternative — your predecessor.** The last recruit who answered the call, who filled up,
-and who was broken for it, and survived as something that now intends to see it done
-properly. Avoids the mentor cliché, and makes the prologue's voice someone with a genuine
-right to the word _sin_. Costs a character you'd have to build from nothing.
+His cause is genuinely good and he may be right about the stakes. He is wrong about the
+method, and about you. What flips him is **having to watch it happen a second time**.
 
-Either way, the glitched voice in the prologue is the villain speaking. Keep the glitch to the
-proper noun and the sin, and **nowhere else in the game** — if every ominous line is censored
-it stops being eerie and becomes a tic.
+### The Master — endgame, never named
+
+Rowan's teacher. The voice in the prologue. Still alive, unhurried, patient in the way of a
+man who has already failed once and expects to be right eventually. He does not think of a
+vessel as a person, and his first line in the game tells you so: he accuses his dying vessel
+of the sin of **weakness**.
+
+**You never learn his name because Rowan will not say it.** That is what keeps the
+censorship alive for twenty hours instead of five minutes. Keep the glitch to his name and
+the sin, in the prologue only, and **nowhere else in the game** — if every ominous line is
+censored it stops being eerie and becomes a tic.
+
+The berserk final form belongs to him, not to the man you forgave.
 
 ---
 
 ## 7. The prologue
 
-Playable, about four minutes, unwinnable by design.
+Playable, about four minutes, unwinnable by design. **Fifty years ago**, though nothing says
+so.
 
 1. **Black. One line of text:** _The last night of the world, and you are the brightest thing
    in it._
@@ -235,23 +246,31 @@ Playable, about four minutes, unwinnable by design.
    themselves.
 3. **Ashling comes down and tears the Heartwood apart.** Scripted. It is not a boss, it is
    weather.
-4. **The voice.** `I ███████ shall punish you for your grave sin of ████████████.`
-5. **The hero sprite, large, mid-screen** — the shot Shreyansh called for. Not frightened:
-   **ready.** This is a person who knows what they did.
-6. **Hard cut. A bedroom in Willowbrook. Morning.** The same character, small, yawning, with
-   one bolt and no light in them at all.
+4. **The voice.** `I ███████ shall punish you for your grave sin of ████████.`
+5. **The vessel, large, mid-screen** — the shot Shreyansh called for. Not frightened:
+   **ready.** A person who knows exactly what is about to happen to him.
+6. **He is broken open, and control does not cut away.** The screen goes almost black. You can
+   still take a few steps. His last thought comes up:
 
-Then the game starts, and the player spends twenty hours walking toward a thing they have
-already seen.
+   > ...not me, then. Someone after me.
+   >
+   > Whoever you are — don't let him tell you it's a job.
 
-### Two craft notes
+7. **Hard cut. A bedroom in Willowbrook. Morning.** A different character, small, yawning,
+   with one bolt and no light in him at all.
 
+Four minutes later Rowan hands him the trial contract. Five slimes, south road. A job.
+
+### Three craft notes
+
+- **The vessel fights with light, not a weapon.** No staff and no bow — a full vessel has
+  motes, not gear. That is what lets the scene read as "me, later" whichever Discipline the
+  player picked, while staying a fair clue that it never was.
 - **The glitch must not leak a letter count.** Render it as a fixed-width block of noise that
-  re-randomises every few frames. If the player can count the characters in the villain's
-  name, a five-letter guildmaster is not a mystery for long.
-- **Give the hero a voice.** A silent protagonist cannot be _accused_. One line in the
-  prologue — spoken by the version of them that already knows — is worth more than any amount
-  of lore.
+  re-randomises every few frames. If the player can count the characters, a mystery with a
+  fixed-length name does not stay one.
+- **Give both of them a voice.** A silent protagonist cannot be accused of anything, and the
+  dying thought is the single highest-value piece of text in the game.
 
 ---
 
@@ -280,19 +299,31 @@ most common way this exact project dies is at region four with nothing shippable
 > Hollow, the first mote, a resolution that satisfies. Then extend into regions 4–7 as a second
 > arc.
 
-The prologue makes this painless, because a flash-forward promises a larger story without
-owing the player one yet. You get to ship something finished _and_ keep the door open, which
-is a position almost nobody in your situation manages to be in.
+The prologue makes this painless. A past event promises a larger story without owing the
+player one yet — it is history, and history does not have to be resolved by the credits. You
+get to ship something finished _and_ keep the door open, which is a position almost nobody in
+your situation manages to be in.
+
+**Dialogue choices are contained work, not a system rewrite.** `DialogueScene` and the NPC
+line data already gate on story state, so a choice is a new node type and a flag. The
+discipline is in the design, not the code: choices change how people treat you, never what
+happens, with one real branch at the very end. See `PITCH.md`.
 
 ---
 
-## 9. Decisions needed now
+## 9. Decisions
 
-1. **Who is the villain?** Rowan or the predecessor. Blocks all Act 1 dialogue.
-2. **Does the sin stay as written** — that the player's own collecting causes it? Everything
-   in this document hangs off that one sentence.
-3. **Is the Weight just visual, or does it bite?** Prototype before committing.
-4. **Does the hero speak?**
+Settled, and nothing in Act 1 is blocked any more: the prologue is a past event, the villains
+are Rowan (complicit, redeemable) and the Master (never named), the sin is the player's own
+collecting, and the hero speaks. `PITCH.md` holds the story those decisions add up to.
 
-Left deliberately open: **what is buried under the Whisperroot.** Region 3 should hint, Region
-6 should frighten, and nothing should answer it until you know what the second arc is for.
+Still open:
+
+1. **Is the Weight just visual, or does it bite?** Prototype in one region before committing.
+   A difficulty knob that punishes the player for playing well is easy to get wrong.
+2. **Act 4's mote.** Obstacle first, then the mote that clears it, then where that obstacle
+   gets retrofitted into regions 1–3.
+3. **What the Master is like in person.** Late arrival, so it can wait — but not past the point
+   where Rowan starts having to talk about him.
+4. **What is buried under the Whisperroot.** Region 3 hints, Region 6 frightens, and nothing
+   answers it until we know what the second arc is for.
