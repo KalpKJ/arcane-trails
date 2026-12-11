@@ -75,7 +75,7 @@ export class BootScene extends Phaser.Scene {
         if (classId) {
           GameState.set(this.game, GameState.newGame(classId));
           this.scene.start('World');
-        } else this.scene.start('ClassSelect');
+        } else this.scene.start('Title');
       });
   }
 

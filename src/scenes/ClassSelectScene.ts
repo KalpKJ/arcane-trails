@@ -1,15 +1,11 @@
 import Phaser from 'phaser';
 import { SoundKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { ARCANIST, CLASSES, HUNTER, type ClassDef } from '../data/classes';
+import { ARCANIST, HUNTER, type ClassDef } from '../data/classes';
 import { characterAnim } from '../entities/animations';
-import { TITLE_MUSIC } from '../data/music';
 import { GameState } from '../state/GameState';
-import { getMusic } from '../systems/music/MusicPlayer';
 import { playSfx } from '../systems/audio';
 import { InputMap } from '../systems/InputMap';
-import { saveStorage, type SaveData } from '../systems/save';
-import type { SettingsSceneData } from './SettingsScene';
 import { OUTLINE, TEXT } from '../ui/text';
 
 const CHOICES: ClassDef[] = [ARCANIST, HUNTER];
@@ -23,15 +19,15 @@ interface Card {
   sprite: Phaser.GameObjects.Sprite;
 }
 
-/** Title screen where the player picks their permanent class. */
+/**
+ * Where the player picks their permanent class. Framed as Rowan asking what they trained
+ * as, rather than a menu asking them to pick a build.
+ */
 export class ClassSelectScene extends Phaser.Scene {
   private controls!: InputMap;
   private cards: Card[] = [];
   private selected = 0;
-  private save: SaveData | null = null;
-  private continueKey: Phaser.Input.Keyboard.Key | undefined;
-  private settingsKey: Phaser.Input.Keyboard.Key | undefined;
-  private creditsKey: Phaser.Input.Keyboard.Key | undefined;
+  private backKey: Phaser.Input.Keyboard.Key | undefined;
   private leaving = false;
 
   constructor() {
@@ -45,20 +41,16 @@ export class ClassSelectScene extends Phaser.Scene {
     this.leaving = false;
     this.input.enabled = true;
     this.input.setDefaultCursor('default');
-    getMusic(this.game).play(TITLE_MUSIC);
 
     this.add
-      .text(GAME_WIDTH / 2, 18, 'Arcane Trails', { ...TEXT.title, ...OUTLINE, color: '#e8c46a' })
+      .text(GAME_WIDTH / 2, 16, '"So. What did they train you as?"', {
+        ...TEXT.title,
+        ...OUTLINE,
+        color: '#e8c46a',
+      })
       .setOrigin(0.5, 0);
     this.add
-      .text(
-        GAME_WIDTH / 2,
-        40,
-        this.hasSave()
-          ? 'Choose a class to start a new game (replaces your save).'
-          : 'Choose your path. This choice is permanent.',
-        TEXT.small,
-      )
+      .text(GAME_WIDTH / 2, 40, '- Guildmaster Rowan', TEXT.small)
       .setOrigin(0.5, 0)
       .setAlpha(0.8);
 
@@ -69,28 +61,14 @@ export class ClassSelectScene extends Phaser.Scene {
     });
 
     this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT - 14, 'Arrows or A/D to choose - Enter or click to begin', {
-        ...TEXT.small,
-        color: '#b8b0c8',
-      })
+      .text(
+        GAME_WIDTH / 2,
+        GAME_HEIGHT - 14,
+        'Arrows or A/D to choose - Enter or click to begin - Esc to go back',
+        { ...TEXT.small, color: '#b8b0c8' },
+      )
       .setOrigin(0.5, 0);
-
-    this.save = saveStorage.load();
-    if (this.save) this.createContinueButton(this.save);
-    this.createCornerButton(8, 'Settings (O)', 0, () => this.openSettings());
-    this.createCornerButton(GAME_WIDTH - 8, 'Credits (R)', 1, () => this.openCredits());
-    this.settingsKey = this.input.keyboard?.addKey('O');
-    this.creditsKey = this.input.keyboard?.addKey('R');
-
-    // Coming back from the settings or credits screen.
-    const onResume = () => {
-      this.controls.reset();
-      this.input.setDefaultCursor('default');
-    };
-    this.events.on(Phaser.Scenes.Events.RESUME, onResume);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.events.off(Phaser.Scenes.Events.RESUME, onResume);
-    });
+    this.backKey = this.input.keyboard?.addKey('ESC');
 
     this.highlight();
     this.cameras.main.fadeIn(300, 0, 0, 0);
@@ -98,12 +76,11 @@ export class ClassSelectScene extends Phaser.Scene {
 
   override update(): void {
     this.controls.update();
-    if (this.save && this.continueKey?.isDown) {
-      this.continueGame();
+    if (this.leaving) return;
+    if (this.backKey && Phaser.Input.Keyboard.JustDown(this.backKey)) {
+      this.leaveTo('Title');
       return;
     }
-    if (this.settingsKey && Phaser.Input.Keyboard.JustDown(this.settingsKey)) this.openSettings();
-    if (this.creditsKey && Phaser.Input.Keyboard.JustDown(this.creditsKey)) this.openCredits();
     if (this.controls.justPressed('left')) this.select(this.selected - 1);
     if (this.controls.justPressed('right')) this.select(this.selected + 1);
     if (this.controls.justPressed('confirm') || this.controls.justPressed('interact')) {
@@ -144,7 +121,8 @@ export class ClassSelectScene extends Phaser.Scene {
     const lines = [
       `HP ${classDef.maxHp}   ${classDef.resource.name} ${classDef.resource.max}`,
       `Click: ${classDef.basic.name}`,
-      `Right-click: ${classDef.ability.name}`,
+      // Named but not given: it is the reward for the trial contract, not starting kit.
+      `Later: ${classDef.ability.name}`,
     ];
     lines.forEach((line, i) => {
       this.add
@@ -183,68 +161,21 @@ export class ClassSelectScene extends Phaser.Scene {
   }
 
   /** Starts a new game. Any existing save is replaced by the first autosave. */
-  private hasSave(): boolean {
-    return saveStorage.load() !== null;
-  }
-
   private begin(): void {
     const classDef = CHOICES[this.selected];
     if (!classDef) return;
-    this.enterWorld(() => GameState.newGame(classDef.id));
+    this.leaveTo('World', () => GameState.set(this.game, GameState.newGame(classDef.id)));
   }
 
-  private continueGame(): void {
-    const save = this.save;
-    if (!save) return;
-    this.enterWorld(() => GameState.fromSave(save));
-  }
-
-  private enterWorld(createState: () => GameState): void {
+  private leaveTo(scene: string, before?: () => void): void {
     if (this.leaving) return;
     this.leaving = true;
     this.input.enabled = false;
     playSfx(this, SoundKey.UiConfirm, 0.4);
     this.cameras.main.fadeOut(400, 0, 0, 0);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      GameState.set(this.game, createState());
-      this.scene.start('World');
+      before?.();
+      this.scene.start(scene);
     });
-  }
-
-  private createContinueButton(save: SaveData): void {
-    const name = CLASSES[save.classId].name;
-    const button = this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT - 32, `Continue: level ${save.level} ${name}  (C)`, {
-        ...TEXT.small,
-        ...OUTLINE,
-        color: '#ffd75e',
-        backgroundColor: '#2a2438',
-        padding: { x: 8, y: 3 },
-      })
-      .setOrigin(0.5, 0)
-      .setInteractive({ useHandCursor: true });
-    button.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.continueGame());
-    this.continueKey = this.input.keyboard?.addKey('C');
-  }
-
-  private createCornerButton(x: number, label: string, originX: number, onClick: () => void): void {
-    this.add
-      .text(x, 6, label, { ...TEXT.small, color: '#b8b0c8' })
-      .setOrigin(originX, 0)
-      .setInteractive({ useHandCursor: true })
-      .on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, onClick);
-  }
-
-  private openSettings(): void {
-    if (this.leaving) return;
-    const data: SettingsSceneData = { returnTo: 'ClassSelect' };
-    this.scene.pause();
-    this.scene.launch('Settings', data);
-  }
-
-  private openCredits(): void {
-    if (this.leaving) return;
-    this.scene.pause();
-    this.scene.launch('Credits');
   }
 }

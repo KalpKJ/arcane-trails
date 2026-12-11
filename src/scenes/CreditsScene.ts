@@ -55,6 +55,6 @@ export class CreditsScene extends Phaser.Scene {
 
   private close(): void {
     this.scene.stop();
-    this.scene.resume('ClassSelect');
+    this.scene.resume('Title');
   }
 }

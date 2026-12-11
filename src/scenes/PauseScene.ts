@@ -70,6 +70,6 @@ export class PauseScene extends Phaser.Scene {
     (this.scene.get('World') as WorldScene).saveGame();
     this.scene.stop('World');
     this.scene.stop('Hud');
-    this.scene.start('ClassSelect');
+    this.scene.start('Title');
   }
 }

@@ -12,6 +12,7 @@ import { DialogueScene } from './scenes/DialogueScene';
 import { InventoryScene } from './scenes/InventoryScene';
 import { PauseScene } from './scenes/PauseScene';
 import { SettingsScene } from './scenes/SettingsScene';
+import { TitleScene } from './scenes/TitleScene';
 import { ShopScene } from './scenes/ShopScene';
 import { HudScene } from './scenes/HudScene';
 import { WorldScene } from './scenes/WorldScene';
@@ -37,6 +38,7 @@ const game = new Phaser.Game({
   },
   scene: [
     BootScene,
+    TitleScene,
     ClassSelectScene,
     WorldScene,
     HudScene,
