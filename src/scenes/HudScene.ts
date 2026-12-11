@@ -149,6 +149,7 @@ export class HudScene extends Phaser.Scene {
       status.basic.cooldown.toFixed(2),
       status.ability.cooldown.toFixed(2),
       status.ability.affordable,
+      status.ability.locked,
       status.level,
       status.xpRatio.toFixed(3),
       status.gold,
@@ -259,6 +260,16 @@ export class HudScene extends Phaser.Scene {
 
   private renderSlot(view: SlotView, slot: SlotStatus): void {
     if (view.icon.texture.key !== slot.texture) view.icon.setTexture(slot.texture);
+    // An unlearned power is an empty socket: the slot stays on screen so the player can see
+    // there is something to fill, but nothing about what goes in it.
+    if (slot.locked) {
+      view.icon.setVisible(false);
+      view.shade.height = 0;
+      view.frame.setStrokeStyle(1, 0x4a4360);
+      view.cost.setText('');
+      return;
+    }
+    view.icon.setVisible(true);
     view.shade.height = Math.round(SLOT_SIZE * slot.cooldown);
     view.icon.setAlpha(slot.affordable ? 1 : 0.35);
     view.frame.setStrokeStyle(1, slot.cooldown === 0 && slot.affordable ? 0xe8c46a : 0x8a7fa8);

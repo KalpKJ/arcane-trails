@@ -16,7 +16,7 @@ import { OUTLINE, TEXT } from '../ui/text';
 
 export interface SettingsSceneData {
   /** The scene that opened this one; it is woken (or resumed) on close. */
-  returnTo: 'Pause' | 'ClassSelect';
+  returnTo: 'Pause' | 'Title';
 }
 
 /** Keys kept for menus and mute, which can't be assigned to gameplay actions. */
@@ -147,7 +147,7 @@ export class SettingsScene extends Phaser.Scene {
   private close(): void {
     this.scene.stop();
     if (this.returnTo === 'Pause') this.scene.wake('Pause');
-    else this.scene.resume('ClassSelect');
+    else this.scene.resume('Title');
   }
 }
 

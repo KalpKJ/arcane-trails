@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { SoundKey, TextureKey, TILESET_NAME } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH, OVERLAY_ORIGIN } from '../config';
+import { ABILITY_FLAG } from '../data/classes';
 import { getItem, isItemId, type ItemId } from '../data/items';
 import { MAP_MUSIC } from '../data/music';
 import { isMapId, type MapId } from '../data/maps';
@@ -25,6 +26,7 @@ import type { QuestEvent } from '../systems/QuestLog';
 import { getMusic } from '../systems/music/MusicPlayer';
 import { saveStorage } from '../systems/save';
 import { showDamageNumber } from '../ui/damageNumbers';
+import { keyFor } from '../ui/keys';
 import { OUTLINE, TEXT } from '../ui/text';
 import { distance, type Direction, type Vec2 } from '../utils/vector';
 import type { DialogueSceneData } from './DialogueScene';
@@ -597,6 +599,13 @@ export class WorldScene extends Phaser.Scene {
     }
     this.toast(`+${rewards.gold} gold  +${rewards.xp} XP`);
     this.player.gainXp(rewards.xp);
+    if (rewards.unlocksAbility && !this.state.flags.has(ABILITY_FLAG)) {
+      this.state.flags.add(ABILITY_FLAG);
+      this.toast(
+        `${this.player.classDef.ability.name} learned - ${keyFor('ability1')} or right-click`,
+        '#9fe8ff',
+      );
+    }
   }
 
   private broadcastQuestTracker(): void {

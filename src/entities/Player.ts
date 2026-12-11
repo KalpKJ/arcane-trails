@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { SoundKey } from '../assets';
-import type { AttackDef, ClassDef } from '../data/classes';
+import { ABILITY_FLAG, type AttackDef, type ClassDef } from '../data/classes';
 import type { ItemId } from '../data/items';
 import { PLAYER } from '../data/player';
 import { Health } from '../systems/Health';
@@ -65,6 +65,8 @@ export interface SlotStatus {
   texture: string;
   /** The effect is currently running (e.g. the Light Orb is out). */
   active?: boolean;
+  /** Not learned yet: the slot is drawn as an empty socket and the action does nothing. */
+  locked?: boolean;
 }
 
 const AFTERIMAGE_INTERVAL_MS = 35;
@@ -84,6 +86,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   readonly progression: Progression;
   readonly inventory: Inventory;
   private currentStats: Stats;
+  /** The playthrough's story flags, so the player knows which powers it has been given. */
+  private readonly flags: Set<string>;
 
   private mode: PlayerMode = 'normal';
   private facing: Direction = 'down';
@@ -106,6 +110,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.classDef = state.classDef;
     this.progression = state.progression;
     this.inventory = state.inventory;
+    this.flags = state.flags;
     this.currentStats = this.computeStats();
     this.health = new Health(this.currentStats.maxHp);
     this.mana = new Mana(this.currentStats.maxResource);
@@ -225,6 +230,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.invulnerableUntil = time + PLAYER.respawnInvulnerableMs;
   }
 
+  /** Rowan teaches the class ability when the trial contract is turned in. */
+  get abilityLearned(): boolean {
+    return this.flags.has(ABILITY_FLAG);
+  }
+
   status(time: number): PlayerStatus {
     const { classDef } = this;
     const slot = (attack: AttackDef, readyAt: number): SlotStatus => ({
@@ -247,7 +257,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       resourceName: classDef.resource.name,
       resourceColour: classDef.resource.colour,
       basic: slot(classDef.basic, this.basicReadyAt),
-      ability: slot(classDef.ability, this.abilityReadyAt),
+      ability: { ...slot(classDef.ability, this.abilityReadyAt), locked: !this.abilityLearned },
     };
   }
 
@@ -279,6 +289,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   private tryAttack(time: number, input: InputMap, action: Action): void {
     const isAbility = action === 'ability1';
+    if (isAbility && !this.abilityLearned) {
+      this.emit(PlayerEvent.Sound, SoundKey.NoMana);
+      return;
+    }
     const attack = isAbility ? this.classDef.ability : this.classDef.basic;
     const readyAt = isAbility ? this.abilityReadyAt : this.basicReadyAt;
     if (time < readyAt) return;

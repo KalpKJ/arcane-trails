@@ -19,6 +19,8 @@ export interface QuestDef {
     xp: number;
     /** Item given on completion, chosen by class so it is always usable. */
     item?: Record<ClassId, ItemId>;
+    /** Teaches the class ability (Fireball / Piercing Arrow), which is locked until then. */
+    unlocksAbility?: boolean;
   };
 }
 
@@ -35,7 +37,9 @@ export const QUESTS = defineQuests({
       { type: 'kill', enemyId: 'slime', count: 5, text: 'Defeat Forest Slimes' },
       { type: 'talk', npcId: 'guildmaster', text: 'Report to Guildmaster Rowan' },
     ],
-    rewards: { gold: 30, xp: 15 },
+    // The trial contract. Turning it in is where Rowan teaches you your ability, and it is
+    // the first thing in the game the player earns rather than starts with.
+    rewards: { gold: 30, xp: 15, unlocksAbility: true },
   },
   'missing-herbalist': {
     name: 'The Missing Herbalist',
