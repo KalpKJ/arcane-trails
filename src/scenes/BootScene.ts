@@ -38,6 +38,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
+    this.load.image('title-forest', 'assets/title.webp');
     // Boot starts before main.ts can attach its camera hook, so scale this one here:
     // the loading screen is drawn during preload and would otherwise sit unscaled.
     this.cameras.main.setZoom(RENDER_SCALE).centerOn(GAME_WIDTH / 2, GAME_HEIGHT / 2);

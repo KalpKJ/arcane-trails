@@ -38,3 +38,8 @@ All music is original, composed in `src/data/music.ts` and played by the game's 
 | Asset      | Author | Source | Licence | Notes |
 | ---------- | ------ | ------ | ------- | ----- |
 | _none yet_ |        |        |         |       |
+
+## Title screen
+
+The forest illustration was generated for Arcane Trails with ChatGPT image generation.
+The original theme, _At the Wood's Edge_, plays through the game's Web Audio synthesiser.
