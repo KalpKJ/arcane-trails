@@ -85,7 +85,9 @@ for (const [x, y] of [
 }
 
 const objects = new ObjectLayer();
-objects.point('start', 'spawn', 28, 22);
+// A new game starts in the guild yard, a few steps below Rowan's door, not loose in the
+// plaza: the first thing on screen should be the man who gives you the contract.
+objects.point('start', 'spawn', guildDoor.x, guildDoor.y + 3);
 objects.point('from-woods', 'spawn', W - 5, ROAD_Y);
 objects.rect('to-woods', 'exit', W - 0.5, ROAD_Y - 1, 0.5, 4, {
   targetMap: 'whispering-woods',

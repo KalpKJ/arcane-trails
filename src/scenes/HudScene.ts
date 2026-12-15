@@ -43,6 +43,10 @@ export class HudScene extends Phaser.Scene {
   private resourceText!: Phaser.GameObjects.Text;
   private basicSlot!: SlotView;
   private abilitySlot!: SlotView;
+  private hint!: Phaser.GameObjects.Text;
+  /** Steps still to teach; the first is the one on screen. */
+  private opening: { actions: Action[]; text: string }[] = [];
+  private hintMode: 'unstarted' | 'opening' | 'done' = 'unstarted';
   private spellSlot!: SlotView;
   private potionSlot!: SlotView;
   private spellSlotParts: Phaser.GameObjects.GameObject[] = [];
@@ -139,6 +143,13 @@ export class HudScene extends Phaser.Scene {
     this.controls.update();
     if (this.controls.justPressed('pause')) this.openPauseMenu();
     if (this.controls.justPressed('mute')) this.muteIcon.setVisible(toggleMute());
+    if (this.hintMode === 'opening') {
+      const step = this.opening[0];
+      if (step?.actions.some((action) => this.controls.justPressed(action))) {
+        this.opening.shift();
+        this.showOpeningStep();
+      }
+    }
   }
 
   private render(status: PlayerStatus): void {
@@ -156,6 +167,12 @@ export class HudScene extends Phaser.Scene {
       status.potions,
       status.spell ? `${status.spell.active}${status.spell.affordable}` : '-',
     ].join('|');
+    // The first status says where in the game we are: an empty ability slot means the trial
+    // contract has not been turned in, so this is still the opening.
+    if (this.hintMode === 'unstarted') {
+      if (status.ability.locked) this.beginOpening();
+      else this.showFullHint();
+    }
     if (key === this.lastStatusKey) return;
     this.lastStatusKey = key;
 
@@ -277,16 +294,53 @@ export class HudScene extends Phaser.Scene {
   }
 
   private createControlsHint(): void {
-    const hint = this.add
-      .text(
-        GAME_WIDTH / 2,
-        GAME_HEIGHT - 44,
+    this.hint = this.add
+      .text(GAME_WIDTH / 2, GAME_HEIGHT - 44, '', {
+        ...TEXT.small,
+        ...OUTLINE,
+        align: 'center',
+        lineSpacing: 2,
+      })
+      .setOrigin(0.5, 1);
+  }
+
+  /**
+   * The opening lesson, one key at a time. Rowan teaches movement and dodge in the yard and
+   * nothing else; the combat keys only arrive with the contract that needs them.
+   */
+  private beginOpening(): void {
+    this.hintMode = 'opening';
+    this.opening = [
+      {
+        actions: ['up', 'down', 'left', 'right'],
+        text: `${keyFor('up')} ${keyFor('left')} ${keyFor('down')} ${keyFor('right')} to move`,
+      },
+      { actions: ['dodge'], text: `${keyFor('dodge')} to dodge` },
+      { actions: ['interact'], text: `${keyFor('interact')} to speak to Rowan` },
+    ];
+    this.showOpeningStep();
+  }
+
+  private showOpeningStep(): void {
+    const step = this.opening[0];
+    if (step) {
+      this.hint.setText(step.text).setAlpha(1);
+      return;
+    }
+    this.hintMode = 'done';
+    this.tweens.add({ targets: this.hint, alpha: 0, duration: 600 });
+  }
+
+  /** Every control, once the player has a contract that needs them. Fades on its own. */
+  private showFullHint(): void {
+    this.hintMode = 'done';
+    this.hint
+      .setText(
         `${keyFor('attack')}/Click attack   ${keyFor('ability1')}/Right-click ability   ${keyFor('dodge')} dodge   ${keyFor('potion')} potion\n` +
           `${keyFor('interact')} talk/open   ${keyFor('inventory')} inventory   Esc menu   M mute`,
-        { ...TEXT.small, ...OUTLINE, align: 'center', lineSpacing: 2 },
       )
-      .setOrigin(0.5, 1);
-    this.tweens.add({ targets: hint, alpha: 0, delay: HINT_VISIBLE_MS, duration: 1000 });
+      .setAlpha(1);
+    this.tweens.add({ targets: this.hint, alpha: 0, delay: HINT_VISIBLE_MS, duration: 1000 });
   }
 
   /** Opens the pause menu. Menus that are already open handle Esc themselves. */
@@ -307,6 +361,8 @@ export class HudScene extends Phaser.Scene {
   }
 
   private showQuest(tracker: QuestTracker | null): void {
+    // A contract in hand means the yard is over, whether it was taught or loaded into.
+    if (tracker && this.hintMode !== 'done') this.showFullHint();
     this.questName.setText(tracker?.name ?? '');
     this.questObjective.setText(tracker ? `- ${tracker.objective}` : '');
   }
