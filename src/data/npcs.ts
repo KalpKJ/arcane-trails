@@ -43,18 +43,30 @@ export const NPCS: Record<NpcId, NpcDef> = {
     dialogue: [
       {
         when: { quest: 'slime-bounty', status: 'waiting-on-me' },
-        lines: ['Five slimes cleared? The road will be safer for it.', 'Here is your bounty.'],
+        lines: [
+          'Five, and you walked back. That is more than the last one managed.',
+          'Here is your bounty. And something the guild owes you for it.',
+          'Hold still. This is older than the guild, and it does not like being hurried.',
+          'There. That is yours now. It will not come off, so spend it well.',
+        ],
       },
       {
         when: { quest: 'slime-bounty', status: 'active' },
-        lines: ['The slimes are thickest in Whispering Woods, east along the road.'],
+        lines: [
+          'East road is yours now - I have posted you for it.',
+          'The slimes are thickest in the Whispering Woods. Keep moving and they cannot land on you.',
+        ],
       },
       {
         when: { quest: 'slime-bounty', status: 'not-started' },
         lines: [
-          "So you're the new recruit. Welcome to Willowbrook's Adventurers' Guild.",
-          'Something has the creatures of the woods on edge. Slimes are spilling onto the road.',
-          'Clear out five of them and the guild will pay you for it.',
+          "So you're the one who answered. I had stopped expecting anyone.",
+          "This guild's work was never monsters. We tend the lights along the trails - the",
+          'crystals, where the old roots come up near the surface. Keeps the woods ordinary.',
+          'They have been going out. One a month, then one a week, east along the road.',
+          'And the woods have been getting braver ever since. Slimes on the road now.',
+          'Clear five of them off it and you are guild. That is the whole trial.',
+          'I would walk it myself. These legs stopped agreeing to that a long while back.',
         ],
         actions: [{ type: 'startQuest', quest: 'slime-bounty' }],
       },
@@ -163,6 +175,16 @@ export const NPCS: Record<NpcId, NpcDef> = {
     name: 'Old Hessa',
     texture: TextureKey.NpcVillager,
     dialogue: [
+      {
+        // Once Rowan has put something in them. She is the only one uneasy about it, and she
+        // never says why, because she does not know - she has only watched it happen before.
+        when: { quest: 'slime-bounty', status: 'complete' },
+        lines: [
+          'He gave you something, didn’t he. I can see it on you.',
+          'Tending the lights, he calls it. My mother called it that too.',
+          'Funny word for it. All that tending, and the river still went dark.',
+        ],
+      },
       {
         lines: [
           'When I was a girl, the river glowed blue at night. Pretty as anything.',
