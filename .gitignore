@@ -8,3 +8,8 @@ Thumbs.db
 !.vscode/extensions.json
 .env
 .env.*
+
+# Agent skills (pixelcore): 17MB of tooling, installed via `npx skills add`.
+.agents/
+.claude/skills/
+skills-lock.json
