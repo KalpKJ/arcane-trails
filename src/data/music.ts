@@ -21,9 +21,44 @@ export interface Track {
   voices: Voice[];
 }
 
-export type TrackId = 'village' | 'woods' | 'hollow' | 'boss';
+export type TrackId = 'title' | 'village' | 'woods' | 'hollow' | 'boss';
 
 export const TRACKS: Record<TrackId, Track> = {
+  // At the Wood's Edge — a slow D minor call answered above the trees.
+  title: {
+    bpm: 72,
+    voices: [
+      {
+        sound: 'triangle',
+        volume: 0.32,
+        pattern: `
+          . . A4 - D5 - E5 - | F5 - - - E5 D5 A4 - | C5 - - G4 A4 - - . | . . G4 - E4 - - . |
+          . . A4 - D5 - E5 - | G5 - - F5 E5 - D5 - | C5 - A4 - G4 - E4 - | D4 - - - . . . . |`,
+      },
+      {
+        sound: 'sine',
+        volume: 0.22,
+        pattern: `
+          D3 A3 D4 F4 A4 - F4 . | Bb2 F3 D4 F4 A4 - F4 . | F3 C4 F4 A4 C5 - A4 . | C3 G3 C4 E4 G4 - E4 . |
+          D3 A3 D4 F4 A4 - F4 . | Bb2 F3 D4 F4 Bb4 - F4 . | C3 G3 C4 E4 G4 - E4 . | D3 A3 D4 E4 F4 - A3 . |`,
+      },
+      {
+        sound: 'sine',
+        volume: 0.34,
+        pattern: `
+          D2 - - - - - A2 - | Bb2 - - - - - - . | F2 - - - - - A2 - | C3 - - - G2 - - . |
+          D2 - - - - - A2 - | Bb2 - - - - - - . | C3 - - - G2 - - . | D2 - - - - - - . |`,
+      },
+      {
+        sound: 'sine',
+        volume: 0.09,
+        pattern: `
+          . . . . . . . . | . . . . . . . . | . . . . . . C6 - | G5 - - . E5 - . . |
+          . . . . . . . . | . . . . . . . . | . . . . . . G5 - | A5 - . F5 - D5 - . |`,
+      },
+    ],
+  },
+
   // Willowbrook: warm and unhurried, in F major (F - Dm - Bb - C).
   village: {
     bpm: 96,
@@ -156,5 +191,4 @@ export const MAP_MUSIC: Record<MapId, TrackId> = {
   'whisperroot-hollow': 'hollow',
 };
 
-/** The title screen plays the village theme. */
-export const TITLE_MUSIC: TrackId = 'village';
+export const TITLE_MUSIC: TrackId = 'title';

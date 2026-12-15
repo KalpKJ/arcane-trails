@@ -11,7 +11,8 @@ import { saveStorage, type SaveData } from '../systems/save';
 import { OUTLINE, TEXT } from '../ui/text';
 import type { SettingsSceneData } from './SettingsScene';
 
-const MENU_TOP = 150;
+const MENU_X = 86;
+const MENU_TOP = 139;
 const MENU_SPACING = 20;
 const MOTE_COUNT = 16;
 
@@ -47,20 +48,24 @@ export class TitleScene extends Phaser.Scene {
 
     this.createBackdrop();
 
-    this.add
-      .text(GAME_WIDTH / 2, 56, 'Arcane Trails', {
-        ...TEXT.title,
-        ...OUTLINE,
-        color: '#e8c46a',
-      })
-      .setOrigin(0.5);
-    this.add
-      .text(GAME_WIDTH / 2, 78, 'The lights along the trails are going out.', {
-        ...TEXT.small,
-        ...OUTLINE,
-        color: '#b8b0c8',
-      })
-      .setOrigin(0.5);
+    for (const [word, y, size] of [
+      ['Arcane', 60, 39],
+      ['Trails', 89, 32],
+    ] as const) {
+      this.add
+        .text(MENU_X, y, word, {
+          ...TEXT.title,
+          ...OUTLINE,
+          fontFamily: 'Georgia, serif',
+          fontSize: size + 'px',
+          color: '#ffe6b0',
+        })
+        .setOrigin(0.5);
+    }
+    for (const side of [-1, 1]) {
+      this.add.rectangle(MENU_X + side * 33, 116, 48, 1, 0xc49a52, 0.75);
+    }
+    this.add.rectangle(MENU_X, 116, 6, 6, 0xffda84).setAngle(45);
 
     const save = saveStorage.load();
     if (save) this.items.push({ label: continueLabel(save), onSelect: () => this.continue(save) });
@@ -70,9 +75,10 @@ export class TitleScene extends Phaser.Scene {
     this.items.forEach((item, i) => this.labels.push(this.createLabel(item, i)));
 
     this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT - 14, 'W/S or arrows to choose - Enter to confirm', {
+      .text(MENU_X, GAME_HEIGHT - 22, 'W/S or arrows  ·  Enter to confirm', {
         ...TEXT.small,
-        color: '#8a7fa8',
+        ...OUTLINE,
+        color: '#c3d4cf',
       })
       .setOrigin(0.5, 0);
 
@@ -102,36 +108,67 @@ export class TitleScene extends Phaser.Scene {
 
   /** Lumen motes drifting up out of the dark, so the menu sits in the world's weather. */
   private createBackdrop(): void {
-    this.add
-      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x0d0b14)
-      .setOrigin(0)
-      .setInteractive()
-      .on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.select(this.selected));
+    this.add.image(0, 0, 'title-forest').setOrigin(0).setDisplaySize(GAME_WIDTH, GAME_HEIGHT);
 
+    // Offset each firefly's pulse and flight so they never blink in unison.
     for (let i = 0; i < MOTE_COUNT; i++) {
-      const mote = this.add
-        .rectangle(Phaser.Math.Between(0, GAME_WIDTH), 0, 1, 1, 0xffe6b0)
-        .setAlpha(0);
-      const drift = (delay: number): void => {
-        mote.setPosition(Phaser.Math.Between(0, GAME_WIDTH), GAME_HEIGHT + 2);
-        this.tweens.add({
-          targets: mote,
-          y: Phaser.Math.Between(-2, GAME_HEIGHT / 3),
-          alpha: { from: 0, to: Phaser.Math.FloatBetween(0.25, 0.7) },
-          duration: Phaser.Math.Between(6000, 13000),
-          delay,
-          ease: 'Sine.easeOut',
-          onComplete: () => drift(0),
-        });
-      };
-      drift(Phaser.Math.Between(0, 6000));
+      const x = Phaser.Math.Between(165, GAME_WIDTH);
+      const y = Phaser.Math.Between(95, 262);
+      const light = this.add.container(x, y, [
+        this.add.circle(0, 0, 4, 0xffbf4f, 0.12),
+        this.add.circle(0, 0, 2, 0xffcf57, 0.35),
+        this.add.rectangle(0, 0, 1.5, 1.5, 0xfff8c7),
+      ]);
+      this.tweens.add({
+        targets: light,
+        x: x + Phaser.Math.Between(-18, 18),
+        y: y - 25,
+        duration: Phaser.Math.Between(3200, 6900),
+        ease: 'Sine.easeInOut',
+        yoyo: true,
+        repeat: -1,
+      });
+      this.tweens.add({
+        targets: light,
+        alpha: { from: 0.1, to: 1 },
+        duration: Phaser.Math.Between(800, 2400),
+        yoyo: true,
+        repeat: -1,
+      });
+    }
+
+    for (let i = 0; i < 7; i++) {
+      const leaf = this.add.ellipse(
+        Phaser.Math.Between(215, 470),
+        -5,
+        4,
+        1.6,
+        i % 2 ? 0x8ba752 : 0xc19a49,
+      );
+      this.tweens.add({
+        targets: leaf,
+        y: GAME_HEIGHT + 5,
+        angle: 380,
+        duration: 11500 + i * 460,
+        delay: i * 1750,
+        repeat: -1,
+      });
+      this.tweens.add({
+        targets: leaf,
+        x: leaf.x - 35,
+        duration: 1700 + i * 125,
+        ease: 'Sine.easeInOut',
+        yoyo: true,
+        repeat: -1,
+      });
     }
   }
 
   private createLabel(item: MenuItem, index: number): Phaser.GameObjects.Text {
     const label = this.add
-      .text(GAME_WIDTH / 2, MENU_TOP + index * MENU_SPACING, item.label, {
+      .text(MENU_X, MENU_TOP + index * MENU_SPACING, item.label, {
         ...TEXT.small,
+        fontSize: '10px',
         ...OUTLINE,
       })
       .setOrigin(0.5)
@@ -155,7 +192,9 @@ export class TitleScene extends Phaser.Scene {
   private highlight(): void {
     this.labels.forEach((label, i) => {
       const active = i === this.selected;
-      label.setColor(active ? '#ffd75e' : '#d8d0e8').setScale(active ? 1 : 0.95);
+      label
+        .setText(active ? '◆  ' + this.items[i]?.label + '  ◆' : (this.items[i]?.label ?? ''))
+        .setColor(active ? '#ffd75e' : '#e4ebe2');
     });
   }
 
