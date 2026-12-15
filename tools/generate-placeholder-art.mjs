@@ -36,23 +36,57 @@ function drawTileset() {
   const rand = seededRandom(1234);
   const pick = (arr) => arr[Math.floor(rand() * arr.length)];
 
-  // Textured grass base, reused by every grassy tile.
-  const grass = (ox) => {
-    c.rect(ox, 0, T, T, '#55903e');
-    for (let i = 0; i < 70; i++) {
-      const x = ox + Math.floor(rand() * T);
-      const y = Math.floor(rand() * T);
-      c.set(x, y, pick(['#436f2e', '#436f2e', '#639f4b', '#74b257']));
+  /**
+   * Tileable value noise: a 4x4 grid of random values read with wraparound and interpolated,
+   * so the pattern varies at tile scale and the tile still repeats seamlessly.
+   */
+  const tileNoise = (N = 8) => {
+    const g = Array.from({ length: N * N }, () => rand());
+    const lerp = (a, b, k) => a + (b - a) * k;
+    const at = (a, b) => g[(((b % N) + N) % N) * N + (((a % N) + N) % N)];
+    return (x, y) => {
+      const fx = (x / T) * N,
+        fy = (y / T) * N;
+      const x0 = Math.floor(fx),
+        y0 = Math.floor(fy),
+        tx = fx - x0,
+        ty = fy - y0;
+      return lerp(
+        lerp(at(x0, y0), at(x0 + 1, y0), tx),
+        lerp(at(x0, y0 + 1), at(x0 + 1, y0 + 1), tx),
+        ty,
+      );
+    };
+  };
+
+  /**
+   * Lay a ground texture from four tones picked by the noise, then cluster a few marks on top.
+   * Clusters, never lone pixels: single scattered px read as static, which is what the old
+   * grass did. Marks wrap inside the tile so the seam stays invisible.
+   */
+  const ground = (ox, tones, marks, dark, light) => {
+    const n = tileNoise();
+    for (let y = 0; y < T; y++) {
+      for (let x = 0; x < T; x++) {
+        const v = n(x, y);
+        c.set(ox + x, y, tones[v < 0.26 ? 0 : v < 0.5 ? 1 : v < 0.78 ? 2 : 3]);
+      }
     }
-    // A few upright blades for texture.
-    for (let i = 0; i < 5; i++) {
-      const x = ox + 1 + Math.floor(rand() * (T - 2));
-      const y = 4 + Math.floor(rand() * (T - 8));
-      c.set(x, y, '#3a6329');
-      c.set(x, y + 1, '#3a6329');
-      c.set(x, y - 1, '#7cc063');
+    for (let i = 0; i < marks; i++) {
+      const x = Math.floor(rand() * T),
+        y = Math.floor(rand() * T);
+      const w = (k) => ox + ((x + k) % T),
+        h = (k) => (y + k + T) % T;
+      c.set(w(0), h(0), dark);
+      c.set(w(0), h(1), dark);
+      if (rand() < 0.6) c.set(w(1), h(1), tones[0]);
+      if (rand() < 0.45) c.set(w(0), h(-1), light);
     }
   };
+
+  // Textured grass base, reused by every grassy tile.
+  const grass = (ox) =>
+    ground(ox, ['#4a7f35', '#50883a', '#56913f', '#5c9a45'], 6, '#3c6a2b', '#74b257');
 
   // 0 grass
   grass(0);
@@ -73,21 +107,22 @@ function drawTileset() {
   }
 
   // 2 dirt path
-  c.rect(32, 0, T, T, '#ad8457');
-  for (let i = 0; i < 46; i++) {
-    const x = 32 + Math.floor(rand() * T);
-    const y = Math.floor(rand() * T);
-    c.set(x, y, pick(['#956f45', '#956f45', '#c0a079', '#80602f']));
+  ground(32, ['#9a744a', '#a37c50', '#ac8558', '#b38e60'], 5, '#86623c', '#c5a884');
+  // two faint ruts along the way, so it reads as ground people walk on
+  for (const [ry, tone] of [
+    [5, '#82613b'],
+    [11, '#82613b'],
+  ]) {
+    for (let x = 0; x < T; x++) if ((x + Math.floor(rand() * 2)) % 4 !== 0) c.set(32 + x, ry, tone);
   }
   for (const [px, py] of [
-    [3, 5],
-    [10, 4],
-    [6, 11],
-    [12, 12],
+    [3, 8],
+    [11, 3],
+    [7, 13],
   ]) {
-    c.rect(32 + px, py, 2, 2, '#9a9088');
-    c.set(32 + px, py, '#bcb4aa');
-    c.set(32 + px + 1, py + 1, '#6f675f');
+    c.rect(32 + px, py, 2, 2, '#938a80');
+    c.set(32 + px, py, '#b0a89e');
+    c.set(32 + px + 1, py + 1, '#6b645c');
   }
 
   // 3 water (gentle depth gradient with ripples)
@@ -169,20 +204,36 @@ function drawTileset() {
 
   // --- Village tiles ---------------------------------------------------------
   // 8 stone plaza (irregular cobbles with mortar)
-  c.rect(128, 0, T, T, '#6c665f');
+  // The stones WRAP across the tile edge. Keeping every cobble inside its own 16 px cell puts
+  // a mortar line on every seam, and a square paved with it reads as bathroom tiling.
+  c.rect(128, 0, T, T, '#777168');
+  const wrapRect = (ox, x, y, w, h, colour) => {
+    for (let j = 0; j < h; j++) {
+      for (let i = 0; i < w; i++) {
+        c.set(ox + ((((x + i) % T) + T) % T), (((y + j) % T) + T) % T, colour);
+      }
+    }
+  };
+  // Tones kept close together on purpose. One tile covers the whole square, so every step of
+  // contrast between stone and mortar is a grid line drawn 200 times.
+  const cobbleTone = ['#8e887f', '#8a8379', '#938d84', '#857f76'];
   const cobbles = [
-    [1, 1, 6, 6],
-    [8, 1, 6, 5],
-    [1, 8, 5, 7],
-    [7, 8, 7, 6],
-    [8, 7, 6, 3],
+    [-3, -2, 8, 7],
+    [6, -1, 7, 6],
+    [13, 4, 6, 7],
+    [-1, 6, 6, 6],
+    [6, 7, 6, 7],
+    [2, 13, 7, 6],
+    [11, 12, 6, 6],
   ];
-  const cobbleTone = ['#b2aca2', '#a69f95', '#bcb6ac'];
   cobbles.forEach(([x, y, w, h], i) => {
-    c.rect(128 + x, y, w, h, cobbleTone[i % cobbleTone.length]);
-    c.rect(128 + x, y, w, 1, '#c9c3b9');
-    c.rect(128 + x, y + h - 1, w, 1, '#55504a');
-    c.rect(128 + x + w - 1, y, 1, h, '#55504a');
+    wrapRect(128, x, y, w, h, cobbleTone[i % cobbleTone.length]);
+    if (i % 2 === 0) wrapRect(128, x, y, w - 1, 1, '#9c968d');
+    wrapRect(128, x, y + h - 1, w, 1, '#6d675f');
+    wrapRect(128, x + w - 1, y + h - 1, 1, 1, '#5f5a53');
+    const wx = x + 1 + Math.floor(rand() * Math.max(1, w - 2));
+    const wy = y + 1 + Math.floor(rand() * Math.max(1, h - 2));
+    wrapRect(128, wx, wy, 2, 1, '#817b72');
   });
 
   // 9 fence (blocks)
@@ -258,14 +309,9 @@ function drawTileset() {
 
   // --- Cave tiles ------------------------------------------------------------
   const caveFloor = (ox) => {
-    c.rect(ox, 0, T, T, '#453f4d');
-    for (let i = 0; i < 24; i++) {
-      c.set(
-        ox + Math.floor(rand() * T),
-        Math.floor(rand() * T),
-        pick(['#3c3744', '#3c3744', '#514b5a']),
-      );
-    }
+    // Damp stone: cool, close tones so the darkness has something to sit on, and clustered
+    // wear rather than scattered px (speckle under a light pool reads as dirt on the screen).
+    ground(ox, ['#3b3644', '#423d4c', '#484253', '#4e4859'], 4, '#322e3c', '#5a5366');
     for (const [px, py] of [
       [4, 6],
       [11, 10],
@@ -280,12 +326,21 @@ function drawTileset() {
 
   // 17 mossy cave floor
   caveFloor(272);
-  for (let i = 0; i < 16; i++) {
-    c.set(272 + Math.floor(rand() * T), Math.floor(rand() * T), pick(['#4f6a3c', '#5f7d46']));
+  // Moss grows in patches, not as dust: each one a 2-3 px clump with a lighter crown.
+  for (let i = 0; i < 6; i++) {
+    const x = Math.floor(rand() * T),
+      y = Math.floor(rand() * T);
+    const w = (k) => 272 + ((x + k) % T),
+      h = (k) => (y + k) % T;
+    c.set(w(0), h(0), '#445c33');
+    c.set(w(1), h(0), '#4f6a3c');
+    c.set(w(0), h(1), '#4f6a3c');
+    if (rand() < 0.6) c.set(w(1), h(1), '#5f7d46');
   }
 
   // 18 cave wall, seen from above (blocks)
-  c.rect(288, 0, T, T, '#221e28');
+  ground(288, ['#1d1a24', '#221e28', '#262230', '#2b2634'], 3, '#171420', '#352f3f');
+  c.rect(288, 0, 0, 0, '#221e28');
   for (let i = 0; i < 14; i++)
     c.set(288 + Math.floor(rand() * T), Math.floor(rand() * T), pick(['#2e2936', '#1a1620']));
 
