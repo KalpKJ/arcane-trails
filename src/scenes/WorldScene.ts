@@ -487,11 +487,11 @@ export class WorldScene extends Phaser.Scene {
     if (this.boss?.isActive && this.player.isAlive) {
       return 'The roots have closed over the way out.';
     }
-    const required = MAP_REQUIRES[target];
-    if (required && this.state.quests.status(required) !== 'complete') {
-      return 'A cold draught comes up out of the dark. Not yet.';
-    }
-    return null;
+    const gate = MAP_REQUIRES[target];
+    if (!gate) return null;
+    const status = this.state.quests.status(gate.quest);
+    const met = gate.need === 'started' ? status !== 'not-started' : status === 'complete';
+    return met ? null : gate.refusal;
   }
 
   private changeMap(map: MapId, spawn: string): void {

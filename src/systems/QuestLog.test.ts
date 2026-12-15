@@ -91,10 +91,14 @@ describe('pickDialogue', () => {
     expect(pickDialogue(rowan, log).actions).toEqual([
       { type: 'startQuest', quest: 'slime-bounty' },
     ]);
+    // Assert which entry is chosen, not its wording: the lines get rewritten often.
     log.start('slime-bounty');
-    expect(pickDialogue(rowan, log).lines[0]).toMatch(/thickest/);
+    expect(pickDialogue(rowan, log).when).toEqual({ quest: 'slime-bounty', status: 'active' });
     for (let i = 0; i < 5; i++) log.notify({ type: 'kill', enemyId: 'slime' });
-    expect(pickDialogue(rowan, log).lines[0]).toMatch(/cleared/);
+    expect(pickDialogue(rowan, log).when).toEqual({
+      quest: 'slime-bounty',
+      status: 'waiting-on-me',
+    });
     log.notify({ type: 'talk', npcId: 'guildmaster' });
     expect(pickDialogue(rowan, log).when).toBeUndefined();
   });
