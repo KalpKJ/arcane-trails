@@ -10,6 +10,13 @@ Two people build it, budget is **$0**, the repo is **private until release**.
 
 Read `docs/ONBOARDING.md` before your first change. It is the full briefing.
 
+## Session handoff
+
+Before editing, follow the [shared change log](CONTRIBUTING.md#shared-change-log).
+Review recent changes on main and open PRs, then flag any overlap to the developer.
+If you cannot check either source, say so. Keep the PR handoff current and name the
+tools used. Never merge.
+
 ## Commands
 
 ```bash

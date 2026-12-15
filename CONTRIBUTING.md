@@ -7,6 +7,26 @@
   `feature/<thing>`, `fix/<thing>`, `chore/<thing>`, `art/<thing>`, `docs/<thing>`.
 - Open a pull request into `main`. CI must pass before merging.
 
+## Shared change log
+
+[Main history](https://github.com/KalpKJ/arcane-trails/commits/main/) shows what landed.
+[Open pull requests](https://github.com/KalpKJ/arcane-trails/pulls) show work in progress.
+Check both before starting. For a local summary, run these from the repository root.
+
+```sh
+git fetch origin
+git log -10 --first-parent --format="%h %as %an %s%n%b" origin/main
+git log --remotes=origin --not origin/main --oneline --decorate -20
+```
+
+The first log includes merge descriptions. The second shows commits on fetched branches
+outside main, including work without a PR. Some may be stale. Check the PR before assuming
+a branch is active. Local edits stay invisible to teammates until shared.
+
+Open a draft PR early for overlapping work and keep its handoff current. Include the tools
+used, what changed, checks and anything the next person needs to know. Coordinate before
+editing the same map. Only Kalp merges.
+
 ## Commits
 
 Small commits that each do one thing, using [Conventional Commits](https://www.conventionalcommits.org/) prefixes:
