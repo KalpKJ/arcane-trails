@@ -151,3 +151,45 @@ function house(tiles, roof) {
 house(8, [ink, '#823e35', '#b95638', '#eb8853']);
 house(9, [ink, '#214551', '#306868', '#599782']);
 house(12, [ink, '#612c38', '#993d3b', '#da6950']);
+
+// The central three tiles descend into the Hollow from the north.
+// The side piers and back wall cover the existing five-by-two stone barrier.
+function hollowSteps() {
+  const c = new PixelCanvas(80, 32);
+  const rand = seededRandom(182);
+  const stone = (x, y, w, h) => {
+    c.rect(x, y, w, h, '#201d2d');
+    c.rect(x + 1, y + 1, w - 2, h - 2, '#474458');
+    c.rect(x + 1, y + 1, w - 2, h - 4, rand() < 0.5 ? '#706979' : '#625f71');
+    c.rect(x + 2, y + 1, w - 4, 1, '#aaa1a0');
+    c.rect(x + 1, y + 2, 1, h - 5, '#928997');
+  };
+  c.rect(0, 16, 80, 16, '#201d2d');
+  for (let i = 0; i < 5; i++) stone(i * 16, 23, 16, 9);
+  for (let i = 0; i < 6; i++) stone(i * 12 + 4, 16, 12, 8);
+  c.rect(16, 0, 48, 16, '#100f1d');
+  ['#9c9290', '#786f76', '#534d60', '#343045', '#211e31'].forEach((tone, i) => {
+    c.rect(16 + i * 2, i * 3, 48 - i * 4, 2, tone);
+    c.rect(
+      16 + i * 2,
+      i * 3,
+      48 - i * 4,
+      1,
+      ['#c3b5a1', '#938d90', '#676578', '#46435a', '#302c40'][i],
+    );
+  });
+  for (const x of [0, 64]) {
+    for (let i = 0; i < 4; i++) stone(x, 8 * i, 16, 8);
+    stone(x, 3, 16, 14);
+    for (let i = -4; i <= 4; i++) {
+      const h = 5 - Math.abs(i);
+      c.rect(x + 8 + i, 10 - h, 1, h * 2, '#212635');
+      if (h > 1) c.rect(x + 8 + i, 11 - h, 1, h * 2 - 2, '#56bed0');
+    }
+    c.rect(x + 7, 7, 2, 5, '#edfff8');
+    fern(c, x + 6, 30);
+  }
+  for (let x = 18; x < 63; x += 9) c.rect(x, 25, 5, 2, '#504e62');
+  c.save(out + '/hollow-steps.png');
+}
+hollowSteps();

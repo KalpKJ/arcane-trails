@@ -34,8 +34,28 @@ export const characterAnim = {
   run: (sheet: string, d: Direction) => `${sheet}-run-${d}`,
 };
 
+// Lift the shoulders and head by a pixel on inhalation. The belt, boots and
+// physics body stay fixed. Each pose uses the standing frame for its direction.
+function breathingFrames(scene: Phaser.Scene, sheet: string): string {
+  const key = sheet + '-breath';
+  const source = scene.textures.get(sheet).getSourceImage();
+  const texture = scene.textures.createCanvas(key, 48, 192);
+  if (!texture || !('naturalWidth' in source || 'getContext' in source))
+    throw new Error('Missing character sheet: ' + sheet);
+  const ctx = texture.getContext();
+  for (let row = 0; row < 4; row++) {
+    const y = row * 48;
+    ctx.drawImage(source, 0, y + 1, 48, 25, 0, y, 48, 25);
+    ctx.drawImage(source, 0, y + 25, 48, 23, 0, y + 25, 48, 23);
+    texture.add(row, 0, 0, y, 48, 48);
+  }
+  texture.refresh();
+  return key;
+}
+
 export function createAnimations(scene: Phaser.Scene): void {
-  for (const sheet of CHARACTER_SHEETS) {
+  for (const [index, sheet] of CHARACTER_SHEETS.entries()) {
+    const breath = breathingFrames(scene, sheet);
     for (const [direction, row] of Object.entries(CHARACTER_ROWS) as [Direction, number][]) {
       const first = row * FRAMES_PER_ROW;
       scene.anims.create({
@@ -48,7 +68,13 @@ export function createAnimations(scene: Phaser.Scene): void {
       });
       scene.anims.create({
         key: characterAnim.idle(sheet, direction),
-        frames: [{ key: sheet, frame: first }],
+        // Stagger the villagers. A walk or turn starts the rest period again.
+        frames: [
+          { key: sheet, frame: first, duration: 2700 + index * 147 },
+          { key: breath, frame: row, duration: 720 },
+        ],
+        frameRate: 10,
+        repeat: -1,
       });
     }
   }

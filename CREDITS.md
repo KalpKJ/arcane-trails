@@ -10,9 +10,10 @@
 
 ## Fonts
 
-| Font       | Author       | Source                                                            | Licence                   |
-| ---------- | ------------ | ----------------------------------------------------------------- | ------------------------- |
-| Silkscreen | Jason Kottke | [@fontsource/silkscreen](https://fontsource.org/fonts/silkscreen) | SIL Open Font License 1.1 |
+| Font     | Author                       | Source               | Licence                                         |
+| -------- | ---------------------------- | -------------------- | ----------------------------------------------- |
+| Alegreya | The Alegreya Project Authors | @fontsource/alegreya | [OFL 1.1](public/assets/fonts/alegreya-OFL.txt) |
+| Rubik    | The Rubik Project Authors    | @fontsource/rubik    | [OFL 1.1](public/assets/fonts/rubik-OFL.txt)    |
 
 Dev-only tools (ESLint, Prettier, Vitest, pngjs) are MIT-licensed and are not shipped in the game.
 

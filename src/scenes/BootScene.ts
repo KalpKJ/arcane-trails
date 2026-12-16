@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { UI_FONT, SoundKey, TextureKey } from '../assets';
+import { DISPLAY_FONT, UI_FONT, SoundKey, TextureKey } from '../assets';
 import { classIdFromUrl } from '../data/classes';
 import { MAP_IDS, mapPath } from '../data/maps';
 import { GameState } from '../state/GameState';
@@ -26,7 +26,7 @@ const SPRITESHEETS: readonly (readonly [string, string, number])[] = [
   [TextureKey.PlayerHunterRun, 'assets/sprites/player-hunter-run.png', CHAR_FRAME],
   [TextureKey.Crystal, 'assets/sprites/crystal.png', TILE_SIZE],
   [TextureKey.Shrine, 'assets/sprites/shrine.png', TILE_SIZE],
-  [TextureKey.Chest, 'assets/sprites/chest.png', TILE_SIZE],
+  [TextureKey.Chest, 'assets/sprites/chest.png', TILE_SIZE * 2],
   // Enemies are real art built from the PixelLab exports (tools/build-enemy-sheets.py).
   [TextureKey.Slime, 'assets/sprites/slime.png', TILE_SIZE * 2],
   [TextureKey.Wolf, 'assets/sprites/wolf.png', TILE_SIZE * 2],
@@ -68,6 +68,8 @@ export class BootScene extends Phaser.Scene {
 
     // Text drawn before the web font loads would use a fallback font and never update.
     Promise.all([
+      document.fonts.load(`700 16px "${DISPLAY_FONT}"`),
+      document.fonts.load(`500 8px "${UI_FONT}"`),
       document.fonts.load(`8px "${UI_FONT}"`),
       document.fonts.load(`700 16px "${UI_FONT}"`),
     ])

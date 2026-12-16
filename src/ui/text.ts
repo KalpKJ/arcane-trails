@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { UI_FONT } from '../assets';
+import { DISPLAY_FONT, UI_FONT } from '../assets';
 import { RENDER_SCALE } from '../config';
 
 /**
@@ -11,11 +11,12 @@ export const TEXT = {
   small: {
     fontFamily: UI_FONT,
     fontSize: '8px',
+    fontStyle: '500',
     color: '#f2ead3',
     resolution: RENDER_SCALE,
   },
   title: {
-    fontFamily: UI_FONT,
+    fontFamily: DISPLAY_FONT,
     fontSize: '16px',
     fontStyle: '700',
     color: '#f2ead3',
@@ -24,4 +25,4 @@ export const TEXT = {
 } satisfies Record<string, Phaser.Types.GameObjects.Text.TextStyle>;
 
 /** Dark outline so text stays readable over any background. */
-export const OUTLINE = { stroke: '#1a1420', strokeThickness: 2 } as const;
+export const OUTLINE = { stroke: '#1a1420', strokeThickness: 1.5 } as const;

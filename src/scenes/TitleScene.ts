@@ -56,7 +56,6 @@ export class TitleScene extends Phaser.Scene {
         .text(MENU_X, y, word, {
           ...TEXT.title,
           ...OUTLINE,
-          fontFamily: 'Georgia, serif',
           fontSize: size + 'px',
           color: '#ffe6b0',
         })
@@ -167,8 +166,8 @@ export class TitleScene extends Phaser.Scene {
   private createLabel(item: MenuItem, index: number): Phaser.GameObjects.Text {
     const label = this.add
       .text(MENU_X, MENU_TOP + index * MENU_SPACING, item.label, {
-        ...TEXT.small,
-        fontSize: '10px',
+        ...TEXT.title,
+        fontSize: '11px',
         ...OUTLINE,
       })
       .setOrigin(0.5)

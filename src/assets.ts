@@ -74,3 +74,4 @@ export const TILESET_NAME = 'placeholder';
 
 /** CSS font family of the bundled UI font (Rubik, OFL-1.1). Clean and legible at small sizes. */
 export const UI_FONT = 'Rubik';
+export const DISPLAY_FONT = 'Alegreya';

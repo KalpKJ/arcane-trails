@@ -30,7 +30,7 @@ import { OUTLINE, TEXT } from '../ui/text';
 import { distance, type Direction, type Vec2 } from '../utils/vector';
 import type { DialogueSceneData } from './DialogueScene';
 import { DungeonFeatures } from './world/DungeonFeatures';
-import { dressScenery } from './world/scenery';
+import { dressGround, dressScenery } from './world/scenery';
 
 export interface WorldSceneData {
   /** Map and spawn point to load. Defaults to where the saved game left off. */
@@ -142,6 +142,7 @@ export class WorldScene extends Phaser.Scene {
     if (!ground || !obstacles) throw new Error(`Map ${this.mapId} is missing a tile layer`);
     ground.setCollisionByProperty({ collides: true });
     obstacles.setCollisionByProperty({ collides: true });
+    dressGround(this, ground, obstacles);
     dressScenery(this, obstacles);
     this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
 
@@ -517,7 +518,7 @@ export class WorldScene extends Phaser.Scene {
     this.interactPrompt.setVisible(target !== null);
     if (!target) return;
 
-    const offset = target instanceof Npc ? 22 : 12;
+    const offset = target instanceof Npc || target instanceof Chest ? 22 : 12;
     this.interactPrompt.setPosition(target.x, target.y - offset + Math.sin(this.time.now / 150));
     if (!this.controls.justPressed('interact')) return;
     if (target instanceof Npc) this.talkTo(target);
@@ -535,7 +536,15 @@ export class WorldScene extends Phaser.Scene {
       ...this.dungeon.interactables(),
     ];
     for (const candidate of candidates) {
-      const d = distance(feet, candidate.body.center);
+      // Measure from the nearest part of the tall plinth, including its ends.
+      const centre = candidate.body.center;
+      const d =
+        candidate instanceof Chest
+          ? distance(feet, {
+              x: centre.x,
+              y: Phaser.Math.Clamp(feet.y, candidate.body.top + 7, candidate.body.bottom - 7),
+            })
+          : distance(feet, centre);
       if (d < bestDistance) {
         best = candidate;
         bestDistance = d;
