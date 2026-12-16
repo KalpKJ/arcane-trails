@@ -26,7 +26,7 @@ const SPRITESHEETS: readonly (readonly [string, string, number])[] = [
   [TextureKey.PlayerHunterRun, 'assets/sprites/player-hunter-run.png', CHAR_FRAME],
   [TextureKey.Crystal, 'assets/sprites/crystal.png', TILE_SIZE],
   [TextureKey.Shrine, 'assets/sprites/shrine.png', TILE_SIZE],
-  [TextureKey.Chest, 'assets/sprites/chest.png', TILE_SIZE],
+  [TextureKey.Chest, 'assets/sprites/chest.png', TILE_SIZE * 2],
   // Enemies are real art built from the PixelLab exports (tools/build-enemy-sheets.py).
   [TextureKey.Slime, 'assets/sprites/slime.png', TILE_SIZE * 2],
   [TextureKey.Wolf, 'assets/sprites/wolf.png', TILE_SIZE * 2],

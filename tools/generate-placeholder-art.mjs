@@ -65,7 +65,7 @@ function drawTileset() {
    * grass did. Marks wrap inside the tile so the seam stays invisible.
    */
   const ground = (ox, tones, marks, dark, light) => {
-    const n = tileNoise();
+    const n = tileNoise(5);
     for (let y = 0; y < T; y++) {
       for (let x = 0; x < T; x++) {
         const v = n(x, y);
@@ -86,7 +86,7 @@ function drawTileset() {
 
   // Textured grass base, reused by every grassy tile.
   const grass = (ox) =>
-    ground(ox, ['#4a7f35', '#50883a', '#56913f', '#5c9a45'], 6, '#3c6a2b', '#74b257');
+    ground(ox, ['#487e42', '#4e8544', '#548c48', '#58914b'], 6, '#487d40', '#689e51');
 
   // 0 grass
   grass(0);
@@ -107,11 +107,11 @@ function drawTileset() {
   }
 
   // 2 dirt path
-  ground(32, ['#9a744a', '#a37c50', '#ac8558', '#b38e60'], 5, '#86623c', '#c5a884');
+  ground(32, ['#a67e53', '#ad8659', '#b18c5e', '#b79162'], 5, '#86623c', '#c5a884');
   // two faint ruts along the way, so it reads as ground people walk on
   for (const [ry, tone] of [
-    [5, '#82613b'],
-    [11, '#82613b'],
+    [5, '#a17c50'],
+    [11, '#a17c50'],
   ]) {
     for (let x = 0; x < T; x++) if ((x + Math.floor(rand() * 2)) % 4 !== 0) c.set(32 + x, ry, tone);
   }
@@ -120,9 +120,9 @@ function drawTileset() {
     [11, 3],
     [7, 13],
   ]) {
-    c.rect(32 + px, py, 2, 2, '#938a80');
+    c.rect(32 + px, py, 2, 2, '#a18162');
     c.set(32 + px, py, '#b0a89e');
-    c.set(32 + px + 1, py + 1, '#6b645c');
+    c.set(32 + px + 1, py + 1, '#856441');
   }
 
   // 3 water (gentle depth gradient with ripples)
@@ -164,14 +164,31 @@ function drawTileset() {
     c.set(x, y, pick(leaf));
   }
 
-  // 5 rock
-  grass(80);
-  c.ellipse(80 + 8, 13, 6, 1.5, '#1c2a1a');
-  c.ellipse(80 + 8, 10, 6.5, 5, '#3a3642');
-  c.ellipse(80 + 8, 10, 5.5, 4, '#6f6a79');
-  c.ellipse(80 + 7, 8.5, 3, 2, '#9a94a6');
-  c.rect(80 + 9, 9, 1, 4, '#2e2a35');
-  c.set(80 + 6, 7, '#c2bcce');
+  // Chipped facets, a shaded right face and lichen along the ridge.
+  function rock(ox, palette) {
+    const rows = [
+      '     000000     ',
+      '   0033333200   ',
+      '  034444322210  ',
+      ' 0333333222210  ',
+      ' 03222322221110 ',
+      '032222222211110 ',
+      '032222222011210 ',
+      '032222221011110 ',
+      '022211110111110 ',
+      '021111110111100 ',
+      '011111101110020 ',
+      ' 00000000002210 ',
+      '   0110   01100 ',
+      '    00     00   ',
+    ];
+    rows.forEach((row, y) =>
+      [...row].forEach((pixel, x) => {
+        if (pixel !== ' ') c.set(ox + x, y + 2, palette[Number(pixel)]);
+      }),
+    );
+  }
+  rock(80, ['#273134', '#454953', '#747883', '#adb0a5', '#9bb85b']);
 
   // 6 bush
   grass(96);
@@ -311,7 +328,7 @@ function drawTileset() {
   const caveFloor = (ox) => {
     // Damp stone: cool, close tones so the darkness has something to sit on, and clustered
     // wear rather than scattered px (speckle under a light pool reads as dirt on the screen).
-    ground(ox, ['#3b3644', '#423d4c', '#484253', '#4e4859'], 4, '#322e3c', '#5a5366');
+    ground(ox, ['#3b3849', '#403d50', '#464256', '#4b4859'], 4, '#322e3c', '#5a5366');
     for (const [px, py] of [
       [4, 6],
       [11, 10],
@@ -358,12 +375,7 @@ function drawTileset() {
   }
 
   // 20 boulder on cave floor (blocks)
-  caveFloor(320);
-  c.ellipse(320 + 8, 13, 6, 1.5, '#17141c');
-  c.ellipse(320 + 8, 9, 6.5, 5.5, '#221e28');
-  c.ellipse(320 + 8, 9, 5.5, 4.5, '#5e5868');
-  c.ellipse(320 + 7, 8, 3, 2, '#7a7484');
-  c.set(320 + 6, 6, '#948ea0');
+  rock(320, ['#201f30', '#353247', '#625e77', '#8b8aaa', '#a6bacc']);
 
   // 21 cave mouth: a dark opening in rock, walkable (an exit sits on it)
   c.rect(336, 0, T, T, '#3a3442');
@@ -446,24 +458,46 @@ function drawTileset() {
 // Chest: 2 frames (closed, open).
 // ---------------------------------------------------------------------------
 function drawChest() {
-  const c = new PixelCanvas(T * 2, T);
-  for (const [i, open] of [
-    [0, false],
-    [1, true],
-  ]) {
-    const ox = i * T;
-    c.rect(ox + 2, 6, 12, 9, '#2a1f2e');
-    c.rect(ox + 3, 7, 10, 7, '#8a5a2b');
-    c.rect(ox + 3, 10, 10, 1, '#5e3b1c');
+  const c = new PixelCanvas(64, 32);
+  const ink = '#251b2b',
+    brass = '#d69842',
+    glint = '#ffe49c';
+  for (const x of [8, 40]) {
+    const open = x === 40;
+    // A carved plinth leaves the lock visible over an approaching character.
+    c.rect(x, 16, 16, 16, ink);
+    c.rect(x + 1, 17, 14, 14, '#454054');
+    for (const y of [17, 28]) {
+      c.rect(x + 1, y, 14, 2, '#787385');
+      c.rect(x + 1, y, 13, 1, '#a8a095');
+    }
+    for (const dx of [2, 12]) c.rect(x + dx, 20, 2, 7, '#706b77');
+    for (let i = -3; i <= 3; i++) {
+      const h = 3 - Math.abs(i);
+      c.rect(x + 8 + i, 23 - h, 1, 2 * h + 1, ink);
+      if (h) c.rect(x + 8 + i, 24 - h, 1, 2 * h - 1, brass);
+    }
+    c.rect(x, 5, 16, 11, ink);
+    c.rect(x + 1, open ? 0 : 2, 14, 7, ink);
+    c.rect(x + 2, open ? 1 : 3, 12, 5, open ? '#552e2c' : '#a64b2e');
+    c.rect(x + 2, open ? 1 : 3, 12, 1, brass);
+    c.rect(x + 1, 9, 14, 6, '#763124');
+    c.rect(x + 1, 10, 14, 2, '#aa502b');
+    c.rect(x + 1, 14, 14, 1, '#542939');
+    for (const dx of [2, 12]) {
+      c.rect(x + dx, open ? 2 : 4, 2, open ? 4 : 11, brass);
+      c.rect(x + dx, 9, 2, 6, brass);
+      c.set(x + dx, 4, glint);
+      c.set(x + dx, 13, glint);
+    }
+    c.rect(x + 1, 8, 14, 1, brass);
     if (open) {
-      c.rect(ox + 3, 7, 10, 3, '#2a1f2e');
-      c.rect(ox + 2, 2, 12, 4, '#2a1f2e');
-      c.rect(ox + 3, 3, 10, 2, '#a06a35');
-      c.rect(ox + 5, 8, 6, 1, '#ffd75e');
+      c.rect(x + 1, 6, 14, 3, ink);
+      c.rect(x + 4, 7, 7, 1, glint);
     } else {
-      c.rect(ox + 2, 4, 12, 3, '#2a1f2e');
-      c.rect(ox + 3, 5, 10, 2, '#a06a35');
-      c.rect(ox + 7, 9, 2, 3, '#e8c46a');
+      c.rect(x + 6, 7, 4, 5, ink);
+      c.rect(x + 7, 8, 2, 3, glint);
+      c.set(x + 8, 10, brass);
     }
   }
   c.save(path.join(OUT, 'sprites/chest.png'));

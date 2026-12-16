@@ -29,8 +29,8 @@ export class Chest extends Phaser.Physics.Arcade.Sprite {
     super(scene, x, y, TextureKey.Chest, Frame.Closed);
     scene.add.existing(this);
     scene.physics.add.existing(this, true);
-    this.body.setSize(12, 8).setOffset(2, 7);
-    this.setDepth(y);
+    this.body.setSize(16, 30).setOffset(8, 2);
+    this.setDepth(this.body.bottom);
   }
 
   get isOpen(): boolean {
