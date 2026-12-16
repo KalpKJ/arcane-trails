@@ -122,7 +122,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     // Collide with the feet only, so the head can overlap things "behind" the player.
     // Offsets are for the 48x48 character frame; the figure's feet sit around y=34-42.
-    this.body.setSize(14, 8).setOffset(17, 34);
+    this.body.setSize(14, 12).setOffset(17, 30);
     this.setCollideWorldBounds(true);
     this.play(characterAnim.idle(this.texture.key, this.facing));
   }
@@ -190,7 +190,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     this.updateAnimation();
     this.updateInvulnerabilityFlicker(time);
-    this.setDepth(this.y);
+    // Compare the soles with the bases of scenery, never the centre of the torso.
+    this.setDepth(this.body.bottom);
   }
 
   /** Returns true if the hit landed (false while invulnerable or dead). */

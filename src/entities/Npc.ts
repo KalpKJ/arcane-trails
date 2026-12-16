@@ -30,7 +30,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     scene.physics.add.existing(this, true);
     // Feet of the 48x48 character frame (matches Player).
     this.body.setSize(14, 8).setOffset(17, 34);
-    this.setDepth(y);
+    this.setDepth(this.body.bottom);
     this.face(facing);
 
     this.marker = scene.add
