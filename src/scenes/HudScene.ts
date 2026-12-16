@@ -8,16 +8,17 @@ import { InputMap, type Action } from '../systems/InputMap';
 import { settings } from '../systems/settings';
 import { keyFor } from '../ui/keys';
 import { OUTLINE, TEXT } from '../ui/text';
+import { panel } from '../ui/panel';
 
 /** Scenes that pause the world themselves and handle Esc on their own. */
 const MENU_SCENES = ['Inventory', 'Dialogue', 'Shop', 'Pause', 'Settings'];
-const MARGIN = 6;
-const BAR_WIDTH = 72;
-const HP_BAR_Y = 18;
+const MARGIN = 10;
+const BAR_WIDTH = 65;
+const HP_BAR_Y = 23;
 const HP_BAR_HEIGHT = 6;
-const RESOURCE_BAR_Y = 28;
+const RESOURCE_BAR_Y = 33;
 const RESOURCE_BAR_HEIGHT = 4;
-const XP_BAR_Y = 35;
+const XP_BAR_Y = 41;
 const XP_BAR_HEIGHT = 2;
 const XP_COLOUR = 0xe8c46a;
 const TOAST_TOP = 8;
@@ -71,7 +72,21 @@ export class HudScene extends Phaser.Scene {
     this.lastStatusKey = '';
     this.toasts = [];
 
-    this.className = this.add.text(MARGIN, MARGIN, '', { ...TEXT.small, ...OUTLINE });
+    panel(this, 3, 4, 119, 44);
+    panel(this, GAME_WIDTH - 68, 4, 65, 21);
+    const coin = this.add.graphics();
+    coin.fillStyle(0xb47532).fillRect(GAME_WIDTH - 59, 11, 7, 8);
+    coin
+      .fillStyle(0xffd563)
+      .fillRect(GAME_WIDTH - 60, 12, 9, 5)
+      .fillRect(GAME_WIDTH - 58, 10, 5, 9);
+    coin.fillStyle(0xc1832f).fillRect(GAME_WIDTH - 57, 12, 3, 5);
+    coin.fillStyle(0xfff2ba).fillRect(GAME_WIDTH - 58, 12, 2, 3);
+    this.className = this.add.text(MARGIN, MARGIN - 1, '', {
+      ...TEXT.small,
+      color: '#ffdf9c',
+      fontStyle: 'bold',
+    });
     this.bars = this.add.graphics();
     const valueStyle = { ...TEXT.small, ...OUTLINE };
     this.hpText = this.add.text(MARGIN + BAR_WIDTH + 5, HP_BAR_Y - 2, '', valueStyle);
@@ -97,10 +112,10 @@ export class HudScene extends Phaser.Scene {
       .text(GAME_WIDTH - MARGIN, MARGIN, '', { ...TEXT.small, ...OUTLINE, color: '#ffd75e' })
       .setOrigin(1, 0);
     this.questName = this.add
-      .text(GAME_WIDTH - MARGIN, MARGIN + 24, '', { ...TEXT.small, ...OUTLINE, color: '#ffd75e' })
+      .text(GAME_WIDTH - MARGIN, MARGIN + 28, '', { ...TEXT.small, ...OUTLINE, color: '#ffd75e' })
       .setOrigin(1, 0);
     this.questObjective = this.add
-      .text(GAME_WIDTH - MARGIN, MARGIN + 35, '', {
+      .text(GAME_WIDTH - MARGIN, MARGIN + 39, '', {
         ...TEXT.small,
         ...OUTLINE,
         align: 'right',
@@ -112,7 +127,7 @@ export class HudScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setAlpha(0);
     this.muteIcon = this.add
-      .text(GAME_WIDTH - MARGIN, MARGIN + 11, 'MUTED', { ...TEXT.small, ...OUTLINE })
+      .text(GAME_WIDTH - MARGIN, MARGIN + 16, 'MUTED', { ...TEXT.small, ...OUTLINE })
       .setOrigin(1, 0)
       .setVisible(this.sound.mute);
 
@@ -245,12 +260,14 @@ export class HudScene extends Phaser.Scene {
       .fillRect(MARGIN, y, BAR_WIDTH, height)
       .fillStyle(colour)
       .fillRect(MARGIN, y, width, height);
+    if (height > 2 && width > 0) this.bars.fillStyle(0xffffff, 0.33).fillRect(MARGIN, y, width, 1);
   }
 
   /** A slot labelled with the key currently bound to `action` (kept up to date on remap). */
   private createSlot(x: number, y: number, action: Action): SlotView {
+    panel(this, x - SLOT_SIZE / 2 - 2, y - SLOT_SIZE / 2 - 2, SLOT_SIZE + 4, SLOT_SIZE + 4);
     const frame = this.add
-      .rectangle(x, y, SLOT_SIZE, SLOT_SIZE, 0x2a2438, 0.9)
+      .rectangle(x, y, SLOT_SIZE, SLOT_SIZE, 0x182335, 0.9)
       .setStrokeStyle(1, 0x8a7fa8);
     const icon = this.add.image(x, y, '__DEFAULT').setScale(1.5);
     // The shade covers the slot from the top and shrinks as the cooldown runs out.
@@ -295,10 +312,12 @@ export class HudScene extends Phaser.Scene {
 
   private createControlsHint(): void {
     this.hint = this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT - 44, '', {
+      .text(GAME_WIDTH / 2, GAME_HEIGHT - 48, '', {
         ...TEXT.small,
         ...OUTLINE,
         align: 'center',
+        backgroundColor: '#111724df',
+        padding: { x: 6, y: 3 },
         lineSpacing: 2,
       })
       .setOrigin(0.5, 1);
