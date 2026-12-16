@@ -4,6 +4,7 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { playSfx } from '../systems/audio';
 import { InputMap } from '../systems/InputMap';
 import { OUTLINE, TEXT } from '../ui/text';
+import { panel } from '../ui/panel';
 
 export interface DialogueSceneData {
   speaker: string;
@@ -42,18 +43,15 @@ export class DialogueScene extends Phaser.Scene {
     const top = GAME_HEIGHT - BOX_HEIGHT - BOX_MARGIN;
     const left = BOX_MARGIN;
     const width = GAME_WIDTH - BOX_MARGIN * 2;
-    this.add
-      .rectangle(left, top, width, BOX_HEIGHT, 0x1a1420, 0.94)
-      .setOrigin(0)
-      .setStrokeStyle(1, 0x8a7fa8);
+    panel(this, left, top, width, BOX_HEIGHT);
 
-    // Portrait: the speaker's sprite, scaled up, in a frame.
+    // Portrait: the speaker's sprite, centred in a frame.
     const portraitX = left + 8 + PORTRAIT_SIZE / 2;
     const portraitY = top + BOX_HEIGHT / 2;
     this.add
       .rectangle(portraitX, portraitY, PORTRAIT_SIZE, PORTRAIT_SIZE, 0x2a2438)
       .setStrokeStyle(1, 0x5a5070);
-    this.add.image(portraitX, portraitY + 2, data.portrait, 0).setScale(3);
+    this.add.image(portraitX, portraitY + 2, data.portrait, 0);
 
     const textLeft = left + PORTRAIT_SIZE + 18;
     this.add.text(textLeft, top + 6, data.speaker, { ...TEXT.small, ...OUTLINE, color: '#ffd75e' });

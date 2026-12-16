@@ -71,7 +71,7 @@ export class MenuList {
       const text = item.onAdjust && active ? `< ${label} >` : label;
       const row = this.rows[index];
       if (!row) return;
-      row.setText(active && !item.onAdjust ? `> ${text}` : text);
+      row.setText(active && !item.onAdjust ? `◆  ${text}` : text);
       row.setColor(active ? SELECTED : NORMAL);
     });
   }

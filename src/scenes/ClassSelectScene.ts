@@ -7,6 +7,7 @@ import { GameState } from '../state/GameState';
 import { playSfx } from '../systems/audio';
 import { InputMap } from '../systems/InputMap';
 import { OUTLINE, TEXT } from '../ui/text';
+import { panel } from '../ui/panel';
 
 const CHOICES: ClassDef[] = [ARCANIST, HUNTER];
 const CARD_WIDTH = 176;
@@ -42,6 +43,11 @@ export class ClassSelectScene extends Phaser.Scene {
     this.input.enabled = true;
     this.input.setDefaultCursor('default');
 
+    this.add
+      .image(0, 0, 'title-forest')
+      .setOrigin(0)
+      .setDisplaySize(GAME_WIDTH, GAME_HEIGHT)
+      .setAlpha(0.22);
     this.add
       .text(GAME_WIDTH / 2, 16, '"So. What did they train you as?"', {
         ...TEXT.title,
@@ -90,8 +96,9 @@ export class ClassSelectScene extends Phaser.Scene {
 
   private createCard(x: number, classDef: ClassDef, index: number): Card {
     const centre = x + CARD_WIDTH / 2;
+    panel(this, x - 3, CARD_TOP - 3, CARD_WIDTH + 6, CARD_HEIGHT + 6);
     const frame = this.add
-      .rectangle(x, CARD_TOP, CARD_WIDTH, CARD_HEIGHT, 0x2a2438, 0.95)
+      .rectangle(x, CARD_TOP, CARD_WIDTH, CARD_HEIGHT, 0x1d2939, 0.95)
       .setOrigin(0)
       .setStrokeStyle(1, 0x5a5070)
       .setInteractive({ useHandCursor: true });
@@ -150,7 +157,7 @@ export class ClassSelectScene extends Phaser.Scene {
       const classDef = CHOICES[i];
       if (!classDef) return;
       card.frame.setStrokeStyle(active ? 2 : 1, active ? 0xe8c46a : 0x5a5070);
-      card.frame.setFillStyle(active ? 0x352d48 : 0x2a2438, 0.95);
+      card.frame.setFillStyle(active ? 0x352d48 : 0x1d2939, 0.95);
       card.sprite.play(
         active
           ? characterAnim.walk(classDef.texture, 'down')

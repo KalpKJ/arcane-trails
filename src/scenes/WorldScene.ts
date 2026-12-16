@@ -30,6 +30,7 @@ import { OUTLINE, TEXT } from '../ui/text';
 import { distance, type Direction, type Vec2 } from '../utils/vector';
 import type { DialogueSceneData } from './DialogueScene';
 import { DungeonFeatures } from './world/DungeonFeatures';
+import { dressScenery } from './world/scenery';
 
 export interface WorldSceneData {
   /** Map and spawn point to load. Defaults to where the saved game left off. */
@@ -141,6 +142,7 @@ export class WorldScene extends Phaser.Scene {
     if (!ground || !obstacles) throw new Error(`Map ${this.mapId} is missing a tile layer`);
     ground.setCollisionByProperty({ collides: true });
     obstacles.setCollisionByProperty({ collides: true });
+    dressScenery(this, obstacles);
     this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
 
     this.spawnPoint = this.findSpawnPoint(map, spawnName);
@@ -303,7 +305,10 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private setUpCollisions(walls: TileLayer[], obstacles: TileLayer): void {
-    const objects = [...this.chests, ...this.npcs, ...this.dungeon.solids];
+    // The group drops destroyed chests from all three colliders.
+    const chestGroup = this.physics.add.staticGroup();
+    chestGroup.addMultiple(this.chests);
+    const objects = [chestGroup, ...this.npcs, ...this.dungeon.solids];
     const solids = [...walls, ...objects];
     this.physics.add.collider(this.player, solids);
     this.physics.add.collider(this.enemies, solids);
@@ -396,20 +401,20 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private createChests(map: Phaser.Tilemaps.Tilemap): Chest[] {
-    return this.objectsOfType(map, 'chest').map((obj) => {
+    return this.objectsOfType(map, 'chest').flatMap((obj) => {
+      const chestId = `${this.mapId}/${obj.name || obj.id}`;
+      if (this.state.openedChests.has(chestId)) return [];
       const itemId = property(obj, 'itemId');
       const gold = property(obj, 'gold');
       if (itemId !== undefined && !isItemId(itemId)) {
         console.warn(`Chest ${obj.id} has unknown itemId`, itemId);
       }
-      const chestId = `${this.mapId}/${obj.name || obj.id}`;
       return new Chest(
         this,
         obj.x ?? 0,
         obj.y ?? 0,
         { itemId: isItemId(itemId) ? itemId : null, gold: typeof gold === 'number' ? gold : 0 },
         chestId,
-        this.state.openedChests.has(chestId),
       );
     });
   }
@@ -551,7 +556,13 @@ export class WorldScene extends Phaser.Scene {
     this.state.openedChests.add(chest.chestId);
     playSfx(this, SoundKey.ChestOpen, 0.5);
     this.burst(chest.x, chest.y - 4, LEVEL_UP_TINTS, 10);
-    this.dropLoot(chest.x, chest.y + 6, contents.gold, contents.itemId ? [contents.itemId] : []);
+    // Save the reward with the opened flag, even if the player leaves mid-animation.
+    this.chests = this.chests.filter((other) => other !== chest);
+    if (contents.gold > 0) {
+      this.player.inventory.addGold(contents.gold);
+      this.toast(`+${contents.gold} gold`, '#ffd75e');
+    }
+    if (contents.itemId) this.receiveItem(contents.itemId);
     this.saveGame();
   }
 
@@ -711,6 +722,14 @@ export class WorldScene extends Phaser.Scene {
     return pickup;
   }
 
+  private receiveItem(id: ItemId): void {
+    this.player.inventory.add(id);
+    playSfx(this, SoundKey.ItemPickup, 0.4);
+    const item = getItem(id);
+    const usable = this.player.inventory.canEquip(id).ok;
+    this.toast(`Found ${item.name}${usable ? ' - press I to equip' : ''}`, '#9fe8ff');
+  }
+
   private collect(pickup: Pickup): void {
     if (!pickup.canBeCollected || !this.player.isAlive) return;
     const { contents } = pickup;
@@ -738,11 +757,7 @@ export class WorldScene extends Phaser.Scene {
         this.toast('Found a health potion', '#ff9a9a');
         break;
       case 'item': {
-        this.player.inventory.add(contents.id);
-        playSfx(this, SoundKey.ItemPickup, 0.4);
-        const item = getItem(contents.id);
-        const usable = this.player.inventory.canEquip(contents.id).ok;
-        this.toast(`Found ${item.name}${usable ? ' - press I to equip' : ''}`, '#9fe8ff');
+        this.receiveItem(contents.id);
         this.saveGame();
         break;
       }

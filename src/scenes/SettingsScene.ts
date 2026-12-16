@@ -13,6 +13,7 @@ import {
 import { MenuList, type MenuItem } from '../ui/MenuList';
 import { prettyKey } from '../ui/keys';
 import { OUTLINE, TEXT } from '../ui/text';
+import { panel } from '../ui/panel';
 
 export interface SettingsSceneData {
   /** The scene that opened this one; it is woken (or resumed) on close. */
@@ -43,7 +44,7 @@ export class SettingsScene extends Phaser.Scene {
     this.controls = new InputMap(this);
     this.input.setDefaultCursor('default');
 
-    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x14121b, 0.96).setOrigin(0);
+    panel(this, 1, 1, GAME_WIDTH - 2, GAME_HEIGHT - 2, 0.97);
     this.add
       .text(GAME_WIDTH / 2, 12, 'Settings', { ...TEXT.title, ...OUTLINE, color: '#e8c46a' })
       .setOrigin(0.5, 0);

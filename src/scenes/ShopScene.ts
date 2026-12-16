@@ -10,6 +10,7 @@ import { playSfx } from '../systems/audio';
 import { InputMap } from '../systems/InputMap';
 import { OUTLINE, TEXT } from '../ui/text';
 import type { WorldScene } from './WorldScene';
+import { panel } from '../ui/panel';
 
 type Tab = 'buy' | 'sell';
 
@@ -55,7 +56,7 @@ export class ShopScene extends Phaser.Scene {
     this.message = '';
     this.input.setDefaultCursor('default');
 
-    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x14121b, 0.94).setOrigin(0);
+    panel(this, 1, 1, GAME_WIDTH - 2, GAME_HEIGHT - 2, 0.97);
     this.add.rectangle(RIGHT - 10, 30, 1, GAME_HEIGHT - 56, 0x5a5070).setOrigin(0);
     this.add.text(LEFT, 10, "Tobin's Supplies", { ...TEXT.title, ...OUTLINE, color: '#e8c46a' });
     this.add
