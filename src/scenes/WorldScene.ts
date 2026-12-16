@@ -30,6 +30,7 @@ import { OUTLINE, TEXT } from '../ui/text';
 import { distance, type Direction, type Vec2 } from '../utils/vector';
 import type { DialogueSceneData } from './DialogueScene';
 import { DungeonFeatures } from './world/DungeonFeatures';
+import { dressScenery } from './world/scenery';
 
 export interface WorldSceneData {
   /** Map and spawn point to load. Defaults to where the saved game left off. */
@@ -141,6 +142,7 @@ export class WorldScene extends Phaser.Scene {
     if (!ground || !obstacles) throw new Error(`Map ${this.mapId} is missing a tile layer`);
     ground.setCollisionByProperty({ collides: true });
     obstacles.setCollisionByProperty({ collides: true });
+    dressScenery(this, obstacles);
     this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
 
     this.spawnPoint = this.findSpawnPoint(map, spawnName);

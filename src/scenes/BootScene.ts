@@ -6,6 +6,7 @@ import { GameState } from '../state/GameState';
 import { GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE, TILE_SIZE } from '../config';
 import { createAnimations } from '../entities/animations';
 import { createGeneratedTextures } from './generatedTextures';
+import { SCENERY } from './world/scenery';
 
 /** People (both classes and every villager) use detailed 48x48 frames. */
 const CHAR_FRAME = TILE_SIZE * 3;
@@ -38,6 +39,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
+    for (const key of SCENERY) this.load.image(key, 'assets/sprites/' + key + '.png');
     this.load.image('title-forest', 'assets/title.webp');
     // Boot starts before main.ts can attach its camera hook, so scale this one here:
     // the loading screen is drawn during preload and would otherwise sit unscaled.
