@@ -108,6 +108,13 @@ objects.point('Tobin', 'npc', shopDoor.x + 1, shopDoor.y + 1, {
   facing: 'down',
 });
 objects.point('Old Hessa', 'npc', 21, 24, { npcId: 'villager', facing: 'right' });
+// Elin, once she has been brought out of the Hollow. Placed by the plaza's north edge so the
+// player walks past her on the way to report to Mira.
+objects.point('Elin', 'npc', 25, 17, {
+  npcId: 'herbalist',
+  facing: 'down',
+  needsFlag: 'elin-rescued',
+});
 
 writeMap('willowbrook', {
   ground,
