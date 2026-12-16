@@ -25,10 +25,8 @@ export class Chest extends Phaser.Physics.Arcade.Sprite {
     private readonly contents: ChestContents,
     /** Unique within the map; used to remember that the chest was opened. */
     readonly chestId: string,
-    alreadyOpened: boolean,
   ) {
-    super(scene, x, y, TextureKey.Chest, alreadyOpened ? Frame.Open : Frame.Closed);
-    this.opened = alreadyOpened;
+    super(scene, x, y, TextureKey.Chest, Frame.Closed);
     scene.add.existing(this);
     scene.physics.add.existing(this, true);
     this.body.setSize(12, 8).setOffset(2, 7);
@@ -43,8 +41,21 @@ export class Chest extends Phaser.Physics.Arcade.Sprite {
   open(): ChestContents | null {
     if (this.opened) return null;
     this.opened = true;
+    this.disableBody(false, false);
     this.setFrame(Frame.Open);
     this.scene.tweens.add({ targets: this, scaleY: { from: 1.25, to: 1 }, duration: 200 });
+    // Keep the lid visible for a beat, then dissolve the chest from the top down.
+    this.scene.tweens.add({
+      targets: this,
+      delay: 450,
+      duration: 1450,
+      alpha: 0,
+      onUpdate: () => {
+        const gone = Math.floor(this.height * (1 - this.alpha));
+        this.setCrop(0, gone, this.width, this.height - gone);
+      },
+      onComplete: () => this.destroy(),
+    });
     return this.contents;
   }
 }
