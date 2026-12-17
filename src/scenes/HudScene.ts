@@ -390,7 +390,10 @@ export class HudScene extends Phaser.Scene {
   }
 
   /** Fades the area's name in and out when entering a map. */
-  private showArea(name: string): void {
+  private showArea(name: string, map: string): void {
+    // Keep the reveal and the ladder clear of the opening tutorial.
+    this.hint.setVisible(map !== 'old-well');
+    this.areaTitle.setY(map === 'old-well' ? 16 : 84);
     this.tweens.killTweensOf(this.areaTitle);
     this.areaTitle.setText(name).setAlpha(0);
     this.tweens.chain({

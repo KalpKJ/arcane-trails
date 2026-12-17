@@ -287,7 +287,7 @@ export const NPCS: Record<NpcId, NpcDef> = {
     id: 'child-boy',
     name: 'Tam',
     texture: TextureKey.NpcChildBoy,
-    wanderRadius: 40,
+    wanderRadius: 24,
     dialogue: [
       {
         when: { quest: 'slime-bounty', status: 'complete' },
@@ -297,10 +297,7 @@ export const NPCS: Record<NpcId, NpcDef> = {
         ],
       },
       {
-        lines: [
-          "Stand back. I'm clearing the road.",
-          'That is what the guild does. Rowan said so, nearly.',
-        ],
+        lines: ['Bree and I take turns calling Pip.', 'He always runs to whoever has the biscuit.'],
       },
     ],
   },
@@ -308,7 +305,7 @@ export const NPCS: Record<NpcId, NpcDef> = {
     id: 'child-girl',
     name: 'Bree',
     texture: TextureKey.NpcChildGirl,
-    wanderRadius: 40,
+    wanderRadius: 24,
     dialogue: [
       {
         // She has no idea what she is describing. Nobody in Willowbrook does yet.

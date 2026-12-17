@@ -10,7 +10,7 @@ export const GameEvent = {
   LevelUp: 'level-up',
   /** (tracker: QuestTracker | null) - the quest shown on the HUD. */
   QuestTracker: 'quest-tracker',
-  /** (name: string) - the player entered a new area. */
+  /** (name: string, map: MapId) - the player entered a new area. */
   AreaEntered: 'area-entered',
   /** (bar: BossBar | null) - show, update or hide the boss health bar. */
   BossBar: 'boss-bar',

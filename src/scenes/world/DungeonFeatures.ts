@@ -43,7 +43,7 @@ export class DungeonFeatures {
   constructor(
     private readonly scene: Phaser.Scene,
     map: Phaser.Tilemaps.Tilemap,
-    mapId: MapId,
+    private readonly mapId: MapId,
     private readonly state: GameState,
     private readonly services: DungeonServices,
   ) {
@@ -194,10 +194,10 @@ export class DungeonFeatures {
   }
 
   private lights(player: Player): LightSource[] {
-    const lights: LightSource[] = [
-      { x: player.x, y: player.y, radius: LIGHT_RADIUS.player },
-      ...this.staticLights,
-    ];
+    // The learned spell lights the well passively, so the ladder stays visible even at zero mana.
+    const radius =
+      this.mapId === 'old-well' && this.knowsLightOrb ? LIGHT_RADIUS.withOrb : LIGHT_RADIUS.player;
+    const lights: LightSource[] = [{ x: player.x, y: player.y, radius }, ...this.staticLights];
     if (this.orb) lights.push({ x: this.orb.x, y: this.orb.y, radius: LIGHT_RADIUS.withOrb });
     for (const crystal of this.crystals) {
       if (crystal.isLit) lights.push({ x: crystal.x, y: crystal.y, radius: CRYSTAL_LIGHT_RADIUS });

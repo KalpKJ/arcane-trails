@@ -194,6 +194,7 @@ export const MAP_MUSIC: Record<MapId, TrackId> = {
   supplies: 'village',
   'whispering-woods': 'woods',
   'whisperroot-hollow': 'hollow',
+  'old-well': 'hollow',
 };
 
 export const TITLE_MUSIC: TrackId = 'title';

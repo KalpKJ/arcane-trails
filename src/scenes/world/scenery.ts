@@ -1,6 +1,19 @@
 import Phaser from 'phaser';
 
-export const SCENERY = ['hollow-steps', 'oak-1', 'oak-2', 'house-8', 'house-9', 'house-12'];
+export const SCENERY = [
+  'spring',
+  'herbs',
+  'well',
+  'shack',
+  'pip',
+  'pip-run',
+  'hollow-steps',
+  'oak-1',
+  'oak-2',
+  'house-8',
+  'house-9',
+  'house-12',
+];
 
 // Tiled global IDs start at 1. Keep the underlying tiles for collision and pathfinding.
 const CROWN = 25;
