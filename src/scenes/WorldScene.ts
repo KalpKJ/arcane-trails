@@ -4,7 +4,7 @@ import { ABILITY_FLAG } from '../data/classes';
 import { getItem, isItemId, type ItemId } from '../data/items';
 import { MAP_MUSIC } from '../data/music';
 import { isMapId, MAP_REQUIRES, type MapId } from '../data/maps';
-import { isNpcId, NPCS, pickDialogue, type DialogueEntry } from '../data/npcs';
+import { isNpcId, NPCS, pickDialogue, placementVisible, type DialogueEntry } from '../data/npcs';
 import { QUESTS } from '../data/quests';
 import { Chest } from '../entities/Chest';
 import { Shrine } from '../entities/dungeon';
@@ -427,6 +427,14 @@ export class WorldScene extends Phaser.Scene {
         console.warn(`Skipping NPC object ${obj.id}: unknown npcId`, id);
         return [];
       }
+      const needsFlag = property(obj, 'needsFlag');
+      const hiddenByFlag = property(obj, 'hiddenByFlag');
+      const visible = placementVisible(
+        this.state.flags,
+        typeof needsFlag === 'string' ? needsFlag : undefined,
+        typeof hiddenByFlag === 'string' ? hiddenByFlag : undefined,
+      );
+      if (!visible) return [];
       const facing = property(obj, 'facing');
       const direction: Direction =
         facing === 'up' || facing === 'left' || facing === 'right' ? facing : 'down';
@@ -597,6 +605,7 @@ export class WorldScene extends Phaser.Scene {
         this.toast(`New quest: ${QUESTS[action.quest].name}`, '#ffd75e');
       }
       if (action.type === 'openShop') openShop = true;
+      if (action.type === 'setFlag') this.state.flags.add(action.flag);
     }
     this.notifyQuests({ type: 'talk', npcId: npc.def.id });
     this.refreshQuestMarkers();

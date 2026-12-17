@@ -87,7 +87,11 @@ objects.point('crystal-deep', 'crystal', 3, 28);
 objects.rect('hollow-barrier', 'barrier', 16, 12, 4, 1);
 
 objects.point('mire-heart', 'enemy', 17, 6, { enemyId: 'mire-heart' });
-objects.point('Elin', 'npc', 17, 3, { npcId: 'herbalist', facing: 'down' });
+objects.point('Elin', 'npc', 17, 3, {
+  npcId: 'herbalist',
+  facing: 'down',
+  hiddenByFlag: 'elin-rescued',
+});
 for (const [x, y] of [
   [20, 18],
   [8, 21],

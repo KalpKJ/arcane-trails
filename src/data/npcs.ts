@@ -13,7 +13,30 @@ export interface DialogueCondition {
   status: QuestStatus | 'waiting-on-me';
 }
 
-export type DialogueAction = { type: 'startQuest'; quest: QuestId } | { type: 'openShop' };
+export type DialogueAction =
+  { type: 'startQuest'; quest: QuestId } | { type: 'openShop' } | { type: 'setFlag'; flag: string };
+
+/**
+ * Set once the player has reached Elin in the Hollow and spoken to her. She is placed in the
+ * Hollow until it is set and in Willowbrook afterwards, so she walks home instead of standing
+ * in a cave saying she is about to.
+ */
+export const ELIN_RESCUED = 'elin-rescued';
+
+/**
+ * Whether a placement of an NPC exists right now. A character can be listed in more than one
+ * map and appear only in the one the story has reached: Elin waits in the Hollow until she is
+ * found, then stands in Willowbrook. Map objects carry `needsFlag` / `hiddenByFlag`.
+ */
+export function placementVisible(
+  flags: ReadonlySet<string>,
+  needsFlag?: string,
+  hiddenByFlag?: string,
+): boolean {
+  if (needsFlag !== undefined && !flags.has(needsFlag)) return false;
+  if (hiddenByFlag !== undefined && flags.has(hiddenByFlag)) return false;
+  return true;
+}
 
 export interface DialogueEntry {
   when?: DialogueCondition;
@@ -140,6 +163,7 @@ export const NPCS: Record<NpcId, NpcDef> = {
     dialogue: [
       {
         when: { quest: 'into-the-hollow', status: 'waiting-on-me' },
+        actions: [{ type: 'setFlag', flag: ELIN_RESCUED }],
         lines: [
           "You beat it? The Mire Heart... I've never seen a creature like that.",
           'It was feeding on the old magic down here. The crystals, the shrine - all of it waking up.',
@@ -152,9 +176,11 @@ export const NPCS: Record<NpcId, NpcDef> = {
         lines: ['Careful! It nearly had me. Stay out of the shadows it throws on the ground!'],
       },
       {
+        // Only reached once she is home: in the Hollow the entries above always match.
         lines: [
-          "I'll head home once my legs stop shaking. Thank you, adventurer.",
-          'The guild should hear about the magic waking down here.',
+          'Still here, and still shaking a little. Thank you for that.',
+          'I have been going over what I saw down there, and it will not sit right.',
+          'Whatever is pulling at the old magic, it was not that creature. It was only feeding.',
         ],
       },
     ],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NPCS, pickDialogue } from '../data/npcs';
+import { ELIN_RESCUED, NPCS, pickDialogue, placementVisible } from '../data/npcs';
 import { QuestLog } from './QuestLog';
 
 describe('QuestLog', () => {
@@ -101,6 +101,29 @@ describe('pickDialogue', () => {
     });
     log.notify({ type: 'talk', npcId: 'guildmaster' });
     expect(pickDialogue(rowan, log).when).toBeUndefined();
+  });
+
+  it('sets the rescued flag when Elin is found in the Hollow', () => {
+    const log = new QuestLog();
+    log.start('into-the-hollow');
+    log.notify({ type: 'reach', zone: 'hollow-entrance' });
+    log.notify({ type: 'kill', enemyId: 'mire-heart' });
+    // Her rescue speech is what moves her home: the flag gates both map placements.
+    const entry = pickDialogue(NPCS.herbalist, log);
+    expect(entry.actions).toEqual([{ type: 'setFlag', flag: ELIN_RESCUED }]);
+  });
+
+  it('places a character in the map the story has reached', () => {
+    const none = new Set<string>();
+    const rescued = new Set([ELIN_RESCUED]);
+    // the Hollow placement carries hiddenByFlag, the Willowbrook one needsFlag
+    expect(placementVisible(none, undefined, ELIN_RESCUED)).toBe(true);
+    expect(placementVisible(none, ELIN_RESCUED, undefined)).toBe(false);
+    expect(placementVisible(rescued, undefined, ELIN_RESCUED)).toBe(false);
+    expect(placementVisible(rescued, ELIN_RESCUED, undefined)).toBe(true);
+    // an ordinary placement with neither property is always there
+    expect(placementVisible(none)).toBe(true);
+    expect(placementVisible(rescued)).toBe(true);
   });
 
   it('gives every NPC a fallback entry', () => {
