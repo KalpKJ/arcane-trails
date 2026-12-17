@@ -90,7 +90,7 @@ objects.point('mire-heart', 'enemy', 17, 6, { enemyId: 'mire-heart' });
 objects.point('Elin', 'npc', 17, 3, {
   npcId: 'herbalist',
   facing: 'down',
-  hiddenByFlag: 'elin-rescued',
+  hiddenByFlag: 'elin-home',
 });
 for (const [x, y] of [
   [20, 18],
