@@ -106,7 +106,7 @@ Bindings live in `src/systems/InputMap.ts` (`DEFAULT_BINDINGS`).
 ## Placeholder art
 
 Run `npm run assets:village` to regenerate Willowbrook, its landmarks and the old well.
-Run `npm run assets:interiors` to regenerate the five Willowbrook room maps and their pixel art.
+Run `npm run assets:interiors` to regenerate the five Willowbrook room maps, their pixel art and the wake-up sprites.
 The outdoor maps use `npm run assets:placeholder`. Generate sound effects with
 `npm run assets:sfx` (see `tools/`). Projectile and particle textures are drawn in code
 (`src/scenes/generatedTextures.ts`). Real sprites can

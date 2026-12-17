@@ -105,6 +105,7 @@ export class WorldScene extends Phaser.Scene {
   private exits: Area[] = [];
   private ambience?: (time: number, delta: number) => void;
   private darkWell = false;
+  private wardrobe?: Area;
   private doors: Area[] = [];
   private zones: Area[] = [];
   /** Zones the player is standing in, so entering triggers once per visit. */
@@ -174,6 +175,7 @@ export class WorldScene extends Phaser.Scene {
       save: () => this.saveGame(),
     });
     this.exits = this.areasOfType(map, 'exit');
+    this.wardrobe = this.areasOfType(map, 'wardrobe')[0];
     this.doors = this.areasOfType(map, 'door');
     this.zones = this.areasOfType(map, 'zone');
     this.projectiles = this.physics.add.group({
@@ -289,7 +291,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.physics.world.isPaused) this.unfreeze();
 
     this.controls.update();
-    if (this.controls.justPressed('inventory') && this.player.isAlive) {
+    if (!this.state.needsOutfit && this.controls.justPressed('inventory') && this.player.isAlive) {
       this.openOverlay('Inventory');
       return;
     }
@@ -517,6 +519,7 @@ export class WorldScene extends Phaser.Scene {
     if (!this.player.isAlive) return;
     const { x, y } = this.player.body.center;
 
+    if (this.state.needsOutfit) return;
     const exit = this.exits.find((area) => area.rect.contains(x, y));
     if (exit?.targetMap) {
       const refusal = this.exitRefusal(exit.targetMap);
@@ -575,6 +578,22 @@ export class WorldScene extends Phaser.Scene {
 
   private updateInteraction(): void {
     const feet = this.player.body.center;
+    if (this.state.needsOutfit && this.wardrobe) {
+      const rect = this.wardrobe.rect;
+      const near = rect.contains(feet.x, feet.y);
+      this.interactPrompt
+        .setPosition(rect.centerX, rect.top - 48)
+        .setVisible(true)
+        .setText(near ? keyFor('interact') + '  Get dressed' : 'Wardrobe  ◆');
+      if (near && this.controls.justPressed('interact')) {
+        this.state.dress();
+        this.interactPrompt.setVisible(false);
+        playSfx(this, SoundKey.UiConfirm, 0.35);
+        this.burst(this.player.x, this.player.y, [0xffce79, 0xfff4cb], 10);
+        this.saveGame();
+      }
+      return;
+    }
     const door = this.doors.find((d) => d.rect.contains(feet.x, feet.y));
     if (door && this.player.isAlive) {
       this.interactPrompt

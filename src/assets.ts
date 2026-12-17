@@ -9,6 +9,7 @@ export const TextureKey = {
   Tiles: 'tiles-placeholder',
   /** Generic placeholder sheet; classes use their own palette-swapped sheets. */
   Player: 'player',
+  Morning: 'morning',
   PlayerArcanist: 'player-arcanist',
   PlayerHunter: 'player-hunter',
   /** Optional 8-frame run cycles, played while moving when present (else the walk-bob). */

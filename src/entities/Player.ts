@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { SoundKey } from '../assets';
+import { SoundKey, TextureKey } from '../assets';
 import { ABILITY_FLAG, type AttackDef, type ClassDef } from '../data/classes';
 import type { ItemId } from '../data/items';
 import { PLAYER } from '../data/player';
@@ -50,6 +50,7 @@ export interface PlayerStatus {
   maxResource: number;
   resourceName: string;
   resourceColour: number;
+  needsOutfit: boolean;
   basic: SlotStatus;
   ability: SlotStatus;
   /** Learned utility spell (Light Orb), filled in by the world. */
@@ -103,8 +104,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private invulnerableUntil = 0;
   private nextAfterimageAt = 0;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, state: GameState) {
-    super(scene, x, y, state.classDef.texture, 0);
+  constructor(
+    scene: Phaser.Scene,
+    x: number,
+    y: number,
+    private readonly playthrough: GameState,
+  ) {
+    super(
+      scene,
+      x,
+      y,
+      playthrough.needsOutfit ? TextureKey.Morning : playthrough.classDef.texture,
+      0,
+    );
+    const state = playthrough;
     // Progression and inventory belong to the playthrough, not this sprite, so they
     // survive changing maps.
     this.classDef = state.classDef;
@@ -246,6 +259,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       texture: attack.projectile.texture,
     });
     return {
+      needsOutfit: this.playthrough.needsOutfit,
       className: classDef.name,
       level: this.progression.level,
       xpRatio: this.progression.ratio,
@@ -269,6 +283,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // While attacking, keep facing the shot instead of the walking direction.
     if (moving && this.mode !== 'attacking') this.facing = directionFromVector(move, this.facing);
 
+    if (this.playthrough.needsOutfit) {
+      this.setVelocity(move.x * 72, move.y * 72);
+      return;
+    }
     if (input.justPressed('potion')) this.drinkPotion(time);
 
     if (input.justPressed('dodge') && time >= this.dodgeReadyAt) {
@@ -362,7 +380,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const moving = this.body.velocity.lengthSq() > 1;
     // Use the class's base sheet key: playing a run cycle swaps the live texture,
     // so this.texture.key is unreliable for building animation keys.
-    const sheet = this.classDef.texture;
+    const sheet = this.playthrough.needsOutfit ? TextureKey.Morning : this.classDef.texture;
     let key: string;
     if (moving) {
       const runKey = characterAnim.run(sheet, this.facing);
