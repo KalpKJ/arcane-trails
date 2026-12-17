@@ -87,6 +87,7 @@ do not invent lore:
 - `docs/STORY.md` — the opening beat by beat, and the earning rule.
 - `docs/WORLD.md` — mythology, power system, regions, bestiary, the villains.
 - `docs/ART-BRIEF.md`, `docs/ART-PIPELINE.md` — what art is needed and how it is made.
+- `docs/VISUAL-TASKS.md` — the art queue, with the sprite spec and the prologue art contract.
 
 **The one rule that drives the design:** the player starts with their basic attack and nothing
 else. Every power past it is handed over by a named character or taken off a boss. If you are

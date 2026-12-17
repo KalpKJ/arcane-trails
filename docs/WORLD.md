@@ -3,7 +3,7 @@
 The mythology, the power system, the regions, the bestiary, and the endgame.
 `STORY.md` covers the opening and the act-by-act structure; this is the thing underneath it.
 
-Built out from the prologue Kalp and Shreyansh designed: the dragon, the glitched
+Built out from the prologue Kalp and his co-author designed: the dragon, the glitched
 accusation, and the cut to a bedroom. Everything here is downstream of that idea.
 
 ---
@@ -236,28 +236,31 @@ The berserk final form belongs to him, not to the man you forgave.
 
 ## 7. The prologue
 
-Playable, about four minutes, unwinnable by design. **Fifty years ago**, though nothing says
-so.
+A **cutscene**, about half a minute, skippable. **Fifty years ago**, though nothing says so.
+
+It was specced as a playable scene; Kalp decided it plays as a cutscene instead. The beats
+are unchanged, but nobody holds the controller for them, so there is no vessel to steer, no
+arena to walk and no attack that does nothing. It is built in `src/scenes/CutsceneScene.ts`
+as a list of beats, each a backdrop, a line and a duration.
 
 1. **Black. One line of text:** _The last night of the world, and you are the brightest thing
    in it._
-2. **The Heartwood, burning.** The player has full control, every mote they will ever earn,
-   and nothing to do with any of it. Let them attack. It does nothing. Let them find that out
-   themselves.
+2. **The Heartwood, burning.** Held long enough to be read, and no longer. The vessel is small
+   against it.
 3. **Ashling comes down and tears the Heartwood apart.** Scripted. It is not a boss, it is
    weather.
 4. **The voice.** `I ███████ shall punish you for your grave sin of ████████.`
-5. **The vessel, large, mid-screen** — the shot Shreyansh called for. Not frightened:
+5. **The vessel, large, mid-screen** — the shot his co-author called for. Not frightened:
    **ready.** A person who knows exactly what is about to happen to him.
-6. **He is broken open, and control does not cut away.** The screen goes almost black. You can
-   still take a few steps. His last thought comes up:
+6. **He is broken open.** The screen blows white, then goes almost black, and holds there
+   while his last thought comes up:
 
    > ...not me, then. Someone after me.
    >
    > Whoever you are — don't let him tell you it's a job.
 
-7. **Hard cut. A bedroom in Willowbrook. Morning.** A different character, small, yawning,
-   with one bolt and no light in him at all.
+7. **Hard cut. A bedroom in Willowbrook. Morning.** No fade: the jump to the present only
+   lands if it is abrupt. A different character, small, with no light in him at all.
 
 Four minutes later Rowan hands him the trial contract. Five slimes, south road. A job.
 
