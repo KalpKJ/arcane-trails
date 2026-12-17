@@ -69,11 +69,10 @@ fill(ground, guildDoor.x, guildDoor.y, 1, 16 - guildDoor.y, T.PATH);
 fill(ground, shopDoor.x, shopDoor.y, 1, 1, T.PATH);
 fill(ground, shopDoor.x, shopDoor.y, 20 - shopDoor.x, 1, T.PATH);
 
-// Crates by the shop, a fenced garden and a few shade trees.
+// Crates by the shop, a few shade trees.
 obstacles[34][18] = T.CRATE;
 obstacles[35][18] = T.CRATE;
-fill(obstacles, 5, 18, 7, 1, T.FENCE);
-fill(obstacles, 5, 22, 7, 1, T.FENCE);
+
 for (const [x, y] of [
   [15, 11],
   [38, 12],
@@ -85,6 +84,20 @@ for (const [x, y] of [
 }
 
 const objects = new ObjectLayer();
+// The rectangle gives both the footprint and the bottom anchor for the artwork.
+for (const [key, x, y, w, h] of [
+  ['spring', 26, 20, 4, 3],
+  ['herbs', 5, 18, 7, 2],
+  ['herbs', 5, 21, 7, 2],
+  ['shack', 6, 3, 5, 3],
+  ['well', 46, 3, 3, 2],
+]) {
+  fill(obstacles, x, y, w, h, T.WALL);
+  objects.rect(key, 'landmark', x, y, w, h);
+}
+objects.rect('Locked shack', 'door', 7, 6, 3, 2);
+objects.rect('Climb down', 'door', 45.5, 5, 4, 2, { targetMap: 'old-well' });
+objects.point('from-old-well', 'spawn', 47, 5);
 // Keep the original yard spawn for older saves.
 objects.point('start', 'spawn', guildDoor.x, guildDoor.y + 3);
 objects.point('from-woods', 'spawn', W - 5, ROAD_Y);
@@ -112,8 +125,8 @@ objects.point('Mira', 'npc', guildDoor.x + 4, guildDoor.y + 2, {
 objects.point('Old Hessa', 'npc', 21, 24, { npcId: 'villager', facing: 'right' });
 // Two children playing in the plaza, facing each other. Bree keeps finding crystals that have
 // gone out and has no idea what she is telling anyone.
-objects.point('Tam', 'npc', 26, 22, { npcId: 'child-boy', facing: 'right' });
-objects.point('Bree', 'npc', 28, 22, { npcId: 'child-girl', facing: 'left' });
+objects.point('Tam', 'npc', 25, 25.5, { npcId: 'child-boy', facing: 'right' });
+objects.point('Bree', 'npc', 30, 25.5, { npcId: 'child-girl', facing: 'left' });
 // Elin, once the news has reached Mira. She stands beside her, which is where someone who has
 // just been carried out of a cave would be.
 objects.point('Elin', 'npc', guildDoor.x + 5, guildDoor.y + 3, {

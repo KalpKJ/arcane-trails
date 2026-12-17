@@ -29,6 +29,7 @@ import { keyFor } from '../ui/keys';
 import { OUTLINE, TEXT } from '../ui/text';
 import { distance, type Direction, type Vec2 } from '../utils/vector';
 import type { DialogueSceneData } from './DialogueScene';
+import { atmosphere, landmarks } from './world/village';
 import { wakeAtHome } from './world/wakeAtHome';
 import { DungeonFeatures } from './world/DungeonFeatures';
 import { dressGround, dressScenery } from './world/scenery';
@@ -102,6 +103,8 @@ export class WorldScene extends Phaser.Scene {
   private chests: Chest[] = [];
   private npcs: Npc[] = [];
   private exits: Area[] = [];
+  private ambience?: (time: number, delta: number) => void;
+  private darkWell = false;
   private doors: Area[] = [];
   private zones: Area[] = [];
   /** Zones the player is standing in, so entering triggers once per visit. */
@@ -157,6 +160,7 @@ export class WorldScene extends Phaser.Scene {
       dressGround(this, ground, obstacles);
       dressScenery(this, obstacles);
     }
+    landmarks(this, map, obstacles);
     this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
 
     this.spawnPoint = this.findSpawnPoint(map, spawnName);
@@ -193,6 +197,24 @@ export class WorldScene extends Phaser.Scene {
 
     this.setUpCollisions([ground, obstacles], obstacles);
     this.createGroundShadows();
+    this.darkWell = this.mapId === 'old-well' && !this.dungeon.knowsLightOrb;
+    this.ambience = atmosphere(this, this.mapId, this.player, this.npcs);
+    if (this.darkWell) {
+      this.add
+        .rectangle(0, 0, map.widthInPixels, map.heightInPixels, 0x030309)
+        .setOrigin(0)
+        .setDepth(TOP_DEPTH - 1);
+      this.interactPrompt
+        .setPosition(240, 155)
+        .setAlign('center')
+        .setLineSpacing(6)
+        .setText(
+          'Too dark to go further. I need the Light Orb.\n' +
+            keyFor('interact') +
+            '  Climb back up',
+        )
+        .setVisible(true);
+    }
 
     this.cameras.main
       .setBounds(0, 0, map.widthInPixels, map.heightInPixels)
@@ -228,7 +250,7 @@ export class WorldScene extends Phaser.Scene {
       this.refreshQuestMarkers();
       // Defer one frame so the HUD has finished setting up its listeners.
       this.time.delayedCall(0, () => {
-        this.game.events.emit(GameEvent.AreaEntered, mapDisplayName(map, this.mapId));
+        this.game.events.emit(GameEvent.AreaEntered, mapDisplayName(map, this.mapId), this.mapId);
         this.broadcastQuestTracker();
         if (rested) this.toast('You rest in the village. Health and mana restored.', '#8fe07a');
       });
@@ -272,7 +294,13 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
 
+    if (this.darkWell) {
+      if (this.controls.justPressed('interact') || this.controls.justPressed('down'))
+        this.changeMap('willowbrook', 'from-old-well');
+      return;
+    }
     this.player.update(time, delta, this.controls);
+    this.ambience?.(time, delta);
     const target = this.player.isAlive ? this.player.body.center : null;
     for (const enemy of this.enemies) enemy.update(time, target);
     for (const npc of this.npcs) npc.update(time);
@@ -322,7 +350,7 @@ export class WorldScene extends Phaser.Scene {
   /** Pause the world and open a menu scene on top of it. */
   private openOverlay(key: 'Inventory' | 'Shop' | 'Dialogue', data?: object): void {
     this.player.setVelocity(0, 0);
-    this.interactPrompt.setVisible(false);
+    if (!this.darkWell) this.interactPrompt.setVisible(false);
     this.scene.pause();
     this.scene.launch(key, data);
   }
@@ -548,12 +576,21 @@ export class WorldScene extends Phaser.Scene {
   private updateInteraction(): void {
     const feet = this.player.body.center;
     const door = this.doors.find((d) => d.rect.contains(feet.x, feet.y));
-    if (door?.targetMap && this.player.isAlive) {
+    if (door && this.player.isAlive) {
       this.interactPrompt
         .setVisible(true)
         .setPosition(door.rect.centerX, door.rect.top - 38)
         .setText(keyFor('interact') + '  ' + door.name);
-      if (this.controls.justPressed('interact')) this.changeMap(door.targetMap, 'start');
+      if (this.controls.justPressed('interact')) {
+        if (door.targetMap) this.changeMap(door.targetMap, 'start');
+        else
+          this.openOverlay('Dialogue', {
+            speaker: door.name,
+            portrait: this.player.classDef.texture,
+            lines: ['It requires a certain kind of key made with a specific material to open'],
+            onClose: () => this.controls.reset(),
+          } satisfies DialogueSceneData);
+      }
       return;
     }
     const target = this.player.isAlive ? this.nearestInteractable() : null;
@@ -742,11 +779,6 @@ export class WorldScene extends Phaser.Scene {
     for (const id of items) this.spawnPickup(x, y, { kind: 'item', id });
   }
 
-  /**
-   * Sets up ground lighting. There is deliberately no global colour wash: Fire Red tints
-   * nothing, reads bright and flat, and gets all of its depth from a hard contact shadow
-   * under everything that stands on the ground.
-   */
   private createGroundShadows(): void {
     this.shadows = this.add.graphics().setDepth(SHADOW_DEPTH);
   }
