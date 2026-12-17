@@ -13,6 +13,7 @@ const CHAR_FRAME = TILE_SIZE * 3;
 
 /** [textureKey, path, frameSize]. Characters are 48x48, enemies 32x32, props 16x16. */
 const SPRITESHEETS: readonly (readonly [string, string, number])[] = [
+  [TextureKey.Morning, 'assets/sprites/morning.png', CHAR_FRAME],
   [TextureKey.Player, 'assets/sprites/player.png', CHAR_FRAME],
   [TextureKey.PlayerArcanist, 'assets/sprites/player-arcanist.png', CHAR_FRAME],
   [TextureKey.PlayerHunter, 'assets/sprites/player-hunter.png', CHAR_FRAME],
@@ -61,6 +62,10 @@ export class BootScene extends Phaser.Scene {
       frameWidth: TILE_SIZE * 4,
       frameHeight: TILE_SIZE * 4,
     });
+    this.load.spritesheet('waking', 'assets/sprites/waking.png', {
+      frameWidth: 64,
+      frameHeight: 80,
+    });
     this.load.image('room-old-well', 'assets/interiors/old-well.png');
     for (const id of INTERIORS) this.load.image('room-' + id, 'assets/interiors/' + id + '.png');
     this.load.image('counter', 'assets/interiors/desk.png');
@@ -90,7 +95,9 @@ export class BootScene extends Phaser.Scene {
         const classId = classIdFromUrl();
         // ?class=hunter starts a fresh game with that class (handy for testing).
         if (classId) {
-          GameState.set(this.game, GameState.newGame(classId));
+          const state = GameState.newGame(classId);
+          state.dress(); // The developer shortcut skips the opening.
+          GameState.set(this.game, state);
           this.scene.start('World');
         } else this.scene.start('Title');
       });

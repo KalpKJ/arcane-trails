@@ -5,6 +5,7 @@ import { parseSave } from './save';
 
 function playedState(): GameState {
   const state = GameState.newGame('hunter');
+  state.dress();
   state.progression.addXp(15);
   state.inventory.addGold(42);
   state.inventory.add('longbow');
@@ -26,6 +27,13 @@ describe('save round trip', () => {
     expect(GameState.newGame('hunter')).toMatchObject({ map: 'home', spawn: 'bedside' });
   });
 
+  it.each(['hunter', 'arcanist'] as const)('keeps the %s outfit state across reloads', (id) => {
+    const state = GameState.newGame(id);
+    const resume = () => GameState.fromSave(parseSave(JSON.parse(JSON.stringify(state.toSave())))!);
+    expect(resume().needsOutfit).toBe(true);
+    state.dress();
+    expect(resume().needsOutfit).toBe(false);
+  });
   it.each(INTERIORS)('resumes inside %s after entering from the village', (map) => {
     const state = playedState();
     state.map = map;
@@ -73,6 +81,11 @@ describe('parseSave', () => {
     expect(
       parseSave({ ...valid(), satchel: { map: 'nowhere', x: 0, y: 0, amount: 5 } }),
     ).toBeNull();
+  });
+
+  it('keeps existing bedside saves dressed', () => {
+    const save = { ...valid(), map: 'home', spawn: 'bedside', flags: [] };
+    expect(GameState.fromSave(parseSave(save)!).needsOutfit).toBe(false);
   });
 
   it('loads saves from before story flags existed', () => {

@@ -24,14 +24,14 @@ const XP_COLOUR = 0xe8c46a;
 const TOAST_TOP = 8;
 const TOAST_SPACING = 11;
 const TOAST_MS = 2600;
-const SLOT_SIZE = 22;
-const SLOT_GAP = 6;
+const SLOT_RADIUS = 13;
 const HINT_VISIBLE_MS = 10000;
 
 interface SlotView {
-  frame: Phaser.GameObjects.Rectangle;
+  group: Phaser.GameObjects.Container;
+  frame: Phaser.GameObjects.Arc;
   icon: Phaser.GameObjects.Image;
-  shade: Phaser.GameObjects.Rectangle;
+  shade: Phaser.GameObjects.Graphics;
   cost: Phaser.GameObjects.Text;
 }
 
@@ -50,7 +50,7 @@ export class HudScene extends Phaser.Scene {
   private hintMode: 'unstarted' | 'opening' | 'done' = 'unstarted';
   private spellSlot!: SlotView;
   private potionSlot!: SlotView;
-  private spellSlotParts: Phaser.GameObjects.GameObject[] = [];
+  private wheel!: Phaser.GameObjects.Container;
   private bossBar!: Phaser.GameObjects.Container;
   private bossBarFill!: Phaser.GameObjects.Rectangle;
   private bossName!: Phaser.GameObjects.Text;
@@ -92,16 +92,20 @@ export class HudScene extends Phaser.Scene {
     this.hpText = this.add.text(MARGIN + BAR_WIDTH + 5, HP_BAR_Y - 2, '', valueStyle);
     this.resourceText = this.add.text(MARGIN + BAR_WIDTH + 5, RESOURCE_BAR_Y - 3, '', valueStyle);
 
-    const slotsY = GAME_HEIGHT - MARGIN - SLOT_SIZE / 2 - 8;
-    const centre = GAME_WIDTH / 2;
-    this.basicSlot = this.createSlot(centre - (SLOT_SIZE + SLOT_GAP) / 2, slotsY, 'attack');
-    this.abilitySlot = this.createSlot(centre + (SLOT_SIZE + SLOT_GAP) / 2, slotsY, 'ability1');
-    this.potionSlot = this.createSlot(centre - ((SLOT_SIZE + SLOT_GAP) * 3) / 2, slotsY, 'potion');
-    // The utility spell slot only appears once a spell is learned.
-    const before = this.children.length;
-    this.spellSlot = this.createSlot(centre + ((SLOT_SIZE + SLOT_GAP) * 3) / 2, slotsY, 'spell1');
-    this.spellSlotParts = this.children.list.slice(before);
-    this.setSpellSlotVisible(false);
+    this.hintMode = 'unstarted';
+    this.wheel = this.add.container(GAME_WIDTH - 49, GAME_HEIGHT - 53);
+    const ring = this.add.circle(0, 0, 29, 0x111421, 0.68).setStrokeStyle(1, 0xa47a46);
+    const compass = this.add
+      .rectangle(0, 0, 7, 7, 0x52382b)
+      .setStrokeStyle(1, 0xffdb88)
+      .setAngle(45);
+    this.wheel.add([ring, compass, this.add.circle(0, 0, 1.5, 0xffedc0)]);
+    this.basicSlot = this.createSlot(0, 26, 'attack');
+    this.potionSlot = this.createSlot(-29, 0, 'potion');
+    this.abilitySlot = this.createSlot(29, 0, 'ability1');
+    this.spellSlot = this.createSlot(0, -28, 'spell1');
+    this.spellSlot.group.setVisible(false);
+    this.wheel.setVisible(false);
     this.createBossBar();
 
     this.banner = this.add
@@ -155,6 +159,7 @@ export class HudScene extends Phaser.Scene {
   }
 
   override update(): void {
+    this.wheel.setAlpha(this.scene.isActive('Dialogue') ? 0 : 1);
     this.controls.update();
     if (this.controls.justPressed('pause')) this.openPauseMenu();
     if (this.controls.justPressed('mute')) this.muteIcon.setVisible(toggleMute());
@@ -170,6 +175,7 @@ export class HudScene extends Phaser.Scene {
   private render(status: PlayerStatus): void {
     // Status arrives every frame; only redraw when something visible changed.
     const key = [
+      status.needsOutfit,
       status.hp,
       status.resource,
       status.basic.cooldown.toFixed(2),
@@ -184,8 +190,8 @@ export class HudScene extends Phaser.Scene {
     ].join('|');
     // The first status says where in the game we are: an empty ability slot means the trial
     // contract has not been turned in, so this is still the opening.
-    if (this.hintMode === 'unstarted') {
-      if (status.ability.locked) this.beginOpening();
+    if (this.hintMode === 'unstarted' && !status.needsOutfit) {
+      if (status.ability.locked) this.beginOpening(this.lastStatusKey !== '');
       else this.showFullHint();
     }
     if (key === this.lastStatusKey) return;
@@ -205,6 +211,15 @@ export class HudScene extends Phaser.Scene {
     this.hpText.setText(`${status.hp}/${status.maxHp}`);
     this.resourceText.setText(`${status.resource}`);
 
+    this.wheel.setVisible(!status.needsOutfit);
+    if (status.needsOutfit) {
+      this.hint
+        .setText(
+          `${keyFor('up')} ${keyFor('left')} ${keyFor('down')} ${keyFor('right')}  Walk to the wardrobe to get dressed`,
+        )
+        .setAlpha(1);
+      return;
+    }
     this.renderSlot(this.basicSlot, status.basic);
     this.renderSlot(this.abilitySlot, status.ability);
     this.renderSlot(this.potionSlot, {
@@ -216,17 +231,11 @@ export class HudScene extends Phaser.Scene {
     });
     // Show how many are left where other slots show their cost.
     this.potionSlot.cost.setText(`x${status.potions}`).setColor('#ff9a9a');
-    this.setSpellSlotVisible(Boolean(status.spell));
+    this.spellSlot.group.setVisible(Boolean(status.spell));
     if (status.spell) {
       this.renderSlot(this.spellSlot, status.spell);
       // A cyan frame while the Light Orb is out.
       if (status.spell.active) this.spellSlot.frame.setStrokeStyle(1, 0x9fe8ff);
-    }
-  }
-
-  private setSpellSlotVisible(visible: boolean): void {
-    for (const part of this.spellSlotParts) {
-      (part as unknown as Phaser.GameObjects.Components.Visible).setVisible(visible);
     }
   }
 
@@ -265,31 +274,28 @@ export class HudScene extends Phaser.Scene {
 
   /** A slot labelled with the key currently bound to `action` (kept up to date on remap). */
   private createSlot(x: number, y: number, action: Action): SlotView {
-    panel(this, x - SLOT_SIZE / 2 - 2, y - SLOT_SIZE / 2 - 2, SLOT_SIZE + 4, SLOT_SIZE + 4);
-    const frame = this.add
-      .rectangle(x, y, SLOT_SIZE, SLOT_SIZE, 0x182335, 0.9)
-      .setStrokeStyle(1, 0x8a7fa8);
-    const icon = this.add.image(x, y, '__DEFAULT').setScale(1.5);
-    // The shade covers the slot from the top and shrinks as the cooldown runs out.
-    const shade = this.add
-      .rectangle(x - SLOT_SIZE / 2, y - SLOT_SIZE / 2, SLOT_SIZE, SLOT_SIZE, 0x000000, 0.6)
-      .setOrigin(0, 0);
+    const group = this.add.container(x, y);
+    this.wheel.add(group);
+    const rim = this.add.circle(0, 0, SLOT_RADIUS + 2, 0x100f1d).setStrokeStyle(1, 0x97653f);
+    const frame = this.add.circle(0, 0, SLOT_RADIUS, 0x182335).setStrokeStyle(1, 0xe8c46a);
+    const icon = this.add.image(0, -1, '__DEFAULT').setScale(1.35);
+    const shade = this.add.graphics();
     const label = this.add
-      .text(x - SLOT_SIZE / 2 + 1, y + SLOT_SIZE / 2 + 1, keyFor(action), {
+      .text(0, 16, keyFor(action), {
         ...TEXT.small,
         ...OUTLINE,
+        color: '#ffe4a7',
+        backgroundColor: '#141420',
+        padding: { x: 2, y: 0 },
       })
-      .setOrigin(0, 0);
+      .setOrigin(0.5);
     const unsubscribe = settings.subscribe(() => label.setText(keyFor(action)));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, unsubscribe);
     const cost = this.add
-      .text(x + SLOT_SIZE / 2, y + SLOT_SIZE / 2 + 1, '', {
-        ...TEXT.small,
-        ...OUTLINE,
-        color: '#9fc0ff',
-      })
-      .setOrigin(1, 0);
-    return { frame, icon, shade, cost };
+      .text(13, 6, '', { ...TEXT.small, ...OUTLINE, color: '#bfe7ff' })
+      .setOrigin(1, 0.5);
+    group.add([rim, frame, icon, shade, label, cost]);
+    return { group, frame, icon, shade, cost };
   }
 
   private renderSlot(view: SlotView, slot: SlotStatus): void {
@@ -298,13 +304,23 @@ export class HudScene extends Phaser.Scene {
     // there is something to fill, but nothing about what goes in it.
     if (slot.locked) {
       view.icon.setVisible(false);
-      view.shade.height = 0;
+      view.shade.clear();
       view.frame.setStrokeStyle(1, 0x4a4360);
       view.cost.setText('');
       return;
     }
     view.icon.setVisible(true);
-    view.shade.height = Math.round(SLOT_SIZE * slot.cooldown);
+    view.shade.clear();
+    if (slot.cooldown > 0) {
+      const start = -Math.PI / 2;
+      view.shade
+        .fillStyle(0x060719, 0.72)
+        .beginPath()
+        .moveTo(0, 0)
+        .arc(0, 0, SLOT_RADIUS - 1, start, start + slot.cooldown * Math.PI * 2, false)
+        .closePath()
+        .fillPath();
+    }
     view.icon.setAlpha(slot.affordable ? 1 : 0.35);
     view.frame.setStrokeStyle(1, slot.cooldown === 0 && slot.affordable ? 0xe8c46a : 0x8a7fa8);
     view.cost.setText(slot.cost > 0 ? String(slot.cost) : '');
@@ -312,7 +328,7 @@ export class HudScene extends Phaser.Scene {
 
   private createControlsHint(): void {
     this.hint = this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT - 68, '', {
+      .text(GAME_WIDTH / 2, GAME_HEIGHT - 9, '', {
         ...TEXT.small,
         ...OUTLINE,
         align: 'center',
@@ -327,7 +343,7 @@ export class HudScene extends Phaser.Scene {
    * The opening lesson, one key at a time. Teach movement and dodge first and
    * nothing else; the combat keys only arrive with the contract that needs them.
    */
-  private beginOpening(): void {
+  private beginOpening(alreadyMoved: boolean): void {
     this.hintMode = 'opening';
     this.opening = [
       {
@@ -340,6 +356,7 @@ export class HudScene extends Phaser.Scene {
         text: `${keyFor('interact')} to enter doors and talk • Find Rowan in the north hall`,
       },
     ];
+    if (alreadyMoved) this.opening.shift();
     this.showOpeningStep();
   }
 

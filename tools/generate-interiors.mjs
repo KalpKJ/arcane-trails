@@ -178,7 +178,21 @@ for (const [id, name, dark, bright] of rooms) {
     for (let j = 0; j < 4; j++) c.rect(319, 150 + j * 3, 14, 1, oak);
     pot(87, 84);
     solid(80, 80, 16, 16);
-    if (id === 'home') objects.point('bedside', 'spawn', 9, 9);
+    if (id === 'home') {
+      objects.point('bedside', 'spawn', 9, 9);
+      solid(208, 80, 48, 16);
+      objects.rect('Wardrobe', 'wardrobe', 12.5, 6, 4, 2);
+      box(208, 38, 48, 58, timber);
+      for (const x of [211, 233]) {
+        box(x, 42, 20, 47, oak);
+        for (const y of [45, 69]) box(x + 3, y, 14, 17, timber, honey);
+        for (const y of [47, 71]) c.rect(x + 5, y, 2, 13, oak);
+      }
+      for (const x of [227, 235]) box(x - 1, 62, 5, 6, gold);
+      beam(205, 36, 54, 6);
+      beam(206, 89, 52, 5);
+      for (let i = -4; i <= 4; i++) c.rect(232 + i, 31 + Math.abs(i), 1, 5 - Math.abs(i), gold);
+    }
     if (id === 'weavers-house') {
       npc('weaver', 336, 119);
       for (let j = 0; j < 4; j++) box(194 + j * 20, 53, 14, 19, j % 2 ? bright : dark);

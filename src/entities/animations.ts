@@ -19,6 +19,7 @@ const RUN_TEXTURES: Partial<Record<string, string>> = {
 
 /** Every sheet that uses the shared character layout. */
 const CHARACTER_SHEETS = [
+  TextureKey.Morning,
   TextureKey.Player,
   TextureKey.PlayerArcanist,
   TextureKey.PlayerHunter,

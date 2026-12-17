@@ -13,6 +13,13 @@ const REGISTRY_KEY = 'game-state';
  * reloading the page. Scenes come and go; this stays.
  */
 export class GameState {
+  // Only an unfinished first morning carries this flag. Older saves remain dressed.
+  get needsOutfit(): boolean {
+    return this.map === 'home' && this.flags.has('morning:undressed');
+  }
+  dress(): void {
+    this.flags.delete('morning:undressed');
+  }
   /** Opened chests, by "mapId/chestName", so they stay open. */
   readonly openedChests: Set<string>;
   /** Story flags: learned spells, lit crystals, opened barriers, defeated bosses. */
@@ -45,7 +52,7 @@ export class GameState {
       new Inventory(classDef),
       new QuestLog(),
       [],
-      [],
+      ['morning:undressed'],
       START_MAP,
       START_SPAWN,
     );
