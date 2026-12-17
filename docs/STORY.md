@@ -66,7 +66,7 @@ Today `ClassDef.ability` is live from the first frame and levelling only grants
 | Power                                     | How it's earned                                          | When         |
 | ----------------------------------------- | -------------------------------------------------------- | ------------ |
 | Basic attack (Arcane Bolt / Arrow)        | You arrive with it                                       | Start        |
-| Dodge                                     | Rowan shows you, in the yard                             | Opening      |
+| Dodge                                     | Practice on the way to the hall                          | Opening      |
 | Class ability (Fireball / Piercing Arrow) | **Rowan teaches it** when you turn in the trial contract | End of Act 1 |
 | Light Orb                                 | **Taken from the Mire Heart** in the Hollow              | End of Act 3 |
 | Act 4+ spells                             | Each act's boss                                          | Later        |
@@ -106,9 +106,9 @@ anybody tell them this is a job, and then beat 4 below is Rowan handing them a j
 a build; it's Rowan asking what you trained as. One line of his dialogue above the cards
 does almost all of the work.
 
-**4. The yard.** You start outside the guild hall, not in the middle of the village. Rowan
-gives you your badge and the trial contract: _five slimes, south road_. He teaches you
-movement and dodge here and nothing else. The ability socket in the HUD is empty.
+**4. Home.** You wake in the northwest cottage and get out of bed. The first prompts teach
+movement and dodge on the way to the Guild Hall. Inside, Rowan stands behind his desk
+and offers the trial contract for five slimes on the south road.
 
 **5. The trial.** The existing `slime-bounty` quest. One mechanic taught at a time.
 

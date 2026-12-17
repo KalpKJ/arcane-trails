@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { INTERIORS } from '../data/maps';
 import { GameState } from '../state/GameState';
 import { parseSave } from './save';
 
@@ -21,6 +22,18 @@ function playedState(): GameState {
 }
 
 describe('save round trip', () => {
+  it('starts a new character beside the bed at home', () => {
+    expect(GameState.newGame('hunter')).toMatchObject({ map: 'home', spawn: 'bedside' });
+  });
+
+  it.each(INTERIORS)('resumes inside %s after entering from the village', (map) => {
+    const state = playedState();
+    state.map = map;
+    state.spawn = 'start';
+    const parsed = parseSave(JSON.parse(JSON.stringify(state.toSave())));
+    expect(GameState.fromSave(parsed!)).toMatchObject({ map, spawn: 'start' });
+  });
+
   it('restores everything that was saved', () => {
     const original = playedState();
     const json = JSON.parse(JSON.stringify(original.toSave())) as unknown;

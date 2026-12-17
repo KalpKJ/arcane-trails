@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { DISPLAY_FONT, UI_FONT, SoundKey, TextureKey } from '../assets';
 import { classIdFromUrl } from '../data/classes';
-import { MAP_IDS, mapPath } from '../data/maps';
+import { INTERIORS, MAP_IDS, mapPath } from '../data/maps';
 import { GameState } from '../state/GameState';
 import { GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE, TILE_SIZE } from '../config';
 import { createAnimations } from '../entities/animations';
@@ -61,6 +61,8 @@ export class BootScene extends Phaser.Scene {
       frameWidth: TILE_SIZE * 4,
       frameHeight: TILE_SIZE * 4,
     });
+    for (const id of INTERIORS) this.load.image('room-' + id, 'assets/interiors/' + id + '.png');
+    this.load.image('counter', 'assets/interiors/desk.png');
     for (const id of MAP_IDS) this.load.tilemapTiledJSON(id, mapPath(id));
     for (const [key, path, frame] of SPRITESHEETS) {
       this.load.spritesheet(key, path, { frameWidth: frame, frameHeight: frame });

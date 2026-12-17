@@ -3,7 +3,16 @@ import type { EnemyId } from './enemies';
 import type { ItemId } from './items';
 
 export type NpcId =
-  'guildmaster' | 'assistant' | 'merchant' | 'villager' | 'herbalist' | 'child-boy' | 'child-girl';
+  | 'guildmaster'
+  | 'assistant'
+  | 'merchant'
+  | 'villager'
+  | 'herbalist'
+  | 'child-boy'
+  | 'child-girl'
+  | 'porter'
+  | 'weaver'
+  | 'gardener';
 
 /** One step of a quest. Steps are completed in order. */
 export type Objective =
@@ -36,7 +45,7 @@ export const QUESTS = defineQuests({
     name: 'Guild Bounty: Slimes',
     objectives: [
       { type: 'kill', enemyId: 'slime', count: 5, text: 'Defeat Forest Slimes' },
-      { type: 'talk', npcId: 'guildmaster', text: 'Report to Guildmaster Rowan' },
+      { type: 'talk', npcId: 'guildmaster', text: 'Report to Rowan in the Guild Hall' },
     ],
     // The trial contract. Turning it in is where Rowan teaches you your ability, and it is
     // the first thing in the game the player earns rather than starts with.

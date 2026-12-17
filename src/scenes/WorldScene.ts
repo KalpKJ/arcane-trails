@@ -29,6 +29,7 @@ import { keyFor } from '../ui/keys';
 import { OUTLINE, TEXT } from '../ui/text';
 import { distance, type Direction, type Vec2 } from '../utils/vector';
 import type { DialogueSceneData } from './DialogueScene';
+import { wakeAtHome } from './world/wakeAtHome';
 import { DungeonFeatures } from './world/DungeonFeatures';
 import { dressGround, dressScenery } from './world/scenery';
 
@@ -36,6 +37,7 @@ export interface WorldSceneData {
   /** Map and spawn point to load. Defaults to where the saved game left off. */
   map?: MapId;
   spawn?: string;
+  wakeUp?: boolean;
 }
 
 type TileLayer = NonNullable<ReturnType<Phaser.Tilemaps.Tilemap['createLayer']>>;
@@ -100,6 +102,7 @@ export class WorldScene extends Phaser.Scene {
   private chests: Chest[] = [];
   private npcs: Npc[] = [];
   private exits: Area[] = [];
+  private doors: Area[] = [];
   private zones: Area[] = [];
   /** Zones the player is standing in, so entering triggers once per visit. */
   private occupiedZones = new Set<string>();
@@ -142,8 +145,18 @@ export class WorldScene extends Phaser.Scene {
     if (!ground || !obstacles) throw new Error(`Map ${this.mapId} is missing a tile layer`);
     ground.setCollisionByProperty({ collides: true });
     obstacles.setCollisionByProperty({ collides: true });
-    dressGround(this, ground, obstacles);
-    dressScenery(this, obstacles);
+    const room = 'room-' + this.mapId;
+    if (this.textures.exists(room)) {
+      ground.setVisible(false);
+      obstacles.setVisible(false);
+      this.add.image(0, 0, room).setOrigin(0);
+      if (this.mapId === 'guild-hall' || this.mapId === 'supplies') {
+        this.add.image(192, 102, 'counter').setOrigin(0).setDepth(128);
+      }
+    } else {
+      dressGround(this, ground, obstacles);
+      dressScenery(this, obstacles);
+    }
     this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
 
     this.spawnPoint = this.findSpawnPoint(map, spawnName);
@@ -157,6 +170,7 @@ export class WorldScene extends Phaser.Scene {
       save: () => this.saveGame(),
     });
     this.exits = this.areasOfType(map, 'exit');
+    this.doors = this.areasOfType(map, 'door');
     this.zones = this.areasOfType(map, 'zone');
     this.projectiles = this.physics.add.group({
       classType: Projectile,
@@ -205,16 +219,24 @@ export class WorldScene extends Phaser.Scene {
       this.events.off(Phaser.Scenes.Events.RESUME, onResume);
     });
 
-    if (!this.scene.isActive('Hud')) this.scene.launch('Hud');
     getMusic(this.game).play(MAP_MUSIC[this.mapId]);
-    this.refreshQuestMarkers();
-    // Defer one frame so the HUD has finished setting up its listeners.
-    this.time.delayedCall(0, () => {
-      this.game.events.emit(GameEvent.AreaEntered, mapDisplayName(map, this.mapId));
-      this.broadcastQuestTracker();
-      if (rested) this.toast('You rest in the village. Health and mana restored.', '#8fe07a');
-    });
     this.saveGame();
+    const ready = () => {
+      this.transitioning = false;
+      this.controls.reset();
+      if (!this.scene.isActive('Hud')) this.scene.launch('Hud');
+      this.refreshQuestMarkers();
+      // Defer one frame so the HUD has finished setting up its listeners.
+      this.time.delayedCall(0, () => {
+        this.game.events.emit(GameEvent.AreaEntered, mapDisplayName(map, this.mapId));
+        this.broadcastQuestTracker();
+        if (rested) this.toast('You rest in the village. Health and mana restored.', '#8fe07a');
+      });
+    };
+    if (data.wakeUp && this.mapId === 'home') {
+      this.transitioning = true;
+      wakeAtHome(this, this.player, ready);
+    } else ready();
   }
 
   /** Puts back the satchel dropped on the last defeat, if it was dropped in this map. */
@@ -524,7 +546,18 @@ export class WorldScene extends Phaser.Scene {
   // --- Interaction (chests and NPCs) ----------------------------------------------------------
 
   private updateInteraction(): void {
+    const feet = this.player.body.center;
+    const door = this.doors.find((d) => d.rect.contains(feet.x, feet.y));
+    if (door?.targetMap && this.player.isAlive) {
+      this.interactPrompt
+        .setVisible(true)
+        .setPosition(door.rect.centerX, door.rect.top - 38)
+        .setText(keyFor('interact') + '  ' + door.name);
+      if (this.controls.justPressed('interact')) this.changeMap(door.targetMap, 'start');
+      return;
+    }
     const target = this.player.isAlive ? this.nearestInteractable() : null;
+    this.interactPrompt.setText(keyFor('interact'));
     this.interactPrompt.setVisible(target !== null);
     if (!target) return;
 
@@ -546,6 +579,15 @@ export class WorldScene extends Phaser.Scene {
       ...this.dungeon.interactables(),
     ];
     for (const candidate of candidates) {
+      // The clerk is behind a solid desk. Talk from the visitor's edge.
+      if (
+        candidate instanceof Npc &&
+        (candidate.def.id === 'guildmaster' || candidate.def.id === 'merchant') &&
+        Math.abs(feet.x - candidate.x) <= 48 &&
+        feet.y >= 128 &&
+        feet.y <= 148
+      )
+        return candidate;
       // Measure from the nearest part of the tall plinth, including its ends.
       const centre = candidate.body.center;
       const d =
