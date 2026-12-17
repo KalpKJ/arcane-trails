@@ -239,6 +239,40 @@ export const NPCS: Record<NpcId, NpcDef> = {
       },
     ],
   },
+  'child-boy': {
+    id: 'child-boy',
+    name: 'Tam',
+    texture: TextureKey.NpcChildBoy,
+    dialogue: [
+      {
+        when: { quest: 'slime-bounty', status: 'complete' },
+        lines: [
+          'You really did it. Were there five? Did they pop?',
+          "I'm going to be guild as well. I've been practising on the fence.",
+        ],
+      },
+      {
+        lines: [
+          "Stand back. I'm clearing the road.",
+          'That is what the guild does. Rowan said so, nearly.',
+        ],
+      },
+    ],
+  },
+  'child-girl': {
+    id: 'child-girl',
+    name: 'Bree',
+    texture: TextureKey.NpcChildGirl,
+    dialogue: [
+      {
+        // She has no idea what she is describing. Nobody in Willowbrook does yet.
+        lines: [
+          'Look what I found by the east road. It was glowing this morning.',
+          'It is not now. They all stop. I keep finding ones that stopped.',
+        ],
+      },
+    ],
+  },
 };
 
 export function isNpcId(value: unknown): value is NpcId {

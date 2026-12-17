@@ -108,6 +108,10 @@ objects.point('Tobin', 'npc', shopDoor.x + 1, shopDoor.y + 1, {
   facing: 'down',
 });
 objects.point('Old Hessa', 'npc', 21, 24, { npcId: 'villager', facing: 'right' });
+// Two children playing in the plaza, facing each other. Bree keeps finding crystals that have
+// gone out and has no idea what she is telling anyone.
+objects.point('Tam', 'npc', 26, 22, { npcId: 'child-boy', facing: 'right' });
+objects.point('Bree', 'npc', 28, 22, { npcId: 'child-girl', facing: 'left' });
 // Elin, once the news has reached Mira. She stands beside her, which is where someone who has
 // just been carried out of a cave would be.
 objects.point('Elin', 'npc', guildDoor.x + 5, guildDoor.y + 3, {
