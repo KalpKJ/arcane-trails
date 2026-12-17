@@ -16,6 +16,8 @@ export const TextureKey = {
   NpcHerbalist: 'npc-herbalist',
   NpcChildBoy: 'npc-child-boy',
   NpcChildGirl: 'npc-child-girl',
+  NpcChildBoyRun: 'npc-child-boy-run',
+  NpcChildGirlRun: 'npc-child-girl-run',
   Crystal: 'crystal',
   Shrine: 'shrine',
   Barrier: 'barrier',

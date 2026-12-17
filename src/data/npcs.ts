@@ -52,6 +52,12 @@ export interface NpcDef {
   /** Checked top to bottom; the first entry whose condition matches is used. */
   dialogue: DialogueEntry[];
   /**
+   * Plays about near where it was placed instead of standing still: the radius it strays
+   * inside, in pixels. Left out, the character stands where it was put, which is what you
+   * want for anyone doing a job.
+   */
+  wanderRadius?: number;
+  /**
    * Out of reach until this boss is defeated: no interact prompt and no conversation.
    * Elin is trapped past the Mire Heart, so talking to her first would skip the fight.
    */
@@ -243,6 +249,7 @@ export const NPCS: Record<NpcId, NpcDef> = {
     id: 'child-boy',
     name: 'Tam',
     texture: TextureKey.NpcChildBoy,
+    wanderRadius: 40,
     dialogue: [
       {
         when: { quest: 'slime-bounty', status: 'complete' },
@@ -263,6 +270,7 @@ export const NPCS: Record<NpcId, NpcDef> = {
     id: 'child-girl',
     name: 'Bree',
     texture: TextureKey.NpcChildGirl,
+    wanderRadius: 40,
     dialogue: [
       {
         // She has no idea what she is describing. Nobody in Willowbrook does yet.

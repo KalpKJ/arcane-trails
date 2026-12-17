@@ -311,6 +311,8 @@ export class WorldScene extends Phaser.Scene {
     chestGroup.addMultiple(this.chests);
     const objects = [chestGroup, ...this.npcs, ...this.dungeon.solids];
     const solids = [...walls, ...objects];
+    const wanderers = this.npcs.filter((npc) => npc.def.wanderRadius !== undefined);
+    if (wanderers.length > 0) this.physics.add.collider(wanderers, [...walls, ...this.npcs]);
     this.physics.add.collider(this.player, solids);
     this.physics.add.collider(this.enemies, solids);
     this.physics.add.collider(this.enemies, this.enemies);
@@ -584,6 +586,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private talkTo(npc: Npc): void {
+    npc.hold();
     npc.lookAt(this.player);
     const entry = pickDialogue(npc.def, this.state.quests);
     const data: DialogueSceneData = {

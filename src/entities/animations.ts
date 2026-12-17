@@ -13,6 +13,8 @@ const RUN_FRAMES_PER_ROW = 8;
 const RUN_TEXTURES: Partial<Record<string, string>> = {
   [TextureKey.PlayerArcanist]: TextureKey.PlayerArcanistRun,
   [TextureKey.PlayerHunter]: TextureKey.PlayerHunterRun,
+  [TextureKey.NpcChildBoy]: TextureKey.NpcChildBoyRun,
+  [TextureKey.NpcChildGirl]: TextureKey.NpcChildGirlRun,
 };
 
 /** Every sheet that uses the shared character layout. */
