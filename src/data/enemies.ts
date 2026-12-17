@@ -129,7 +129,11 @@ export const MIRE_HEART: BossDef = {
   id: 'mire-heart',
   name: 'The Mire Heart',
   texture: 'mire-heart',
-  maxHp: 420,
+  // Its hitbox grew from 24x16 to 40x24 when the real art landed - two and a half times the
+  // area - so the same aim lands far more shots and the fight got much shorter than designed.
+  // The telegraphed slam and spores drop on the player's position, not the boss, so they are
+  // untouched by that change; health is the only lever the hitbox actually moved.
+  maxHp: 540,
   contactDamage: 6,
   wanderSpeed: 22,
   aggroRange: 0,

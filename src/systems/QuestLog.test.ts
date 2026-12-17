@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ELIN_RESCUED, NPCS, pickDialogue, placementVisible } from '../data/npcs';
+import { ELIN_HOME, NPCS, pickDialogue, placementVisible } from '../data/npcs';
 import { QuestLog } from './QuestLog';
 
 describe('QuestLog', () => {
@@ -103,24 +103,47 @@ describe('pickDialogue', () => {
     expect(pickDialogue(rowan, log).when).toBeUndefined();
   });
 
-  it('sets the rescued flag when Elin is found in the Hollow', () => {
+  it('sends Elin home when the news reaches Mira, not when she is found', () => {
     const log = new QuestLog();
     log.start('into-the-hollow');
     log.notify({ type: 'reach', zone: 'hollow-entrance' });
     log.notify({ type: 'kill', enemyId: 'mire-heart' });
-    // Her rescue speech is what moves her home: the flag gates both map placements.
-    const entry = pickDialogue(NPCS.herbalist, log);
-    expect(entry.actions).toEqual([{ type: 'setFlag', flag: ELIN_RESCUED }]);
+    // Finding her is not enough: she must not be home before the news is.
+    expect(pickDialogue(NPCS.herbalist, log).actions ?? []).toEqual([]);
+    log.notify({ type: 'talk', npcId: 'herbalist' });
+    expect(pickDialogue(NPCS.assistant, log).actions).toEqual([
+      { type: 'setFlag', flag: ELIN_HOME },
+    ]);
+  });
+
+  it('does not let Mira hand out her contract before the trial', () => {
+    // Taking hers first deadlocks the game: the Woods need the trial started, the trial cannot
+    // start while a contract is open, and her quest is only completable through the Woods.
+    const fresh = new QuestLog();
+    // and she must not fall through to the last entry, which assumes the story is over
+    const before = pickDialogue(NPCS.assistant, fresh);
+    expect(before.actions ?? []).toEqual([]);
+    expect(before.when).toBeDefined();
+    fresh.start('slime-bounty');
+    const during = pickDialogue(NPCS.assistant, fresh);
+    expect(during.actions ?? []).toEqual([]);
+    expect(during.when).toBeDefined();
+    // once the trial is turned in she offers it
+    for (let i = 0; i < 5; i++) fresh.notify({ type: 'kill', enemyId: 'slime' });
+    fresh.notify({ type: 'talk', npcId: 'guildmaster' });
+    expect(pickDialogue(NPCS.assistant, fresh).actions).toEqual([
+      { type: 'startQuest', quest: 'missing-herbalist' },
+    ]);
   });
 
   it('places a character in the map the story has reached', () => {
     const none = new Set<string>();
-    const rescued = new Set([ELIN_RESCUED]);
+    const rescued = new Set([ELIN_HOME]);
     // the Hollow placement carries hiddenByFlag, the Willowbrook one needsFlag
-    expect(placementVisible(none, undefined, ELIN_RESCUED)).toBe(true);
-    expect(placementVisible(none, ELIN_RESCUED, undefined)).toBe(false);
-    expect(placementVisible(rescued, undefined, ELIN_RESCUED)).toBe(false);
-    expect(placementVisible(rescued, ELIN_RESCUED, undefined)).toBe(true);
+    expect(placementVisible(none, undefined, ELIN_HOME)).toBe(true);
+    expect(placementVisible(none, ELIN_HOME, undefined)).toBe(false);
+    expect(placementVisible(rescued, undefined, ELIN_HOME)).toBe(false);
+    expect(placementVisible(rescued, ELIN_HOME, undefined)).toBe(true);
     // an ordinary placement with neither property is always there
     expect(placementVisible(none)).toBe(true);
     expect(placementVisible(rescued)).toBe(true);
@@ -139,6 +162,11 @@ describe('quest chain', () => {
   it('Mira offers Into the Hollow only after The Missing Herbalist is done', () => {
     const log = new QuestLog();
     const mira = NPCS.assistant;
+    // The trial comes first: she has nothing to hand out until the guild has signed you.
+    for (let i = 0; i < 5; i++) log.notify({ type: 'kill', enemyId: 'slime' });
+    log.start('slime-bounty');
+    for (let i = 0; i < 5; i++) log.notify({ type: 'kill', enemyId: 'slime' });
+    log.notify({ type: 'talk', npcId: 'guildmaster' });
     expect(pickDialogue(mira, log).actions).toEqual([
       { type: 'startQuest', quest: 'missing-herbalist' },
     ]);

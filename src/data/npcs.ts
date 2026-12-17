@@ -17,11 +17,11 @@ export type DialogueAction =
   { type: 'startQuest'; quest: QuestId } | { type: 'openShop' } | { type: 'setFlag'; flag: string };
 
 /**
- * Set once the player has reached Elin in the Hollow and spoken to her. She is placed in the
- * Hollow until it is set and in Willowbrook afterwards, so she walks home instead of standing
- * in a cave saying she is about to.
+ * Set when the player reports back to Mira. Elin is placed in the Hollow until it is set and
+ * beside Mira afterwards, so she walks home instead of standing in a cave saying she is about
+ * to. Keyed on the report rather than on finding her, so she is never home before the news is.
  */
-export const ELIN_RESCUED = 'elin-rescued';
+export const ELIN_HOME = 'elin-home';
 
 /**
  * Whether a placement of an NPC exists right now. A character can be listed in more than one
@@ -51,6 +51,12 @@ export interface NpcDef {
   texture: string;
   /** Checked top to bottom; the first entry whose condition matches is used. */
   dialogue: DialogueEntry[];
+  /**
+   * Plays about near where it was placed instead of standing still: the radius it strays
+   * inside, in pixels. Left out, the character stands where it was put, which is what you
+   * want for anyone doing a job.
+   */
+  wanderRadius?: number;
   /**
    * Out of reach until this boss is defeated: no interact prompt and no conversation.
    * Elin is trapped past the Mire Heart, so talking to her first would skip the fight.
@@ -108,6 +114,7 @@ export const NPCS: Record<NpcId, NpcDef> = {
     dialogue: [
       {
         when: { quest: 'into-the-hollow', status: 'waiting-on-me' },
+        actions: [{ type: 'setFlag', flag: ELIN_HOME }],
         lines: [
           "Elin is alive? Oh, thank the stars. She'll be home by nightfall, she always is.",
           'She asked you to have this? Then it is yours. Willowbrook owes you a great deal.',
@@ -133,9 +140,26 @@ export const NPCS: Record<NpcId, NpcDef> = {
         lines: ["Elin's camp is in the south-east of Whispering Woods. Please hurry."],
       },
       {
+        // Before the trial is done she has nothing to give out. Without these two the player can
+        // take her contract first, which shuts the Woods behind the trial they never accepted and
+        // deadlocks the game: one contract at a time, and the only way in needs the other one.
+        when: { quest: 'slime-bounty', status: 'not-started' },
+        lines: [
+          "You want Rowan, up at the hall - he's the one who signs people on.",
+          'I only keep the ledgers. And I would not know where to send you yet.',
+        ],
+      },
+      {
+        when: { quest: 'slime-bounty', status: 'active' },
+        lines: [
+          'Rowan has you on the road, I hear. Finish that first.',
+          'What I need asking is not a job for someone the guild has not signed.',
+        ],
+      },
+      {
         when: { quest: 'missing-herbalist', status: 'not-started' },
         lines: [
-          "You're with the guild? Please, I need help.",
+          "You're guild now. Then please, I need help, and I have been waiting to ask.",
           'My teacher Elin went to gather moonleaf in Whispering Woods three days ago.',
           "She hasn't come back. Her camp is in the south-east of the woods. Could you look?",
         ],
@@ -163,7 +187,6 @@ export const NPCS: Record<NpcId, NpcDef> = {
     dialogue: [
       {
         when: { quest: 'into-the-hollow', status: 'waiting-on-me' },
-        actions: [{ type: 'setFlag', flag: ELIN_RESCUED }],
         lines: [
           "You beat it? The Mire Heart... I've never seen a creature like that.",
           'It was feeding on the old magic down here. The crystals, the shrine - all of it waking up.',
@@ -173,7 +196,10 @@ export const NPCS: Record<NpcId, NpcDef> = {
       },
       {
         when: { quest: 'into-the-hollow', status: 'active' },
-        lines: ['Careful! It nearly had me. Stay out of the shadows it throws on the ground!'],
+        lines: [
+          'Go on, tell Mira. She will have worn a groove in the floor by now.',
+          'I will follow you up. Slowly.',
+        ],
       },
       {
         // Only reached once she is home: in the Hollow the entries above always match.
@@ -215,6 +241,42 @@ export const NPCS: Record<NpcId, NpcDef> = {
         lines: [
           'When I was a girl, the river glowed blue at night. Pretty as anything.',
           "It stopped years ago. Nobody remembers why. Odd, isn't it?",
+        ],
+      },
+    ],
+  },
+  'child-boy': {
+    id: 'child-boy',
+    name: 'Tam',
+    texture: TextureKey.NpcChildBoy,
+    wanderRadius: 40,
+    dialogue: [
+      {
+        when: { quest: 'slime-bounty', status: 'complete' },
+        lines: [
+          'You really did it. Were there five? Did they pop?',
+          "I'm going to be guild as well. I've been practising on the fence.",
+        ],
+      },
+      {
+        lines: [
+          "Stand back. I'm clearing the road.",
+          'That is what the guild does. Rowan said so, nearly.',
+        ],
+      },
+    ],
+  },
+  'child-girl': {
+    id: 'child-girl',
+    name: 'Bree',
+    texture: TextureKey.NpcChildGirl,
+    wanderRadius: 40,
+    dialogue: [
+      {
+        // She has no idea what she is describing. Nobody in Willowbrook does yet.
+        lines: [
+          'Look what I found by the east road. It was glowing this morning.',
+          'It is not now. They all stop. I keep finding ones that stopped.',
         ],
       },
     ],

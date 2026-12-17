@@ -2,7 +2,8 @@ import type { ClassId } from './classes';
 import type { EnemyId } from './enemies';
 import type { ItemId } from './items';
 
-export type NpcId = 'guildmaster' | 'assistant' | 'merchant' | 'villager' | 'herbalist';
+export type NpcId =
+  'guildmaster' | 'assistant' | 'merchant' | 'villager' | 'herbalist' | 'child-boy' | 'child-girl';
 
 /** One step of a quest. Steps are completed in order. */
 export type Objective =

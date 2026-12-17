@@ -10,12 +10,22 @@ export type QuestMarker = '!' | '?' | null;
 /** Pixels above the sprite's centre to float the quest marker (clears the 48px head). */
 const MARKER_HEIGHT = 24;
 
+/** How fast a wandering character moves. Children at play, so quick and short-lived. */
+const WANDER_SPEED = 42;
+/** Close enough to call it arrived, in px. Smaller and they jitter on the spot. */
+const ARRIVE_WITHIN = 3;
+
 /** A villager standing in the world. Blocks movement and can be talked to. */
 export class Npc extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
 
   private readonly marker: Phaser.GameObjects.Text;
   private readonly homeFacing: Direction;
+  /** Where it was placed. A wanderer stays within `def.wanderRadius` of this. */
+  private readonly home: Vec2;
+  private target: Vec2 | null = null;
+  private restUntil = 0;
+  private held = false;
 
   constructor(
     scene: Phaser.Scene,
@@ -26,10 +36,16 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   ) {
     super(scene, x, y, def.texture, 0);
     this.homeFacing = facing;
+    this.home = { x, y };
     scene.add.existing(this);
-    scene.physics.add.existing(this, true);
-    // Feet of the 48x48 character frame (matches Player).
+    // A wanderer needs a dynamic body to move at all; immovable and unpushable keeps it as
+    // solid to the player as the ones that stand still.
+    scene.physics.add.existing(this, def.wanderRadius === undefined);
     this.body.setSize(14, 8).setOffset(17, 34);
+    if (def.wanderRadius !== undefined) {
+      this.body.setImmovable(true);
+      this.body.pushable = false;
+    }
     this.setDepth(this.body.bottom);
     this.face(facing);
 
@@ -43,9 +59,60 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     this.marker.setText(marker ?? '');
   }
 
-  /** Bob the marker so it catches the eye. */
+  /** Bob the marker so it catches the eye, and move anyone who wanders. */
   override update(time: number): void {
-    this.marker.setY(this.y - MARKER_HEIGHT + Math.round(Math.sin(time / 200)));
+    this.marker.setX(this.x).setY(this.y - MARKER_HEIGHT + Math.round(Math.sin(time / 200)));
+    if (this.def.wanderRadius !== undefined) this.wander(time, this.def.wanderRadius);
+  }
+
+  /** Stand still and face the player: called while a conversation is open. */
+  hold(): void {
+    this.held = true;
+    this.target = null;
+    if (this.def.wanderRadius !== undefined) this.body.setVelocity(0, 0);
+  }
+
+  /**
+   * Short darts inside `radius` of home, with a pause between them. Two of these near each
+   * other read as children playing; one on its own reads as someone waiting for a bus.
+   */
+  private wander(time: number, radius: number): void {
+    if (this.held) return;
+    const body = this.body;
+    if (this.target) {
+      const dx = this.target.x - this.x;
+      const dy = this.target.y - this.y;
+      const distance = Math.hypot(dx, dy);
+      // Blocked by a wall or another body: give up on this one and pick again.
+      if (distance <= ARRIVE_WITHIN || !body.blocked.none || !body.touching.none) {
+        this.target = null;
+        body.setVelocity(0, 0);
+        this.restUntil = time + Phaser.Math.Between(400, 1600);
+        this.face(this.homeFacing);
+        return;
+      }
+      body.setVelocity((dx / distance) * WANDER_SPEED, (dy / distance) * WANDER_SPEED);
+      this.step({ x: dx, y: dy });
+      this.setDepth(body.bottom);
+      return;
+    }
+    if (time < this.restUntil) return;
+    const angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
+    const reach = Phaser.Math.FloatBetween(radius * 0.4, radius);
+    this.target = {
+      x: this.home.x + Math.cos(angle) * reach,
+      y: this.home.y + Math.sin(angle) * reach,
+    };
+  }
+
+  /** Play the run cycle if the sheet has one, else the walk. */
+  private step(towards: Vec2): void {
+    const direction = directionFromVector(towards, this.homeFacing);
+    const runKey = characterAnim.run(this.def.texture, direction);
+    const key = this.scene.anims.exists(runKey)
+      ? runKey
+      : characterAnim.walk(this.def.texture, direction);
+    if (this.anims.getName() !== key) this.play(key, true);
   }
 
   /** Turn towards someone (the player) while talking. */
@@ -54,6 +121,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   }
 
   resetFacing(): void {
+    this.held = false;
     this.face(this.homeFacing);
   }
 

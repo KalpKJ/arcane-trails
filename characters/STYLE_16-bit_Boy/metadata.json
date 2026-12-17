@@ -1,0 +1,75 @@
+{
+  "group_id": "c5d82c50-a1bd-481d-9c2e-b0717c9d2150",
+  "states": [
+    {
+      "character": {
+        "id": "0bb44bb8-7e6b-4d92-bda8-2ab0388330c8",
+        "name": "Idle",
+        "prompt": "STYLE: 16-bit SNES-era pixel art, hand-painted, flat limited palette, hard pixel edges,\nno anti-aliasing, no soft gradients, no modern digital glow.\nPALETTE: muted forest greens #436f2e #55903e #3a7330, warm browns #956f45 #ad8457 #4a321f,\ncool stone greys #6f675f #9a9088 #c2bcce, deep purple-black darks #0d0b14 #1a1420 #2a2438,\nwarm lumen glow #ffe6b0 #e8c46a, cold magic accent #9fe8ff.\nMOOD: eerie, mystical, old and quiet. Lit by few sources, mostly dark, never cheerful.\nLow saturation. Darker and duller than feels right.\nCOMPOSITION: clear depth planes - foreground, midground, far background - each one flat step\npaler than the one in front. 70% calm, 30% detail, and the calm is never empty.\n\n\nA small village boy about eight years old, seen from directly above at a top-down RPG angle. Scruffy brown hair, a patched oatmeal tunic too big for him, bare feet, a short length of stick held in one hand like a sword. Cheerful, mid-play, slightly dirty. Full body, four directions, walk cycle.",
+        "size": {
+          "width": 32,
+          "height": 32
+        },
+        "template_id": "mannequin",
+        "directions": 4,
+        "view": "low top-down",
+        "created_at": "2026-12-17T01:47:28.669137+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "west": "Idle/rotations/west.png",
+          "east": "Idle/rotations/east.png",
+          "north": "Idle/rotations/north.png"
+        },
+        "animations": {
+          "Running": {
+            "north": [
+              "Idle/animations/Running/north/frame_000.png",
+              "Idle/animations/Running/north/frame_001.png",
+              "Idle/animations/Running/north/frame_002.png",
+              "Idle/animations/Running/north/frame_003.png",
+              "Idle/animations/Running/north/frame_004.png",
+              "Idle/animations/Running/north/frame_005.png",
+              "Idle/animations/Running/north/frame_006.png",
+              "Idle/animations/Running/north/frame_007.png"
+            ],
+            "east": [
+              "Idle/animations/Running/east/frame_000.png",
+              "Idle/animations/Running/east/frame_001.png",
+              "Idle/animations/Running/east/frame_002.png",
+              "Idle/animations/Running/east/frame_003.png",
+              "Idle/animations/Running/east/frame_004.png",
+              "Idle/animations/Running/east/frame_005.png",
+              "Idle/animations/Running/east/frame_006.png",
+              "Idle/animations/Running/east/frame_007.png"
+            ],
+            "west": [
+              "Idle/animations/Running/west/frame_000.png",
+              "Idle/animations/Running/west/frame_001.png",
+              "Idle/animations/Running/west/frame_002.png",
+              "Idle/animations/Running/west/frame_003.png",
+              "Idle/animations/Running/west/frame_004.png",
+              "Idle/animations/Running/west/frame_005.png",
+              "Idle/animations/Running/west/frame_006.png",
+              "Idle/animations/Running/west/frame_007.png"
+            ],
+            "south": [
+              "Idle/animations/Running/south/frame_000.png",
+              "Idle/animations/Running/south/frame_001.png",
+              "Idle/animations/Running/south/frame_002.png",
+              "Idle/animations/Running/south/frame_003.png",
+              "Idle/animations/Running/south/frame_004.png",
+              "Idle/animations/Running/south/frame_005.png",
+              "Idle/animations/Running/south/frame_006.png",
+              "Idle/animations/Running/south/frame_007.png"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-17T02:19:27.107471"
+}
