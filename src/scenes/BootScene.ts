@@ -44,6 +44,11 @@ export class BootScene extends Phaser.Scene {
 
   preload(): void {
     for (const key of SCENERY) this.load.image(key, 'assets/sprites/' + key + '.png');
+    this.load.image(TextureKey.CutHeartwood, 'assets/cutscene/heartwood-burning.png');
+    this.load.image(TextureKey.CutAshling, 'assets/cutscene/ashling.png');
+    this.load.image(TextureKey.CutMaster, 'assets/cutscene/the-master.png');
+    this.load.image(TextureKey.CutVessel, 'assets/cutscene/the-vessel.png');
+    this.load.image(TextureKey.CutBedroom, 'assets/cutscene/bedroom.png');
     this.load.image('title-forest', 'assets/title.webp');
     // Boot starts before main.ts can attach its camera hook, so scale this one here:
     // the loading screen is drawn during preload and would otherwise sit unscaled.
