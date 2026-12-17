@@ -59,10 +59,10 @@ function house(x, y, width) {
 }
 
 const guildDoor = house(22, 4, 12); // Adventurer's Guild hall (north)
-house(5, 9, 8); // home (north-west)
+const homeDoor = house(5, 9, 8); // home (north-west)
 const shopDoor = house(5, 27, 9); // shop (south-west)
-house(44, 7, 8); // home (north-east)
-house(44, 28, 8); // home (south-east)
+const weaverDoor = house(44, 7, 8); // home (north-east)
+const gardenDoor = house(44, 28, 8); // home (south-east)
 
 // Paths from the guild and shop doors to the plaza.
 fill(ground, guildDoor.x, guildDoor.y, 1, 16 - guildDoor.y, T.PATH);
@@ -85,8 +85,7 @@ for (const [x, y] of [
 }
 
 const objects = new ObjectLayer();
-// A new game starts in the guild yard, a few steps below Rowan's door, not loose in the
-// plaza: the first thing on screen should be the man who gives you the contract.
+// Keep the original yard spawn for older saves.
 objects.point('start', 'spawn', guildDoor.x, guildDoor.y + 3);
 objects.point('from-woods', 'spawn', W - 5, ROAD_Y);
 objects.rect('to-woods', 'exit', W - 0.5, ROAD_Y - 1, 0.5, 4, {
@@ -94,18 +93,21 @@ objects.rect('to-woods', 'exit', W - 0.5, ROAD_Y - 1, 0.5, 4, {
   targetSpawn: 'from-village',
 });
 
+for (const [door, id, label] of [
+  [homeDoor, 'home', 'Home'],
+  [guildDoor, 'guild-hall', 'Guild Hall'],
+  [shopDoor, 'supplies', 'Tobin’s Supplies'],
+  [weaverDoor, 'weavers-house', 'Weaver’s cottage'],
+  [gardenDoor, 'garden-house', 'Garden cottage'],
+]) {
+  objects.rect(label, 'door', door.x - 0.5, door.y, 2, 2.5, { targetMap: id });
+  objects.point('from-' + id, 'spawn', door.x, door.y + 0.5);
+}
+
 // Villagers. Their dialogue lives in src/data/npcs.ts under the same npcId.
-objects.point('Guildmaster Rowan', 'npc', guildDoor.x, guildDoor.y + 1, {
-  npcId: 'guildmaster',
-  facing: 'down',
-});
 objects.point('Mira', 'npc', guildDoor.x + 4, guildDoor.y + 2, {
   npcId: 'assistant',
   facing: 'left',
-});
-objects.point('Tobin', 'npc', shopDoor.x + 1, shopDoor.y + 1, {
-  npcId: 'merchant',
-  facing: 'down',
 });
 objects.point('Old Hessa', 'npc', 21, 24, { npcId: 'villager', facing: 'right' });
 // Two children playing in the plaza, facing each other. Bree keeps finding crystals that have

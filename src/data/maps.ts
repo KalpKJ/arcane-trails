@@ -1,7 +1,20 @@
 import type { QuestId } from './quests';
 
+export const INTERIORS = [
+  'home',
+  'guild-hall',
+  'supplies',
+  'weavers-house',
+  'garden-house',
+] as const;
+
 /** Every map in the game. The id is also the Phaser cache key and the file name. */
-export const MAP_IDS = ['willowbrook', 'whispering-woods', 'whisperroot-hollow'] as const;
+export const MAP_IDS = [
+  'willowbrook',
+  'whispering-woods',
+  'whisperroot-hollow',
+  ...INTERIORS,
+] as const;
 
 export type MapId = (typeof MAP_IDS)[number];
 
@@ -42,5 +55,5 @@ export const MAP_REQUIRES: Partial<Record<MapId, MapGate>> = {
 };
 
 /** Where a new game starts. */
-export const START_MAP: MapId = 'willowbrook';
-export const START_SPAWN = 'start';
+export const START_MAP: MapId = 'home';
+export const START_SPAWN = 'bedside';

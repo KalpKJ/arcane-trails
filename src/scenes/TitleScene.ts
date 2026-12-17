@@ -205,7 +205,7 @@ export class TitleScene extends Phaser.Scene {
   private continue(save: SaveData): void {
     this.leave(() => {
       GameState.set(this.game, GameState.fromSave(save));
-      this.scene.start('World');
+      this.scene.start('World', { wakeUp: false });
     });
   }
 

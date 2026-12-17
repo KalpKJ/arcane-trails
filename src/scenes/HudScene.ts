@@ -312,7 +312,7 @@ export class HudScene extends Phaser.Scene {
 
   private createControlsHint(): void {
     this.hint = this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT - 48, '', {
+      .text(GAME_WIDTH / 2, GAME_HEIGHT - 68, '', {
         ...TEXT.small,
         ...OUTLINE,
         align: 'center',
@@ -324,7 +324,7 @@ export class HudScene extends Phaser.Scene {
   }
 
   /**
-   * The opening lesson, one key at a time. Rowan teaches movement and dodge in the yard and
+   * The opening lesson, one key at a time. Teach movement and dodge first and
    * nothing else; the combat keys only arrive with the contract that needs them.
    */
   private beginOpening(): void {
@@ -335,7 +335,10 @@ export class HudScene extends Phaser.Scene {
         text: `${keyFor('up')} ${keyFor('left')} ${keyFor('down')} ${keyFor('right')} to move`,
       },
       { actions: ['dodge'], text: `${keyFor('dodge')} to dodge` },
-      { actions: ['interact'], text: `${keyFor('interact')} to speak to Rowan` },
+      {
+        actions: ['interact'],
+        text: `${keyFor('interact')} to enter doors and talk • Find Rowan in the north hall`,
+      },
     ];
     this.showOpeningStep();
   }

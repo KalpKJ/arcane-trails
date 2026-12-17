@@ -65,6 +65,44 @@ export interface NpcDef {
 }
 
 export const NPCS: Record<NpcId, NpcDef> = {
+  weaver: {
+    id: 'weaver',
+    name: 'Nell the Weaver',
+    texture: TextureKey.NpcVillager,
+    dialogue: [
+      {
+        lines: [
+          'I stitched that diamond into every rug in Willowbrook.',
+          'You can always find the door if you follow the point.',
+        ],
+      },
+    ],
+  },
+  gardener: {
+    id: 'gardener',
+    name: 'Fern',
+    texture: TextureKey.NpcHerbalist,
+    dialogue: [
+      {
+        lines: [
+          'The mint is for tea. The nettles are for anyone who picks the mint without asking.',
+        ],
+      },
+    ],
+  },
+  porter: {
+    id: 'porter',
+    name: 'Kit',
+    texture: TextureKey.NpcAssistant,
+    dialogue: [
+      {
+        lines: [
+          'Tobin keeps the potions on the counter. I keep the empties.',
+          'I’m saving up enough to make a wind chime.',
+        ],
+      },
+    ],
+  },
   guildmaster: {
     id: 'guildmaster',
     name: 'Guildmaster Rowan',

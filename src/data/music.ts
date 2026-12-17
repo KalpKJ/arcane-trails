@@ -187,6 +187,11 @@ export const TRACKS: Record<TrackId, Track> = {
 /** Background music for each map. Bosses switch to the boss track while active. */
 export const MAP_MUSIC: Record<MapId, TrackId> = {
   willowbrook: 'village',
+  home: 'village',
+  'guild-hall': 'village',
+  'weavers-house': 'village',
+  'garden-house': 'village',
+  supplies: 'village',
   'whispering-woods': 'woods',
   'whisperroot-hollow': 'hollow',
 };
