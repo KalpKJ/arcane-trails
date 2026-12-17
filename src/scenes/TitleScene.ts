@@ -198,7 +198,8 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private newGame(): void {
-    this.leave(() => this.scene.start('ClassSelect'));
+    // The prologue plays once, before the player is asked what they trained as.
+    this.leave(() => this.scene.start('Cutscene'));
   }
 
   private continue(save: SaveData): void {

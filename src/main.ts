@@ -8,6 +8,7 @@ import { bindAudioSettings } from './systems/audio';
 import { settings } from './systems/settings';
 import { BootScene } from './scenes/BootScene';
 import { ClassSelectScene } from './scenes/ClassSelectScene';
+import { CutsceneScene } from './scenes/CutsceneScene';
 import { CreditsScene } from './scenes/CreditsScene';
 import { DialogueScene } from './scenes/DialogueScene';
 import { InventoryScene } from './scenes/InventoryScene';
@@ -40,6 +41,7 @@ const game = new Phaser.Game({
   scene: [
     BootScene,
     TitleScene,
+    CutsceneScene,
     ClassSelectScene,
     WorldScene,
     HudScene,
