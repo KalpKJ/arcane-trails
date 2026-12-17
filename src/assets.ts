@@ -1,6 +1,11 @@
 /** Asset keys in one place so typos are compile errors, not missing textures. */
 
 export const TextureKey = {
+  CutHeartwood: 'cut-heartwood-burning',
+  CutAshling: 'cut-ashling',
+  CutMaster: 'cut-the-master',
+  CutVessel: 'cut-the-vessel',
+  CutBedroom: 'cut-bedroom',
   Tiles: 'tiles-placeholder',
   /** Generic placeholder sheet; classes use their own palette-swapped sheets. */
   Player: 'player',
