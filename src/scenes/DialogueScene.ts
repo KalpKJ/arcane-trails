@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { SoundKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { NPCS, type DialogueLine } from '../data/npcs';
 import { playSfx } from '../systems/audio';
 import { InputMap } from '../systems/InputMap';
 import { OUTLINE, TEXT } from '../ui/text';
@@ -11,9 +12,16 @@ export interface DialogueSceneData {
   speaker: string;
   /** Character sheet shown as a portrait. */
   portrait: string;
-  lines: string[];
+  lines: DialogueLine[];
   /** Called after the box closes and the world has resumed. */
   onClose: () => void;
+}
+
+/** One line with the name and face that go with it, after the speakers are resolved. */
+interface Spoken {
+  speaker: string;
+  portrait: string;
+  text: string;
 }
 
 const BOX_HEIGHT = 84;
@@ -24,9 +32,12 @@ const CHARS_PER_SECOND = 45;
 /** A dialogue box along the bottom of the screen. Text types out; E, Enter or a click advances. */
 export class DialogueScene extends Phaser.Scene {
   private data_!: DialogueSceneData;
+  private spoken: Spoken[] = [];
   private controls!: InputMap;
   private body_!: Phaser.GameObjects.Text;
   private more!: Phaser.GameObjects.Text;
+  private speakerName!: Phaser.GameObjects.Text;
+  private portrait!: Phaser.GameObjects.Image;
   private lineIndex = 0;
   private shownChars = 0;
   private lineStartedAt = 0;
@@ -36,7 +47,13 @@ export class DialogueScene extends Phaser.Scene {
   }
 
   create(data: DialogueSceneData): void {
-    this.data_ = { ...data, lines: [...data.lines] };
+    this.data_ = data;
+    // A line that names an NPC is said by them, so one conversation can change hands.
+    this.spoken = data.lines.map((line) =>
+      typeof line === 'string'
+        ? { speaker: data.speaker, portrait: data.portrait, text: line }
+        : { speaker: NPCS[line.npc].name, portrait: NPCS[line.npc].texture, text: line.text },
+    );
     this.controls = new InputMap(this);
     this.lineIndex = 0;
     this.input.setDefaultCursor('default');
@@ -59,10 +76,10 @@ export class DialogueScene extends Phaser.Scene {
       .circle(portraitX, portraitY, PORTRAIT_SIZE / 2 + 2, 0x101522)
       .setStrokeStyle(1, 0x946239);
     this.add.circle(portraitX, portraitY, PORTRAIT_SIZE / 2, 0x31334a).setStrokeStyle(1, 0xffd480);
-    this.add.image(portraitX, portraitY + 1, data.portrait, 0).setScale(1.4);
+    this.portrait = this.add.image(portraitX, portraitY + 1, data.portrait, 0).setScale(1.4);
     for (const y of [top + 9, top + BOX_HEIGHT - 9])
       this.add.rectangle(portraitX, y, 4, 4, 0xf7cf77).setAngle(45);
-    this.add.text(textLeft, top + 4, data.speaker, {
+    this.speakerName = this.add.text(textLeft, top + 4, data.speaker, {
       ...TEXT.title,
       fontSize: '14px',
       ...OUTLINE,
@@ -108,19 +125,24 @@ export class DialogueScene extends Phaser.Scene {
   }
 
   private currentLine(): string {
-    return this.data_.lines[this.lineIndex] ?? '';
+    return this.spoken[this.lineIndex]?.text ?? '';
   }
 
   private startLine(index: number): void {
     this.lineIndex = index;
-    const last = index === this.data_.lines.length - 1;
+    const line = this.spoken[index];
+    if (line) {
+      this.speakerName.setText(line.speaker);
+      this.portrait.setTexture(line.portrait, 0);
+    }
+    const last = index === this.spoken.length - 1;
     this.more
       .setVisible(false)
       .setText(
         index +
           1 +
           ' / ' +
-          this.data_.lines.length +
+          this.spoken.length +
           '     ' +
           keyFor('interact') +
           (last ? '  Close  ◆' : '  Next  ▸'),
@@ -129,7 +151,7 @@ export class DialogueScene extends Phaser.Scene {
     this.lineStartedAt = this.time.now;
     this.body_.setText('');
     // Wrap once so half-written words never jump to the next row mid-sentence.
-    this.data_.lines[index] = this.body_.getWrappedText(this.currentLine()).join('\n');
+    if (line) line.text = this.body_.getWrappedText(line.text).join('\n');
   }
 
   /** First press finishes the typing; the next moves to the next line or closes. */
@@ -142,7 +164,7 @@ export class DialogueScene extends Phaser.Scene {
       return;
     }
     playSfx(this, SoundKey.UiMove, 0.25);
-    if (this.lineIndex + 1 < this.data_.lines.length) {
+    if (this.lineIndex + 1 < this.spoken.length) {
       this.startLine(this.lineIndex + 1);
       return;
     }

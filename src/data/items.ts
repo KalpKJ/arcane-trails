@@ -125,6 +125,13 @@ export const ITEMS = defineItems({
     bonus: { defense: 1, moveSpeed: 0.06 },
     tint: 0x3c7a3e,
   },
+  'ashen-mantle': {
+    name: 'Ashen Mantle',
+    slot: 'armour',
+    description: 'Grey wool that never quite warms up.',
+    bonus: { defense: 4, maxHp: 8, moveSpeed: 0.04 },
+    tint: 0xc2bcce,
+  },
   'copper-ring': {
     name: 'Copper Ring',
     slot: 'accessory',

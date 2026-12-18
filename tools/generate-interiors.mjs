@@ -169,6 +169,13 @@ for (const [id, name, dark, bright] of rooms) {
       pot(x + 42, 146);
     }
     if (!guild) npc('porter', 304, 152, 'left');
+    // Bram, once he has run down here with the news. He is the reason the next job exists.
+    if (guild)
+      objects.point('Bram', 'npc', 184 / 16 - 0.5, 150 / 16 - 0.5, {
+        npcId: 'woodsman',
+        facing: 'right',
+        needsFlag: 'glade:called',
+      });
   } else {
     bed(96, 96);
     shelf(352, 80);

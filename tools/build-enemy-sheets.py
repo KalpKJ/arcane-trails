@@ -1,5 +1,6 @@
 from PIL import Image
 import os
+import sys
 
 SRC = r"C:\dev\arcane-trails\characters"
 OUT = r"C:\dev\arcane-trails\public\assets\sprites"
@@ -27,6 +28,16 @@ def sheet(frames, path):
         out.paste(fr, (i * f, 0), fr)
     out.save(path)
     print("wrote", os.path.basename(path), out.size, f"({len(frames)} frames of {f}px)")
+
+# The Ashen Howl boss is built from one east-facing picture rather than a character export,
+# so it takes the picture's path:  python tools/build-enemy-sheets.py <ashen-howl.png>
+if len(sys.argv) > 1:
+    howl = Image.open(sys.argv[1]).convert("RGBA")
+    sheet(
+        [pose(howl, 1.0, 0.96, dy=-1), howl, pose(howl, 1.06, 0.84), pose(howl, 1.10, 0.90, dy=-4)],
+        os.path.join(OUT, "ashen-howl.png"),
+    )
+    raise SystemExit
 
 # Slime: Rest, Squash (wind-up), Stretch (mid-hop). A blob, so one facing is enough.
 s = rot("STYLE_16-bit_Slime", "south")

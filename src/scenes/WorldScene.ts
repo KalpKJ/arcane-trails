@@ -8,9 +8,10 @@ import { isNpcId, NPCS, pickDialogue, placementVisible, type DialogueEntry } fro
 import { QUESTS } from '../data/quests';
 import { Chest } from '../entities/Chest';
 import { Shrine } from '../entities/dungeon';
+import type { EnemyId } from '../data/enemies';
 import { createEnemy, isEnemyId } from '../entities/enemies';
+import { isBoss, type Boss, type BossHooks } from '../entities/enemies/Boss';
 import { EnemyEvent, type Enemy } from '../entities/enemies/Enemy';
-import { MireHeart, type BossHooks } from '../entities/enemies/MireHeart';
 import { Npc, type QuestMarker } from '../entities/Npc';
 import { Pickup, type PickupContents } from '../entities/Pickup';
 import { Player, PlayerEvent } from '../entities/Player';
@@ -32,6 +33,7 @@ import type { DialogueSceneData } from './DialogueScene';
 import { atmosphere, landmarks } from './world/village';
 import { wakeAtHome } from './world/wakeAtHome';
 import { DungeonFeatures } from './world/DungeonFeatures';
+import { GladeIncident } from './world/gladeIncident';
 import { dressGround, dressScenery } from './world/scenery';
 
 export interface WorldSceneData {
@@ -39,6 +41,8 @@ export interface WorldSceneData {
   map?: MapId;
   spawn?: string;
   wakeUp?: boolean;
+  /** Colour to fade in from. Defaults to black; the glade fades in from ash. */
+  fade?: number;
 }
 
 type TileLayer = NonNullable<ReturnType<Phaser.Tilemaps.Tilemap['createLayer']>>;
@@ -124,7 +128,9 @@ export class WorldScene extends Phaser.Scene {
   /** Exit the player is standing in but cannot take, so they are only told once. */
   private refusedExit: MapId | null = null;
   private dungeon!: DungeonFeatures;
-  private boss: MireHeart | null = null;
+  private glade!: GladeIncident;
+  private markers = new Map<string, Vec2>();
+  private boss: Boss | null = null;
   private bossBarShown = false;
   /** Enemies summoned during a fight. They never respawn. */
   private summoned = new Set<Enemy>();
@@ -172,6 +178,20 @@ export class WorldScene extends Phaser.Scene {
     this.enemies = this.createEnemies(map);
     this.chests = this.createChests(map);
     this.npcs = this.createNpcs(map);
+    this.markers = new Map(
+      this.objectsOfType(map, 'marker').map((obj) => [obj.name, { x: obj.x ?? 0, y: obj.y ?? 0 }]),
+    );
+    this.glade = new GladeIncident(this, this.variant, this.state, this.boss, {
+      marker: (name) => this.markers.get(name) ?? this.spawnPoint,
+      spawnEnemy: (id, x, y) => this.spawnScripted(id, x, y),
+      freeze: (ms) => this.freeze(ms),
+      burst: (x, y, tints, count) => this.burst(x, y, tints, count),
+      shake: (ms, intensity) => this.cameras.main.shake(ms, intensity),
+      sound: (key, volume) => playSfx(this, key, volume),
+      toast: (text, colour) => this.toast(text, colour),
+      reload: (spawn, fade) => this.scene.restart({ map: this.mapId, spawn, fade }),
+      save: () => this.saveGame(),
+    });
     this.dungeon = new DungeonFeatures(this, map, this.mapId, this.state, {
       toast: (text, colour) => this.toast(text, colour),
       save: () => this.saveGame(),
@@ -223,7 +243,12 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main
       .setBounds(0, 0, map.widthInPixels, map.heightInPixels)
       .startFollow(this.player, true, CAMERA_LERP, CAMERA_LERP)
-      .fadeIn(TRANSITION_FADE_MS * 2, 0, 0, 0);
+      .fadeIn(
+        TRANSITION_FADE_MS * 2,
+        (data.fade ?? 0) >> 16,
+        ((data.fade ?? 0) >> 8) & 0xff,
+        (data.fade ?? 0) & 0xff,
+      );
     this.input.setDefaultCursor(CROSSHAIR_CURSOR);
 
     this.player.on(PlayerEvent.Fire, this.fireProjectile, this);
@@ -319,6 +344,7 @@ export class WorldScene extends Phaser.Scene {
     this.updateInteraction();
     this.updateAreas(time);
     this.dungeon.update(time, this.player, this.controls);
+    this.glade.update(time);
     this.updateBossBar();
 
     const status = this.player.status(time);
@@ -413,7 +439,7 @@ export class WorldScene extends Phaser.Scene {
       if (this.state.flags.has(bossFlag(id))) return [];
       const enemy = createEnemy(id, this, obj.x ?? 0, obj.y ?? 0);
       enemy.on(EnemyEvent.Died, this.handleEnemyDeath, this);
-      if (enemy instanceof MireHeart) {
+      if (isBoss(enemy)) {
         this.boss = enemy;
         enemy.setHooks(this.bossHooks());
       }
@@ -431,17 +457,26 @@ export class WorldScene extends Phaser.Scene {
         this.player.takeHit(this.time.now, dealt, { x, y });
       },
       summon: (enemyId, x, y) => {
-        const enemy = createEnemy(enemyId, this, x, y);
-        enemy.on(EnemyEvent.Died, this.handleEnemyDeath, this);
-        this.summoned.add(enemy);
-        // The colliders hold this same array, so new members collide straight away.
-        this.enemies.push(enemy);
+        this.spawnScripted(enemyId, x, y);
         this.burst(x, y, ENEMY_DEATH_TINTS, 10);
       },
       burst: (x, y, tints, count) => this.burst(x, y, tints, count),
       sound: (key, volume) => playSfx(this, key, volume),
       shake: (durationMs, intensity) => this.cameras.main.shake(durationMs, intensity),
     };
+  }
+
+  /**
+   * An enemy placed by a script rather than by the map: a boss's adds, the wolves waiting in
+   * the glade. It counts for quests like any other and is gone for good once defeated.
+   */
+  private spawnScripted(enemyId: EnemyId, x: number, y: number): Enemy {
+    const enemy = createEnemy(enemyId, this, x, y);
+    enemy.on(EnemyEvent.Died, this.handleEnemyDeath, this);
+    this.summoned.add(enemy);
+    // The colliders hold this same array, so new members collide straight away.
+    this.enemies.push(enemy);
+    return enemy;
   }
 
   private updateBossBar(): void {
@@ -543,7 +578,10 @@ export class WorldScene extends Phaser.Scene {
       const inside = zone.rect.contains(x, y);
       if (inside && !this.occupiedZones.has(zone.name)) {
         this.occupiedZones.add(zone.name);
-        if (zone.name === BOSS_ARENA_ZONE) this.boss?.activate(time);
+        // The glade's sequence takes over its own arena, so the body gets up on its cue
+        // rather than the moment the player crosses the line.
+        const scripted = this.glade.zoneEntered(zone.name, time);
+        if (!scripted && zone.name === BOSS_ARENA_ZONE) this.boss?.activate(time);
         this.notifyQuests({ type: 'reach', zone: zone.name });
       } else if (!inside) {
         this.occupiedZones.delete(zone.name);
@@ -1017,6 +1055,7 @@ export class WorldScene extends Phaser.Scene {
     this.summoned.clear();
     for (const enemy of this.enemies) enemy.respawn(now);
     this.occupiedZones.clear();
+    this.glade.playerRespawned();
     for (const child of this.projectiles.getChildren()) (child as Projectile).stop();
     this.cameras.main.fadeIn(DEATH_FADE_MS, 0, 0, 0);
     this.game.events.emit(GameEvent.PlayerRespawned);
@@ -1032,6 +1071,7 @@ export class WorldScene extends Phaser.Scene {
     const loot = rollLoot(enemy.def.loot);
     this.dropLoot(enemy.x, enemy.y, loot.gold, loot.items, loot.potions);
     this.player.gainXp(enemy.def.xp);
+    this.glade.enemyDefeated(enemy);
     if (enemy.def.boss) {
       this.defeatBoss(enemy);
     } else if (this.summoned.has(enemy)) {
@@ -1046,7 +1086,7 @@ export class WorldScene extends Phaser.Scene {
 
   private defeatBoss(enemy: Enemy): void {
     if (isEnemyId(enemy.def.id)) this.state.flags.add(bossFlag(enemy.def.id));
-    if (enemy instanceof MireHeart) enemy.clearTelegraphs();
+    if (isBoss(enemy)) enemy.clearTelegraphs();
     this.boss = null;
     this.removeEnemy(enemy);
     // The boss's adds flee when it falls.

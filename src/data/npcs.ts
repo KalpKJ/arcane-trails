@@ -24,6 +24,12 @@ export type DialogueAction =
 export const ELIN_HOME = 'elin-home';
 
 /**
+ * Set when Rowan sends the player up the glade trail. Bram stands across that trail until
+ * then, and is in the guild hall afterwards, because he is the one who came to report it.
+ */
+export const GLADE_CALLED = 'glade:called';
+
+/**
  * Whether a placement of an NPC exists right now. A character can be listed in more than one
  * map and appear only in the one the story has reached: Elin waits in the Hollow until she is
  * found, then stands in Willowbrook. Map objects carry `needsFlag` / `hiddenByFlag`.
@@ -38,9 +44,16 @@ export function placementVisible(
   return true;
 }
 
+/**
+ * A line of a conversation. A bare string is said by whoever the player is talking to;
+ * naming an NPC hands the box to them mid-conversation, which is how Bram gets to burst
+ * into the guild hall while Rowan is still talking.
+ */
+export type DialogueLine = string | { npc: NpcId; text: string };
+
 export interface DialogueEntry {
   when?: DialogueCondition;
-  lines: string[];
+  lines: DialogueLine[];
   /** Run after the last line. */
   actions?: DialogueAction[];
 }
@@ -108,6 +121,57 @@ export const NPCS: Record<NpcId, NpcDef> = {
     name: 'Guildmaster Rowan',
     texture: TextureKey.NpcGuildmaster,
     dialogue: [
+      {
+        when: { quest: 'the-ashen-glade', status: 'complete' },
+        lines: [
+          'Sit down. You are shaking and pretending you are not.',
+          'A man in grey, cutting at the roots, and the wood dead behind him before he was out of sight.',
+          'I have no name to give you. I wish I had.',
+        ],
+      },
+      {
+        when: { quest: 'the-ashen-glade', status: 'waiting-on-me' },
+        lines: [
+          'You are back. And the glade?',
+          'Grey. All of it, in an afternoon.',
+          { npc: 'woodsman', text: 'I told you. I told you something was wrong up there.' },
+          'You did, Bram. Go and sit down.',
+          'Whoever he was, he knew what he was cutting, and he knew what cutting it would do.',
+          'Take this. You have earned better than my thanks, and I have little else to give.',
+        ],
+      },
+      {
+        when: { quest: 'the-ashen-glade', status: 'active' },
+        lines: [
+          'Up the trail behind the cottages. Bram will not stop you now.',
+          'Whatever is happening up there, I want it seen before it is finished.',
+        ],
+      },
+      {
+        // Reached only once Into the Hollow is done: Bram's news is what starts the next job.
+        when: { quest: 'into-the-hollow', status: 'complete' },
+        actions: [
+          { type: 'setFlag', flag: GLADE_CALLED },
+          { type: 'startQuest', quest: 'the-ashen-glade' },
+        ],
+        lines: [
+          'There you are. Sit, sit. Elin is home, and the thing under the Hollow is not.',
+          'I have been doing this a long time and I have never signed anyone who came back from a first year like yours.',
+          'So. Formally, and only once, because you will get insufferable: well done.',
+          { npc: 'woodsman', text: 'Rowan - Guildmaster - sorry, sorry, I ran -' },
+          {
+            npc: 'woodsman',
+            text: 'It is the glade. Up past the cottages. Something is happening in there.',
+          },
+          {
+            npc: 'woodsman',
+            text: 'The birds went all at once. All of them. And I heard chopping.',
+          },
+          'Chopping. In Willowbrook Glade.',
+          'Nobody in this village cuts in the glade. Nobody has for a hundred years.',
+          'Go up and look. Only look. Come straight back and tell me what you see.',
+        ],
+      },
       {
         when: { quest: 'slime-bounty', status: 'waiting-on-me' },
         lines: [
@@ -279,6 +343,36 @@ export const NPCS: Record<NpcId, NpcDef> = {
         lines: [
           'When I was a girl, the river glowed blue at night. Pretty as anything.',
           "It stopped years ago. Nobody remembers why. Odd, isn't it?",
+        ],
+      },
+    ],
+  },
+  woodsman: {
+    id: 'woodsman',
+    name: 'Bram',
+    texture: TextureKey.NpcBram,
+    dialogue: [
+      {
+        when: { quest: 'the-ashen-glade', status: 'complete' },
+        lines: [
+          'Everyone keeps telling me it was not my fault for not going in sooner.',
+          'I would have been in there when it turned. I know that. It does not help much.',
+        ],
+      },
+      {
+        when: { quest: 'the-ashen-glade', status: 'active' },
+        lines: [
+          'You are still here? Go, go.',
+          'I would come with you. I would. I just would not be any use.',
+        ],
+      },
+      {
+        // The blocker. He has a reason and it is a completely ordinary one.
+        lines: [
+          'Oh - no. Sorry. Not up there, not today.',
+          'My gran says there is a crystal at the top of this trail that has never once gone out.',
+          'I am going to go up and see it. I have been going to go up and see it since spring.',
+          'So if anyone is going first, it is me. That is only fair.',
         ],
       },
     ],

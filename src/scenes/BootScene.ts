@@ -24,6 +24,9 @@ const SPRITESHEETS: readonly (readonly [string, string, number])[] = [
   [TextureKey.NpcHerbalist, 'assets/sprites/npc-herbalist.png', CHAR_FRAME],
   [TextureKey.NpcChildBoy, 'assets/sprites/npc-child-boy.png', CHAR_FRAME],
   [TextureKey.NpcChildGirl, 'assets/sprites/npc-child-girl.png', CHAR_FRAME],
+  [TextureKey.NpcBram, 'assets/sprites/npc-bram.png', CHAR_FRAME],
+  [TextureKey.GreyFigure, 'assets/sprites/grey-figure.png', CHAR_FRAME],
+  [TextureKey.GreyFigureChop, 'assets/sprites/grey-figure-attack.png', CHAR_FRAME],
   [TextureKey.NpcChildBoyRun, 'assets/sprites/npc-child-boy-run.png', CHAR_FRAME],
   [TextureKey.NpcChildGirlRun, 'assets/sprites/npc-child-girl-run.png', CHAR_FRAME],
   // Run cycles (8 frames per direction), same 48px frame as the idle sheets.
@@ -37,6 +40,7 @@ const SPRITESHEETS: readonly (readonly [string, string, number])[] = [
   // Enemies are real art built from the PixelLab exports (tools/build-enemy-sheets.py).
   [TextureKey.Slime, 'assets/sprites/slime.png', TILE_SIZE * 2],
   [TextureKey.Wolf, 'assets/sprites/wolf.png', TILE_SIZE * 2],
+  [TextureKey.AshenHowl, 'assets/sprites/ashen-howl.png', TILE_SIZE * 4],
 ] as const;
 
 /** Loads every asset, builds animations and generated textures, then starts the game. */
@@ -60,6 +64,7 @@ export class BootScene extends Phaser.Scene {
 
     this.load.image(TextureKey.Tiles, 'assets/tilesets/placeholder.png');
     this.load.image(TextureKey.Barrier, 'assets/sprites/barrier.png');
+    this.load.image(TextureKey.WolfFallen, 'assets/sprites/wolf-fallen.png');
     this.load.spritesheet(TextureKey.MireHeart, 'assets/sprites/mire-heart.png', {
       frameWidth: TILE_SIZE * 4,
       frameHeight: TILE_SIZE * 4,

@@ -102,12 +102,17 @@ export const WOLF: WolfDef = {
   recoverMs: 800,
 };
 
+/** What every boss needs: two phases, a rest beat between attacks and a recovery window. */
 export interface BossDef extends EnemyDef {
   /** Health fraction at which the second, faster phase begins. */
   phaseTwoAt: number;
   /** Multiplier on telegraph and rest times in phase two (smaller is faster). */
   phaseTwoSpeed: number;
   idleMs: number;
+  recoverMs: number;
+}
+
+export interface MireHeartDef extends BossDef {
   chargeWindupMs: number;
   chargeSpeed: number;
   chargeMs: number;
@@ -118,14 +123,13 @@ export interface BossDef extends EnemyDef {
   sporeCount: number;
   sporeRadius: number;
   sporeDamage: number;
-  recoverMs: number;
 }
 
 /**
  * The Mire Heart, a giant slime swollen on the Hollow's magic. Every attack is telegraphed
  * on the ground first, so a careful player can avoid all of it.
  */
-export const MIRE_HEART: BossDef = {
+export const MIRE_HEART: MireHeartDef = {
   id: 'mire-heart',
   name: 'The Mire Heart',
   texture: 'mire-heart',
@@ -159,5 +163,71 @@ export const MIRE_HEART: BossDef = {
   recoverMs: 700,
 };
 
+export interface AshenHowlDef extends BossDef {
+  /** Padding around the player it tries to keep while circling, in pixels. */
+  circleRange: number;
+  circleSpeed: number;
+  lungeWindupMs: number;
+  lungeSpeed: number;
+  lungeMs: number;
+  lungeLength: number;
+  lungeWidth: number;
+  /** Lunges per attack. Phase two adds one, so the player must read a second dash. */
+  lungeCount: number;
+  pounceWindupMs: number;
+  pounceRadius: number;
+  pounceDamage: number;
+  /** Rifts of cold light that open in a closing ring around the player. */
+  riftWindupMs: number;
+  riftCount: number;
+  riftRadius: number;
+  riftSpread: number;
+  riftDamage: number;
+  /** Wolves called up out of the ash when phase two starts. */
+  packSize: number;
+}
+
+/**
+ * The Ashen Howl: a forest wolf's body hollowed out by the light cut from the Whisperroot.
+ * Harder than the Mire Heart on purpose - it closes the distance the Mire Heart let you keep,
+ * so standing still and shooting is never the answer. Every attack is still telegraphed.
+ */
+export const ASHEN_HOWL: AshenHowlDef = {
+  id: 'ashen-howl',
+  name: 'The Ashen Howl',
+  texture: 'ashen-howl',
+  maxHp: 760,
+  contactDamage: 9,
+  wanderSpeed: 40,
+  aggroRange: 0,
+  leashRange: 0,
+  respawnSeconds: Infinity,
+  xp: 140,
+  loot: { gold: [90, 130], items: [{ id: 'ashen-mantle', chance: 1 }] },
+  staggerMs: 0,
+  boss: true,
+  phaseTwoAt: 0.55,
+  phaseTwoSpeed: 0.68,
+  idleMs: 700,
+  recoverMs: 520,
+  circleRange: 76,
+  circleSpeed: 54,
+  lungeWindupMs: 520,
+  lungeSpeed: 320,
+  lungeMs: 300,
+  lungeLength: 150,
+  lungeWidth: 28,
+  lungeCount: 2,
+  pounceWindupMs: 640,
+  pounceRadius: 34,
+  pounceDamage: 13,
+  riftWindupMs: 760,
+  riftCount: 6,
+  riftRadius: 18,
+  riftSpread: 52,
+  riftDamage: 9,
+  packSize: 2,
+};
+
 /** Every enemy type that can be placed in a map, by the `enemyId` property used in Tiled. */
-export type EnemyId = 'slime' | 'wolf' | 'mire-heart';
+export type EnemyId = 'slime' | 'wolf' | 'mire-heart' | 'ashen-howl';
