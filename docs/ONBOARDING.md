@@ -26,7 +26,34 @@ npm run dev
 Open the URL Vite prints. `?debug` draws physics bodies. `?class=hunter` skips straight into a
 new game as the Hunter, which is the fastest way to test combat.
 
-Before pushing anything: `npm run check` (typecheck + lint + format + 69 tests).
+Before pushing anything: `npm run check` (typecheck + lint + format + tests).
+
+### The developer menu
+
+**Press F9** (or the backtick key) at any time to open it. Three pages, left and right to
+change page:
+
+| Page              | What it does                                                            |
+| ----------------- | ----------------------------------------------------------------------- |
+| Story checkpoints | Drops you into any point of the story, as either class                  |
+| Warp              | Moves the playthrough you already have to any map                       |
+| Cheats            | God mode, gold, levels, every item, kill everything here, wake the boss |
+
+**`?dev=<checkpoint>` boots straight into one**, which is the one that saves real time:
+`http://localhost:5173/?dev=ashen-howl` is in the second boss fight about seven seconds after
+you hit reload. `?dev=` on its own opens the menu. Add `&class=hunter` for the other class.
+The ids are listed in [src/dev/checkpoints.ts](../src/dev/checkpoints.ts): `waking`,
+`village`, `trial`, `trial-report`, `herbalist`, `wolves`, `hollow`, `mire-heart`, `elin`,
+`congratulation`, `glade-trail`, `ambush`, `ashen-howl`, `rising`, `done`.
+
+A checkpoint writes the save, so it replaces whatever playthrough was there. It only names
+the quests and the handful of flags no quest implies; the ability, the boss flags, the reward
+items and the gold are worked out from `QUESTS`, so a checkpoint cannot drift out of step
+with the story. **Add a checkpoint whenever you add a beat** - it is three lines, and it is
+the difference between testing the end of the game in ten seconds and in forty minutes.
+
+None of this reaches players: `main.ts` loads it inside `if (import.meta.env.DEV)`, which
+Vite strips from a build along with everything `src/dev/` imports.
 
 ## 3. The story in one paragraph
 

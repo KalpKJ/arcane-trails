@@ -206,3 +206,15 @@ export const ASHEN_HOWL: AshenHowlDef = {
 
 /** Every enemy type that can be placed in a map, by the `enemyId` property used in Tiled. */
 export type EnemyId = 'slime' | 'wolf' | 'mire-heart' | 'ashen-howl';
+
+export const ENEMIES: Record<EnemyId, EnemyDef> = {
+  slime: SLIME,
+  wolf: WOLF,
+  'mire-heart': MIRE_HEART,
+  'ashen-howl': ASHEN_HOWL,
+};
+
+/** Story flag set when a boss is defeated, so it never comes back. */
+export function bossFlag(id: EnemyId): string {
+  return 'boss:' + id;
+}
