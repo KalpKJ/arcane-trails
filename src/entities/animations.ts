@@ -8,6 +8,10 @@ const CHARACTER_ROWS: Record<Direction, number> = { down: 0, left: 1, right: 2, 
 const FRAMES_PER_ROW = 3;
 /** Run sheets lay out 8 frames per direction row. */
 const RUN_FRAMES_PER_ROW = 8;
+/** Attack sheets lay out 6 frames per direction row. */
+const ATTACK_FRAMES_PER_ROW = 6;
+/** 6 frames at 16fps is 375ms, just inside PLAYER.attackRecoveryMs, so the swing always lands. */
+const ATTACK_FRAME_RATE = 16;
 
 /** Base character sheet -> its optional run-cycle texture. Played while moving when present. */
 const RUN_TEXTURES: Partial<Record<string, string>> = {
@@ -15,6 +19,12 @@ const RUN_TEXTURES: Partial<Record<string, string>> = {
   [TextureKey.PlayerHunter]: TextureKey.PlayerHunterRun,
   [TextureKey.NpcChildBoy]: TextureKey.NpcChildBoyRun,
   [TextureKey.NpcChildGirl]: TextureKey.NpcChildGirlRun,
+};
+
+/** Base character sheet -> its optional attack texture, played once per shot. */
+const ATTACK_TEXTURES: Partial<Record<string, string>> = {
+  [TextureKey.PlayerArcanist]: TextureKey.PlayerArcanistAttack,
+  [TextureKey.PlayerHunter]: TextureKey.PlayerHunterAttack,
 };
 
 /** Every sheet that uses the shared character layout. */
@@ -37,6 +47,7 @@ export const characterAnim = {
   walk: (sheet: string, d: Direction) => `${sheet}-walk-${d}`,
   idle: (sheet: string, d: Direction) => `${sheet}-idle-${d}`,
   run: (sheet: string, d: Direction) => `${sheet}-run-${d}`,
+  attack: (sheet: string, d: Direction) => `${sheet}-attack-${d}`,
 };
 
 // Lift the shoulders and head by a pixel on inhalation. The belt, boots and
@@ -97,6 +108,23 @@ export function createAnimations(scene: Phaser.Scene): void {
         }),
         frameRate: 13,
         repeat: -1,
+      });
+    }
+  }
+
+  // Attack clips: one pass per shot, so the cast or the draw reads as a single action.
+  for (const [sheet, attackTexture] of Object.entries(ATTACK_TEXTURES)) {
+    if (!attackTexture) continue;
+    for (const [direction, row] of Object.entries(CHARACTER_ROWS) as [Direction, number][]) {
+      const first = row * ATTACK_FRAMES_PER_ROW;
+      scene.anims.create({
+        key: characterAnim.attack(sheet, direction),
+        frames: scene.anims.generateFrameNumbers(attackTexture, {
+          start: first,
+          end: first + ATTACK_FRAMES_PER_ROW - 1,
+        }),
+        frameRate: ATTACK_FRAME_RATE,
+        repeat: 0,
       });
     }
   }

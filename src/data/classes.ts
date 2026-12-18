@@ -43,6 +43,7 @@ export interface ClassDef {
   /** Weapon type this class can equip. */
   weapon: WeaponType;
   maxHp: number;
+  /** Walking speed in px/s. Holding sprint multiplies it by PLAYER.sprintFactor. */
   moveSpeed: number;
   dodgeCooldownMs: number;
   /** Chance (0..1) that a projectile deals critical damage. */
@@ -82,14 +83,14 @@ export const ARCANIST: ClassDef = {
   maxHp: 26,
   growth: { maxHp: 3, maxResource: 4 },
   startingGear: ['apprentice-staff', 'travellers-tunic'],
-  moveSpeed: 80,
+  moveSpeed: 72,
   dodgeCooldownMs: 600,
   critChance: 0.05,
   critMultiplier: 1.5,
   resource: { name: 'Mana', max: 40, regenPerSecond: 3, colour: 0x5b8cf0 },
   basic: {
     name: 'Arcane Bolt',
-    cooldownMs: 380,
+    cooldownMs: 520,
     cost: 0,
     projectile: {
       texture: TextureKey.ArcaneBolt,
@@ -132,14 +133,14 @@ export const HUNTER: ClassDef = {
   maxHp: 30,
   growth: { maxHp: 4, maxResource: 3 },
   startingGear: ['short-bow', 'travellers-tunic'],
-  moveSpeed: 92,
+  moveSpeed: 82,
   dodgeCooldownMs: 350,
   critChance: 0.2,
   critMultiplier: 2,
   resource: { name: 'Focus', max: 30, regenPerSecond: 4, colour: 0x6fcf8a },
   basic: {
     name: 'Arrow',
-    cooldownMs: 260,
+    cooldownMs: 400,
     cost: 0,
     projectile: {
       texture: TextureKey.Arrow,

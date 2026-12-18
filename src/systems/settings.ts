@@ -21,6 +21,7 @@ export const REMAPPABLE_ACTIONS: readonly Action[] = [
   'spell1',
   'potion',
   'dodge',
+  'sprint',
   'interact',
   'inventory',
 ];
@@ -35,6 +36,7 @@ export const ACTION_LABELS: Record<Action, string> = {
   spell1: 'Light Orb',
   potion: 'Drink potion',
   dodge: 'Dodge',
+  sprint: 'Sprint',
   interact: 'Interact',
   inventory: 'Inventory',
   pause: 'Pause',

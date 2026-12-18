@@ -16,10 +16,10 @@ describe('rebind', () => {
   });
 
   it('only removes the key from an action that has other keys', () => {
-    // SHIFT is dodge's primary but dodge also has CTRL, so dodge keeps CTRL.
-    const next = rebind(DEFAULT_BINDINGS, 'potion', 'SHIFT');
-    expect(next.potion).toEqual(['SHIFT']);
-    expect(next.dodge).toEqual(['CTRL']);
+    // SPACE is attack's primary but attack also has J, so attack keeps J.
+    const next = rebind(DEFAULT_BINDINGS, 'potion', 'SPACE');
+    expect(next.potion).toEqual(['SPACE']);
+    expect(next.attack).toEqual(['J']);
   });
 
   it('does not modify the input', () => {
