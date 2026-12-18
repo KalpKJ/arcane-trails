@@ -108,6 +108,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private dodgeReadyAt = 0;
   private potionReadyAt = 0;
   private invulnerableUntil = 0;
+  /** Development tooling only (src/dev): ignores every hit that lands. */
+  godMode = false;
   private nextAfterimageAt = 0;
   private sprinting = false;
   private sprintExhausted = false;
@@ -217,7 +219,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   /** Returns true if the hit landed (false while invulnerable or dead). */
   takeHit(time: number, damage: number, source: Vec2): boolean {
-    if (this.mode === 'dead' || time < this.invulnerableUntil) return false;
+    if (this.godMode || this.mode === 'dead' || time < this.invulnerableUntil) return false;
 
     const dealt = this.health.damage(damage);
     this.emit(PlayerEvent.Hurt, dealt);
