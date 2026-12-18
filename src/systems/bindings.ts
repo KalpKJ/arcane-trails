@@ -12,6 +12,7 @@ export type Action =
   | 'spell1'
   | 'potion'
   | 'dodge'
+  | 'sprint'
   | 'interact'
   | 'pause'
   | 'mute'
@@ -21,7 +22,8 @@ export type Action =
 export type KeyBindings = Record<Action, string[]>;
 
 // Combat keys sit under the left hand on WASD so you can fight while moving: Space to attack
-// (thumb), R for the ability, Shift to dodge. The old right-hand keys (J/K) stay as secondaries.
+// (thumb), R for the ability. The old right-hand keys (J/K) stay as secondaries.
+// Shift is held to sprint, so dodge moved to Ctrl, which it already answered to.
 export const DEFAULT_BINDINGS: KeyBindings = {
   up: ['W', 'UP'],
   down: ['S', 'DOWN'],
@@ -31,7 +33,8 @@ export const DEFAULT_BINDINGS: KeyBindings = {
   ability1: ['R', 'K'],
   spell1: ['ONE', 'L'],
   potion: ['Q'],
-  dodge: ['SHIFT', 'CTRL'],
+  dodge: ['CTRL'],
+  sprint: ['SHIFT'],
   interact: ['E'],
   pause: ['ESC', 'P'],
   mute: ['M'],

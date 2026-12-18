@@ -77,6 +77,12 @@ const POTION_MIN_HEAL = 10;
 const POTION_COOLDOWN_MS = 1000;
 /** Fired shots leave from roughly chest height, not the feet. */
 const MUZZLE_HEIGHT = -2;
+/**
+ * Once sprinting drains the resource dry it stays locked until this share is back. Without the
+ * gate, regeneration pays for a single frame of sprint each tick and the player flickers between
+ * gaits at walking pace.
+ */
+const SPRINT_RECOVER_RATIO = 0.25;
 
 export class Player extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
@@ -103,6 +109,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private potionReadyAt = 0;
   private invulnerableUntil = 0;
   private nextAfterimageAt = 0;
+  private sprinting = false;
+  private sprintExhausted = false;
 
   constructor(
     scene: Phaser.Scene,
@@ -184,7 +192,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     switch (this.mode) {
       case 'normal':
       case 'attacking':
-        this.updateControl(time, input);
+        this.updateControl(time, delta, input);
         break;
       case 'dodging':
         this.setVelocity(
@@ -238,6 +246,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setPosition(x, y).setAngle(0).setAlpha(1).setVelocity(0, 0);
     this.mode = 'normal';
     this.facing = 'down';
+    this.sprinting = false;
+    this.sprintExhausted = false;
     this.aim = vectorFromDirection('down');
     this.basicReadyAt = 0;
     this.abilityReadyAt = 0;
@@ -276,7 +286,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     };
   }
 
-  private updateControl(time: number, input: InputMap): void {
+  private updateControl(time: number, delta: number, input: InputMap): void {
     const move = input.moveVector();
     const moving = move.x !== 0 || move.y !== 0;
     if (moving) this.aim = move;
@@ -284,14 +294,18 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (moving && this.mode !== 'attacking') this.facing = directionFromVector(move, this.facing);
 
     if (this.playthrough.needsOutfit) {
+      this.sprinting = false;
       this.setVelocity(move.x * 72, move.y * 72);
       return;
     }
     if (input.justPressed('potion')) this.drinkPotion(time);
 
     if (input.justPressed('dodge') && time >= this.dodgeReadyAt) {
-      this.startDodge(time);
-      return;
+      if (this.mana.trySpend(PLAYER.dodgeCost)) {
+        this.startDodge(time);
+        return;
+      }
+      this.emit(PlayerEvent.Sound, SoundKey.NoMana);
     }
 
     if (input.justPressed('ability1')) this.tryAttack(time, input, 'ability1');
@@ -301,9 +315,28 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.tryAttack(time, input, 'attack');
     }
 
+    const gait = this.updateSprint(delta, moving, input);
     const speed =
-      this.currentStats.moveSpeed * (this.mode === 'attacking' ? PLAYER.attackMoveFactor : 1);
+      this.currentStats.moveSpeed *
+      gait *
+      (this.mode === 'attacking' ? PLAYER.attackMoveFactor : 1);
     this.setVelocity(move.x * speed, move.y * speed);
+  }
+
+  /** Spends the resource for a held sprint and returns the speed multiplier for this frame. */
+  private updateSprint(delta: number, moving: boolean, input: InputMap): number {
+    if (this.sprintExhausted && this.mana.ratio >= SPRINT_RECOVER_RATIO) {
+      this.sprintExhausted = false;
+    }
+    this.sprinting = false;
+    if (!moving || this.sprintExhausted || !input.isHeld('sprint')) return 1;
+
+    if (!this.mana.trySpend((PLAYER.sprintCostPerSecond * delta) / 1000)) {
+      this.sprintExhausted = true;
+      return 1;
+    }
+    this.sprinting = true;
+    return PLAYER.sprintFactor;
   }
 
   private tryAttack(time: number, input: InputMap, action: Action): void {
@@ -382,9 +415,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // so this.texture.key is unreliable for building animation keys.
     const sheet = this.playthrough.needsOutfit ? TextureKey.Morning : this.classDef.texture;
     let key: string;
-    if (moving) {
+    const attackKey = characterAnim.attack(sheet, this.facing);
+    if (this.mode === 'attacking' && this.scene.anims.exists(attackKey)) {
+      key = attackKey;
+    } else if (moving && this.sprinting) {
       const runKey = characterAnim.run(sheet, this.facing);
       key = this.scene.anims.exists(runKey) ? runKey : characterAnim.walk(sheet, this.facing);
+    } else if (moving) {
+      key = characterAnim.walk(sheet, this.facing);
     } else {
       key = characterAnim.idle(sheet, this.facing);
     }
