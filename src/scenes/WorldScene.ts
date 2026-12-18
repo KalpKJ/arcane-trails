@@ -4,7 +4,14 @@ import { ABILITY_FLAG } from '../data/classes';
 import { getItem, isItemId, type ItemId } from '../data/items';
 import { MAP_MUSIC } from '../data/music';
 import { isMapId, MAP_REQUIRES, mapVariant, type MapVariant, type MapId } from '../data/maps';
-import { isNpcId, NPCS, pickDialogue, placementVisible, type DialogueEntry } from '../data/npcs';
+import {
+  GLADE_CALLED,
+  isNpcId,
+  NPCS,
+  pickDialogue,
+  placementVisible,
+  type DialogueEntry,
+} from '../data/npcs';
 import { QUESTS } from '../data/quests';
 import { Chest } from '../entities/Chest';
 import { Shrine } from '../entities/dungeon';
@@ -33,6 +40,7 @@ import type { DialogueSceneData } from './DialogueScene';
 import { atmosphere, landmarks } from './world/village';
 import { wakeAtHome } from './world/wakeAtHome';
 import { DungeonFeatures } from './world/DungeonFeatures';
+import { characterAnim } from '../entities/animations';
 import { GladeIncident } from './world/gladeIncident';
 import { dressGround, dressScenery } from './world/scenery';
 
@@ -184,11 +192,11 @@ export class WorldScene extends Phaser.Scene {
     this.glade = new GladeIncident(this, this.variant, this.state, this.boss, {
       marker: (name) => this.markers.get(name) ?? this.spawnPoint,
       spawnEnemy: (id, x, y) => this.spawnScripted(id, x, y),
-      freeze: (ms) => this.freeze(ms),
+      cinematic: (active) => this.cinematic(active),
+      reached: () => this.notifyQuests({ type: 'reach', zone: 'glade-clearing' }),
       burst: (x, y, tints, count) => this.burst(x, y, tints, count),
       shake: (ms, intensity) => this.cameras.main.shake(ms, intensity),
       sound: (key, volume) => playSfx(this, key, volume),
-      toast: (text, colour) => this.toast(text, colour),
       reload: (spawn, fade) => this.scene.restart({ map: this.mapId, spawn, fade }),
       save: () => this.saveGame(),
     });
@@ -281,6 +289,7 @@ export class WorldScene extends Phaser.Scene {
       this.time.delayedCall(0, () => {
         this.game.events.emit(GameEvent.AreaEntered, mapDisplayName(map, this.mapId), this.mapId);
         this.broadcastQuestTracker();
+        this.glade.start();
         if (rested) this.toast('You rest in the village. Health and mana restored.', '#8fe07a');
       });
     };
@@ -313,6 +322,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   override update(time: number, delta: number): void {
+    this.ambience?.(time, delta);
     if (this.transitioning) return;
     if (time < this.frozenUntil) return;
     if (this.physics.world.isPaused) this.unfreeze();
@@ -329,7 +339,6 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     this.player.update(time, delta, this.controls);
-    this.ambience?.(time, delta);
     const target = this.player.isAlive ? this.player.body.center : null;
     for (const enemy of this.enemies) enemy.update(time, target);
     for (const npc of this.npcs) npc.update(time);
@@ -344,7 +353,7 @@ export class WorldScene extends Phaser.Scene {
     this.updateInteraction();
     this.updateAreas(time);
     this.dungeon.update(time, this.player, this.controls);
-    this.glade.update(time);
+    if (this.player.isAlive) this.glade.update();
     this.updateBossBar();
 
     const status = this.player.status(time);
@@ -578,10 +587,7 @@ export class WorldScene extends Phaser.Scene {
       const inside = zone.rect.contains(x, y);
       if (inside && !this.occupiedZones.has(zone.name)) {
         this.occupiedZones.add(zone.name);
-        // The glade's sequence takes over its own arena, so the body gets up on its cue
-        // rather than the moment the player crosses the line.
-        const scripted = this.glade.zoneEntered(zone.name, time);
-        if (!scripted && zone.name === BOSS_ARENA_ZONE) this.boss?.activate(time);
+        if (zone.name === BOSS_ARENA_ZONE && !this.glade.controlsBoss) this.boss?.activate(time);
         this.notifyQuests({ type: 'reach', zone: zone.name });
       } else if (!inside) {
         this.occupiedZones.delete(zone.name);
@@ -594,6 +600,7 @@ export class WorldScene extends Phaser.Scene {
    * on a map and the arena sealing itself once a boss has woken up.
    */
   private exitRefusal(target: MapId): string | null {
+    if (this.glade.inCombat) return 'The wolves are blocking the trail.';
     if (this.boss?.isActive && this.player.isAlive) {
       return 'The roots have closed over the way out.';
     }
@@ -725,7 +732,68 @@ export class WorldScene extends Phaser.Scene {
       lines: entry.lines,
       onClose: () => this.finishDialogue(npc, entry),
     };
-    this.openOverlay('Dialogue', data);
+    const alarm = entry.actions?.some((a) => a.type === 'setFlag' && a.flag === GLADE_CALLED);
+    const interruption = entry.lines.findIndex(
+      (line) => typeof line !== 'string' && line.npc === 'woodsman',
+    );
+    if (alarm && interruption > 0) {
+      this.openOverlay('Dialogue', {
+        ...data,
+        lines: entry.lines.slice(0, interruption),
+        onClose: () => this.bramAlarm({ ...data, lines: entry.lines.slice(interruption) }),
+      });
+    } else this.openOverlay('Dialogue', data);
+  }
+
+  private cinematic(active: boolean): void {
+    this.transitioning = active;
+    this.scene.setVisible(!active, 'Hud');
+    this.controls.reset();
+    if (active) {
+      this.player.setVelocity(0);
+      this.interactPrompt.setVisible(false);
+      this.physics.world.pause();
+      for (const projectile of this.projectiles.getChildren()) (projectile as Projectile).stop();
+    } else {
+      this.physics.world.resume();
+      this.cameras.main.startFollow(this.player, true, CAMERA_LERP, CAMERA_LERP);
+    }
+  }
+
+  private bramAlarm(report: DialogueSceneData): void {
+    this.cinematic(true);
+    this.cameras.main.shake(550, 0.004);
+    playSfx(this, SoundKey.Explosion, 0.27);
+    this.time.delayedCall(750, () =>
+      this.scene.launch('BramRun', {
+        done: () => {
+          const runner = this.add
+            .sprite(240, 214, TextureKey.NpcBram)
+            .setDepth(250)
+            .play(characterAnim.walk(TextureKey.NpcBram, 'up'));
+          runner.anims.timeScale = 1.6;
+          this.tweens.add({
+            targets: runner,
+            x: 184,
+            y: 150,
+            duration: 720,
+            ease: 'Sine.easeOut',
+            onComplete: () => {
+              runner.destroy();
+              const bram = new Npc(this, 184, 150, NPCS.woodsman, 'right');
+              this.npcs.push(bram);
+              this.physics.add.collider(this.player, bram);
+              this.physics.add.collider(this.projectiles, bram, (a, b) => {
+                const shot = a instanceof Projectile ? a : b;
+                if (shot instanceof Projectile) this.endProjectile(shot);
+              });
+              this.cinematic(false);
+              this.openOverlay('Dialogue', report);
+            },
+          });
+        },
+      }),
+    );
   }
 
   /** Runs after the dialogue box closes (the dialogue scene resumes this one first). */
@@ -760,6 +828,14 @@ export class WorldScene extends Phaser.Scene {
   // --- Quests ---------------------------------------------------------------------------------
 
   private notifyQuests(event: QuestEvent): void {
+    // A wolf killed on the east road cannot leave a body in the glade.
+    if (
+      event.type === 'kill' &&
+      event.enemyId === 'wolf' &&
+      this.mapId !== 'ashen-glade' &&
+      this.state.quests.status('the-ashen-glade') === 'active'
+    )
+      return;
     const updates = this.state.quests.notify(event);
     if (updates.length === 0) return;
 
@@ -987,8 +1063,8 @@ export class WorldScene extends Phaser.Scene {
       multiplier: projectile.multiplier,
     });
     let hitAny = false;
-    for (const enemy of this.enemies) {
-      if (enemy.isDead) continue;
+    for (const enemy of [...this.enemies]) {
+      if (enemy.isDead || !enemy.body.enable) continue;
       if (distance({ x, y }, enemy.body.center) > explosion.radius + enemy.body.halfWidth) continue;
       if (enemy.takeHit(this.time.now, damage, { x, y }, explosion.knockback)) {
         showDamageNumber(this, enemy.x, enemy.y, damage, projectile.crit ? 'crit' : 'normal');

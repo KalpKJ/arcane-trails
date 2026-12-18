@@ -1,6 +1,5 @@
-import type Phaser from 'phaser';
+import Phaser from 'phaser';
 import { SoundKey, TextureKey } from '../../assets';
-import { GAME_HEIGHT, GAME_WIDTH, OVERLAY_ORIGIN } from '../../config';
 import { GLADE_AFTERMATH_FLAG, type MapVariant } from '../../data/maps';
 import type { EnemyId } from '../../data/enemies';
 import { characterAnim } from '../../entities/animations';
@@ -9,235 +8,271 @@ import type { Enemy } from '../../entities/enemies/Enemy';
 import type { GameState } from '../../state/GameState';
 import type { Vec2 } from '../../utils/vector';
 
-/** Set once the body has got up, so dying to the boss does not replay the whole rising. */
 export const GLADE_RISEN_FLAG = 'glade:risen';
-
-/** What the sequence needs from the world. */
 export interface GladeHooks {
-  /** Named points and zones from the map's object layer. */
   marker(name: string): Vec2;
-  /** A scripted enemy: it counts towards the quest and never respawns. */
   spawnEnemy(id: EnemyId, x: number, y: number): void;
-  freeze(durationMs: number): void;
+  cinematic(active: boolean): void;
+  reached(): void;
   burst(x: number, y: number, tints: number[], count: number): void;
   shake(durationMs: number, intensity: number): void;
   sound(key: SoundKey, volume?: number): void;
-  toast(text: string, colour?: string): void;
-  /** Restart the World scene on this same map, fading in from `fade`. */
   reload(spawn: string, fade: number): void;
   save(): void;
 }
 
-type Stage = 'none' | 'waiting' | 'ambush' | 'leaving' | 'rising' | 'body-waiting';
-
-/** The colour the wood drains to, and fades back in from on the other side. */
+const CURSE = [0xf480da, 0x9136ad, 0x311934];
 const ASH = 0xc3c9e6;
-const ASH_TINTS = [0xc3c9e6, 0xe4e2db, 0x9a9088];
-const CYAN_TINTS = [0x9fe8ff, 0xc2bcce, 0x2a2438];
-/** He is still cutting for at least this long, however fast the wolves go down. */
-const MIN_CUT_MS = 9000;
-const CHOP_INTERVAL_MS = 940;
-const LEAVE_MS = 2400;
-const DRAIN_MS = 1600;
-const RISE_MS = 2400;
-const AMBUSH_WOLVES = 3;
+type Stage = 'none' | 'cutting' | 'ambush' | 'rising' | 'boss';
 
-/**
- * The incident that turns Willowbrook Glade into the Ashen Glade, from the ambush at the top
- * of the trail to the thing that gets up out of it.
- *
- * It owns the whole sequence so WorldScene does not have to know any of it: the scene hands
- * over the map's markers and a handful of world verbs, and asks this three questions - has a
- * zone been entered, has an enemy died, and what should happen this frame.
- */
 export class GladeIncident {
   private stage: Stage = 'none';
-  private cutter?: Phaser.GameObjects.Sprite;
-  private body?: Phaser.GameObjects.Image;
-  private wolvesLeft = AMBUSH_WOLVES;
-  private cutUntil = 0;
-  private nextChop = 0;
-
+  private bodies: Phaser.GameObjects.Image[] = [];
+  private roots!: Vec2;
   constructor(
     private readonly scene: Phaser.Scene,
-    variant: MapVariant,
+    private readonly variant: MapVariant,
     private readonly state: GameState,
     private readonly boss: Boss | null,
     private readonly hooks: GladeHooks,
-  ) {
-    const sent = state.quests.status('the-ashen-glade') === 'active';
-    if (variant === 'ashen-glade' && sent && !state.flags.has(GLADE_AFTERMATH_FLAG)) {
-      this.stage = 'waiting';
+  ) {}
+
+  get inCombat() {
+    return this.stage === 'ambush' || this.stage === 'rising';
+  }
+  get controlsBoss() {
+    return this.variant === 'glade-aftermath' && this.stage !== 'boss';
+  }
+
+  // Start after World has installed colliders, the camera and the HUD.
+  start() {
+    if (this.variant !== 'ashen-glade' && this.variant !== 'glade-aftermath') return;
+    this.roots = this.hooks.marker('roots');
+    if (this.variant === 'ashen-glade') {
+      if (this.state.quests.status('the-ashen-glade') === 'active') this.shatter();
       return;
     }
-    if (variant === 'glade-aftermath' && boss && !state.flags.has(GLADE_RISEN_FLAG)) {
-      // The body is all there is to see until the player walks up to it.
-      this.body = this.layBody();
-      boss.setVisible(false);
-      boss.body.enable = false;
-      this.stage = 'body-waiting';
+    this.scene.add
+      .image(this.roots.x, this.roots.y, 'root-stump')
+      .setOrigin(0.5, 1)
+      .setDepth(this.roots.y);
+    const risen = this.state.flags.has(GLADE_RISEN_FLAG);
+    const fallen = this.state.fallenWolves;
+    // Saves from the original three-wolf encounter have no corpse coordinates.
+    if (
+      !risen &&
+      this.boss &&
+      !fallen.length &&
+      this.state.quests.progress('the-ashen-glade')?.step === 2
+    ) {
+      const spot = this.hooks.marker('fallen');
+      fallen.push({ x: spot.x - 42, y: spot.y }, { ...spot });
     }
-  }
-
-  /**
-   * Called when the player walks into a zone. Returns true when the sequence has taken the
-   * zone over, so the scene leaves the boss alone and lets the body get up on its own cue.
-   */
-  zoneEntered(name: string, time: number): boolean {
-    if (name === 'glade-clearing' && this.stage === 'waiting') {
-      this.beginAmbush(time);
-      return true;
-    }
-    if (name === 'boss-arena' && this.stage === 'body-waiting') {
-      this.raiseTheBody(time);
-      return true;
-    }
-    return false;
-  }
-
-  /**
-   * The player was defeated, and the scene has reset the area around them: summoned enemies
-   * are gone and every zone can be entered again. The ambush has to be put back with them,
-   * or the wolves it was waiting on no longer exist and the figure never finishes cutting.
-   */
-  playerRespawned(): void {
-    if (this.stage === 'ambush') {
-      this.cutter?.destroy();
-      this.cutter = undefined;
-      this.wolvesLeft = AMBUSH_WOLVES;
-      this.stage = 'waiting';
+    for (const position of risen ? fallen.slice(0, -1) : fallen) this.layBody(position);
+    if (!this.boss) return;
+    if (risen) {
+      this.stage = 'boss';
       return;
     }
-    // Enemy.respawn brings every enemy back visible, including the one still playing dead.
-    if (this.stage === 'body-waiting' && this.boss) {
-      this.boss.setVisible(false);
-      this.boss.body.enable = false;
-    }
-  }
-
-  enemyDefeated(enemy: Enemy): void {
-    if (this.stage !== 'ambush' || enemy.def.id !== 'wolf') return;
-    this.wolvesLeft -= 1;
-    if (this.wolvesLeft === 0) this.body = this.layBody();
-  }
-
-  update(time: number): void {
-    if (this.stage !== 'ambush' || !this.cutter) return;
-    if (time >= this.nextChop) {
-      this.nextChop = time + CHOP_INTERVAL_MS;
-      this.hooks.burst(this.cutter.x, this.cutter.y, CYAN_TINTS, 6);
-      this.hooks.sound(SoundKey.Hit, 0.16);
-    }
-    if (this.wolvesLeft === 0 && time >= this.cutUntil) this.leave();
-  }
-
-  // --- The ambush -----------------------------------------------------------------------------
-
-  private beginAmbush(time: number): void {
-    this.stage = 'ambush';
-    this.cutUntil = time + MIN_CUT_MS;
-    this.nextChop = time;
-    for (let i = 1; i <= AMBUSH_WOLVES; i++) {
-      const spot = this.hooks.marker(`wolf-${i}`);
-      this.hooks.spawnEnemy('wolf', spot.x, spot.y);
-      this.hooks.burst(spot.x, spot.y, ASH_TINTS, 8);
-    }
-    const spot = this.hooks.marker('cutter');
-    this.cutter = this.scene.add
-      .sprite(spot.x, spot.y, TextureKey.GreyFigure, 0)
-      .setDepth(spot.y)
-      .play({ key: characterAnim.attack(TextureKey.GreyFigure, 'left'), repeat: -1 });
-    this.hooks.sound(SoundKey.BossRoar, 0.3);
-    this.hooks.toast('Wolves - and someone at the top of the clearing, cutting.', '#9fe8ff');
-  }
-
-  /** He has what he came for and walks off north, in no particular hurry. */
-  private leave(): void {
-    this.stage = 'leaving';
-    const cutter = this.cutter;
-    if (!cutter) return;
-    cutter.play(characterAnim.walk(TextureKey.GreyFigure, 'up'));
-    this.scene.tweens.add({
-      targets: cutter,
-      y: cutter.y - 56,
-      alpha: 0,
-      duration: LEAVE_MS,
-      ease: 'Sine.easeIn',
-      onComplete: () => this.drain(),
+    this.boss.disableBody(true, true);
+    this.hooks.reached();
+    // Leave the fade-in clear so the wolves cannot attack under cover of the transition.
+    this.hooks.cinematic(true);
+    this.scene.time.delayedCall(950, () => {
+      this.hooks.cinematic(false);
+      this.ambush();
     });
   }
 
-  /** The colour goes out of the wood. The map behind it is swapped while the screen is pale. */
-  private drain(): void {
-    this.stage = 'none';
-    this.cutter?.destroy();
-    this.cutter = undefined;
-    this.hooks.freeze(DRAIN_MS + 400);
-    this.hooks.shake(DRAIN_MS, 0.004);
-    this.hooks.sound(SoundKey.BarrierOpen, 0.5);
-    const wash = this.scene.add
-      .rectangle(OVERLAY_ORIGIN.x, OVERLAY_ORIGIN.y, GAME_WIDTH, GAME_HEIGHT, ASH)
-      .setOrigin(0)
-      .setScrollFactor(0)
-      .setDepth(Number.MAX_SAFE_INTEGER)
-      .setAlpha(0);
-    this.scene.tweens.add({
-      targets: wash,
-      alpha: 1,
-      duration: DRAIN_MS,
-      ease: 'Quad.easeIn',
-      onComplete: () => {
+  private shatter() {
+    this.stage = 'cutting';
+    const {
+      scene,
+      hooks,
+      roots: { x, y },
+    } = this;
+    hooks.cinematic(true);
+    const cam = scene.cameras.main.stopFollow();
+    cam.pan(x, y, 950, 'Sine.easeInOut');
+    const crown = scene.add.image(x, y, 'root-crown').setOrigin(0.5, 1).setDepth(y);
+    const figure = scene.add
+      .sprite(x - 32, y - 10, TextureKey.GreyFigure, 3)
+      .setFlipX(true)
+      .setDepth(y + 10);
+    const glow = scene.add
+      .image(x, y - 32, TextureKey.LightGlow)
+      .setTint(0x60ffdb)
+      .setAlpha(0.23)
+      .setDepth(y + 1);
+    for (const [index, delay] of [1200, 2080, 2960].entries()) {
+      scene.time.delayedCall(delay, () => {
+        figure.play(characterAnim.attack(TextureKey.GreyFigure, 'left'));
+        scene.time.delayedCall(218, () => {
+          const final = index === 2;
+          hooks.shake(final ? 530 : 180, final ? 0.013 : 0.004);
+          hooks.sound(final ? SoundKey.Explosion : SoundKey.Slam, 0.55);
+          hooks.burst(x - 8, y - 24, final ? CURSE : [0xffbe87, 0x96ffeb], final ? 45 : 17);
+          if (!final) {
+            scene.tweens.add({ targets: crown, angle: 3, duration: 55, yoyo: true, repeat: 1 });
+            glow.setTint(index ? 0xff4ba9 : 0xf2af62);
+            return;
+          }
+          cam.flash(290, 255, 197, 221);
+          crown.setTexture('root-stump');
+          glow.setTint(0xe94acf);
+          for (let i = 0; i < 24; i++) {
+            const chip = scene.add
+              .rectangle(x, y - 30, 3 + (i % 5), 6 + (i % 9), i % 3 ? 0x784042 : 0xf98ada)
+              .setDepth(450);
+            scene.tweens.add({
+              targets: chip,
+              x: x + Phaser.Math.Between(-88, 88),
+              y: y + Phaser.Math.Between(-95, 20),
+              angle: 360,
+              alpha: 0,
+              duration: 550 + i * 14,
+            });
+          }
+        });
+      });
+    }
+    scene.time.delayedCall(4140, () => {
+      hooks.sound(SoundKey.BarrierOpen, 0.55);
+      hooks.burst(figure.x, figure.y, CURSE, 28);
+      scene.tweens.add({ targets: figure, scaleX: 0.05, alpha: 0, duration: 300 });
+    });
+    scene.time.delayedCall(4650, () => {
+      cam.fadeOut(740, 195, 201, 230);
+      cam.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
         this.state.flags.add(GLADE_AFTERMATH_FLAG);
-        this.hooks.save();
-        // Fading back in from the same pale grey makes the swap read as the colour going
-        // out of the wood rather than as a cut to another map.
-        this.hooks.reload('clearing', ASH);
-      },
-    });
-  }
-
-  // --- What gets up out of it -----------------------------------------------------------------
-
-  private layBody(): Phaser.GameObjects.Image {
-    const spot = this.hooks.marker('fallen');
-    return this.scene.add
-      .image(spot.x, spot.y, TextureKey.WolfFallen)
-      .setOrigin(0.5, 0.8)
-      .setDepth(spot.y);
-  }
-
-  private raiseTheBody(time: number): void {
-    const boss = this.boss;
-    const body = this.body;
-    if (!boss || !body) return;
-    this.stage = 'rising';
-    this.hooks.freeze(RISE_MS);
-    this.hooks.toast('The ash is moving.', '#9fe8ff');
-
-    // It twitches first, so the player gets a moment to understand what they are watching.
-    this.scene.tweens.add({ targets: body, x: body.x + 2, duration: 70, yoyo: true, repeat: 6 });
-    this.scene.time.delayedCall(700, () => {
-      this.hooks.burst(body.x, body.y, CYAN_TINTS, 20);
-      this.hooks.sound(SoundKey.Crystal, 0.5);
-      this.scene.tweens.add({ targets: body, alpha: 0, duration: 500 });
-      boss.setVisible(true).setAlpha(0).setScale(0.4);
-      this.scene.tweens.add({
-        targets: boss,
-        alpha: 1,
-        scale: 1,
-        duration: 900,
-        ease: 'Back.easeOut',
+        hooks.cinematic(false);
+        hooks.reload('clearing', ASH);
       });
     });
-    this.scene.time.delayedCall(RISE_MS - 300, () => {
+  }
+
+  private ambush() {
+    this.stage = 'ambush';
+    for (let i = this.bodies.length + 1; i <= 2; i++) {
+      const p = this.hooks.marker('wolf-' + i);
+      this.hooks.spawnEnemy('wolf', p.x, p.y);
+      this.hooks.burst(p.x, p.y, CURSE, 9);
+    }
+  }
+
+  playerRespawned() {
+    if (this.stage === 'ambush') {
+      this.boss?.disableBody(true, true);
+      this.ambush();
+    }
+  }
+
+  private layBody(p: Vec2) {
+    this.bodies.push(
+      this.scene.add
+        .image(p.x, p.y, TextureKey.WolfFallen)
+        .setOrigin(0.5, 0.8)
+        .setScale(0.5)
+        .setDepth(p.y - 1)
+        .setFlipX(this.bodies.length === 0),
+    );
+  }
+
+  enemyDefeated(enemy: Enemy) {
+    if (this.stage !== 'ambush' || enemy.def.id !== 'wolf') return;
+    const position = { x: Math.round(enemy.x), y: Math.round(enemy.y + 9) };
+    this.state.fallenWolves.push(position);
+    this.layBody(position);
+  }
+
+  update() {
+    // Wait for hitstop to finish before taking control of the camera.
+    if (this.stage === 'ambush' && this.bodies.length === 2 && this.boss)
+      this.raise(this.boss, this.bodies[1]);
+  }
+
+  private raise(boss: Boss, body: Phaser.GameObjects.Image) {
+    this.stage = 'rising';
+    const { scene, hooks, roots } = this;
+    hooks.cinematic(true);
+    const cam = scene.cameras.main.stopFollow();
+    const end = { x: body.x, y: body.y - 6 };
+    const start = { x: roots.x, y: roots.y - 26 };
+    scene.time.delayedCall(650, () => cam.pan(start.x, start.y, 820, 'Sine.easeInOut'));
+    scene.time.delayedCall(1550, () => {
+      hooks.sound(SoundKey.BarrierOpen, 0.55);
+      hooks.burst(start.x, start.y, CURSE, 24);
+      const cloud = scene.add
+        .image(start.x, start.y, TextureKey.LightGlow)
+        .setScale(0.62)
+        .setTint(0xbe259d)
+        .setAlpha(0.6)
+        .setDepth(600);
+      const sparks = Array.from({ length: 34 }, (_, i) =>
+        scene.add.rectangle(start.x, start.y, (i % 4) + 2, (i % 4) + 2, CURSE[i % 3]).setDepth(601),
+      );
+      scene.tweens.addCounter({
+        from: 0,
+        to: 1,
+        duration: 2350,
+        onUpdate: (t) => {
+          const progress = t.getValue() ?? 0;
+          const point = (v: number) => ({
+            x: start.x + (end.x - start.x) * v + Math.sin(v * Math.PI * 2) * 22,
+            y: start.y + (end.y - start.y) * v - Math.sin(v * Math.PI) * 17,
+          });
+          const centre = point(Math.min(1, progress * 1.22));
+          cam.centerOn(centre.x, centre.y);
+          cloud.setPosition(centre.x, centre.y);
+          sparks.forEach((s, i) => {
+            const at = point(Phaser.Math.Clamp(progress * 1.22 - i / 160, 0, 1));
+            const r = (1 - progress) * (9 + (i % 13));
+            s.setPosition(
+              at.x + Math.cos(i + progress * 18) * r,
+              at.y + Math.sin(i + progress * 20) * r,
+            );
+          });
+        },
+        onComplete: () => {
+          cloud.destroy();
+          sparks.forEach((s) => s.destroy());
+          this.transform(boss, body);
+        },
+      });
+    });
+  }
+
+  private transform(boss: Boss, body: Phaser.GameObjects.Image) {
+    const { scene, hooks } = this;
+    hooks.sound(SoundKey.Crystal, 0.5);
+    hooks.shake(490, 0.006);
+    hooks.burst(body.x, body.y, CURSE, 30);
+    scene.tweens.add({ targets: body, x: body.x + 2, duration: 55, yoyo: true, repeat: 5 });
+    // Animate a visual double so Arcade never scales the boss's collision box.
+    const beast = scene.add
+      .image(body.x, body.y + 3, TextureKey.AshenHowl, 2)
+      .setOrigin(0.5, 1)
+      .setDepth(500)
+      .setScale(0.5)
+      .setAlpha(0);
+    scene.tweens.add({ targets: body, alpha: 0, delay: 400, duration: 450 });
+    scene.tweens.add({
+      targets: beast,
+      alpha: 1,
+      scale: 1,
+      delay: 450,
+      duration: 1050,
+      ease: 'Sine.easeInOut',
+    });
+    scene.time.delayedCall(1540, () => {
       body.destroy();
-      this.body = undefined;
-      boss.body.enable = true;
-      boss.body.reset(boss.x, boss.y);
-      boss.activate(time + RISE_MS);
+      boss.enableBody(true, beast.x, beast.y - 32, true, true);
+      beast.destroy();
       this.state.flags.add(GLADE_RISEN_FLAG);
-      this.hooks.save();
-      this.stage = 'none';
+      this.stage = 'boss';
+      hooks.save();
+      hooks.cinematic(false);
+      boss.activate(scene.time.now);
     });
   }
 }

@@ -24,7 +24,7 @@ export function isMapId(value: unknown): value is MapId {
   return typeof value === 'string' && (MAP_IDS as readonly string[]).includes(value);
 }
 
-/** Set the moment the hooded figure finishes cutting. See src/scenes/world/gladeIncident.ts. */
+/** Set the moment the hooded figure shatters the roots. See src/scenes/world/gladeIncident.ts. */
 export const GLADE_AFTERMATH_FLAG = 'glade:aftermath';
 export type MapVariant = MapId | 'glade-aftermath';
 export function mapVariant(id: MapId, flags: ReadonlySet<string>): MapVariant {

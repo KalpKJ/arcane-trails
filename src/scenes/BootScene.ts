@@ -40,7 +40,7 @@ const SPRITESHEETS: readonly (readonly [string, string, number])[] = [
   // Enemies are real art built from the PixelLab exports (tools/build-enemy-sheets.py).
   [TextureKey.Slime, 'assets/sprites/slime.png', TILE_SIZE * 2],
   [TextureKey.Wolf, 'assets/sprites/wolf.png', TILE_SIZE * 2],
-  [TextureKey.AshenHowl, 'assets/sprites/ashen-howl.png', TILE_SIZE * 4],
+  [TextureKey.AshenHowl, 'assets/sprites/rootbound-howl.png', TILE_SIZE * 4],
 ] as const;
 
 /** Loads every asset, builds animations and generated textures, then starts the game. */
@@ -64,6 +64,8 @@ export class BootScene extends Phaser.Scene {
 
     this.load.image(TextureKey.Tiles, 'assets/tilesets/placeholder.png');
     this.load.image(TextureKey.Barrier, 'assets/sprites/barrier.png');
+    for (const id of ['root-crown', 'root-stump'])
+      this.load.image(id, 'assets/sprites/' + id + '.png');
     this.load.image(TextureKey.WolfFallen, 'assets/sprites/wolf-fallen.png');
     this.load.spritesheet(TextureKey.MireHeart, 'assets/sprites/mire-heart.png', {
       frameWidth: TILE_SIZE * 4,

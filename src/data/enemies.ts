@@ -167,24 +167,10 @@ export interface AshenHowlDef extends BossDef {
   /** Padding around the player it tries to keep while circling, in pixels. */
   circleRange: number;
   circleSpeed: number;
-  lungeWindupMs: number;
-  lungeSpeed: number;
-  lungeMs: number;
-  lungeLength: number;
-  lungeWidth: number;
-  /** Lunges per attack. Phase two adds one, so the player must read a second dash. */
-  lungeCount: number;
-  pounceWindupMs: number;
-  pounceRadius: number;
-  pounceDamage: number;
-  /** Rifts of cold light that open in a closing ring around the player. */
-  riftWindupMs: number;
-  riftCount: number;
-  riftRadius: number;
-  riftSpread: number;
-  riftDamage: number;
-  /** Wolves called up out of the ash when phase two starts. */
-  packSize: number;
+  clawReach: number;
+  clawDamage: number;
+  howlDamage: number;
+  packDamage: number;
 }
 
 /**
@@ -212,21 +198,10 @@ export const ASHEN_HOWL: AshenHowlDef = {
   recoverMs: 520,
   circleRange: 76,
   circleSpeed: 54,
-  lungeWindupMs: 520,
-  lungeSpeed: 320,
-  lungeMs: 300,
-  lungeLength: 150,
-  lungeWidth: 28,
-  lungeCount: 2,
-  pounceWindupMs: 640,
-  pounceRadius: 34,
-  pounceDamage: 13,
-  riftWindupMs: 760,
-  riftCount: 6,
-  riftRadius: 18,
-  riftSpread: 52,
-  riftDamage: 9,
-  packSize: 2,
+  clawReach: 105,
+  clawDamage: 12,
+  howlDamage: 10,
+  packDamage: 9,
 };
 
 /** Every enemy type that can be placed in a map, by the `enemyId` property used in Tiled. */

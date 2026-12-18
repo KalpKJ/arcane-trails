@@ -384,6 +384,7 @@ export class HudScene extends Phaser.Scene {
 
   /** Opens the pause menu. Menus that are already open handle Esc themselves. */
   private openPauseMenu(): void {
+    if (!this.scene.isVisible()) return;
     if (MENU_SCENES.some((key) => this.scene.isActive(key) || this.scene.isSleeping(key))) return;
     const world = this.scene.get('World');
     if (!world.scene.isActive() || world.scene.isPaused()) return;

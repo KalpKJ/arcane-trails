@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GLADE_AFTERMATH_FLAG, MAP_REQUIRES, mapVariant } from './maps';
 import { GLADE_CALLED, NPCS, pickDialogue, placementVisible } from './npcs';
 import { MAP_MUSIC } from './music';
+import { parseSave } from '../systems/save';
 import { GameState } from '../state/GameState';
 import type { QuestLog } from '../systems/QuestLog';
 import type { QuestId } from './quests';
@@ -52,6 +53,37 @@ describe('the Ashen Glade incident', () => {
     return state;
   };
 
+  it('restores both wolves in defeat order and rejects invalid positions', () => {
+    const state = sendTheHero();
+    state.fallenWolves = [
+      { x: 354, y: 282 },
+      { x: 255, y: 202 },
+    ];
+    const saved = state.toSave();
+    expect(GameState.fromSave(parseSave(saved)!).fallenWolves).toEqual(state.fallenWolves);
+    expect(
+      parseSave({ ...saved, fallenWolves: [...state.fallenWolves, { x: 12, y: 31 }] }),
+    ).toBeNull();
+    expect(parseSave({ ...saved, fallenWolves: [{ x: 651, y: 30 }] })).toBeNull();
+  });
+
+  it('restores legacy saves mid-ambush without counting vanished wolves toward the new pair', () => {
+    const state = sendTheHero();
+    state.quests.start('the-ashen-glade');
+    state.quests.notify({ type: 'reach', zone: 'glade-clearing' });
+    state.quests.notify({ type: 'kill', enemyId: 'wolf' });
+    const saved = state.toSave();
+    delete saved.fallenWolves;
+    const loaded = GameState.fromSave(parseSave(saved)!);
+    expect(loaded.quests.progress('the-ashen-glade')).toMatchObject({ step: 1, count: 0 });
+    loaded.fallenWolves.push({ x: 335, y: 225 });
+    loaded.quests.notify({ type: 'kill', enemyId: 'wolf' });
+    expect(GameState.fromSave(loaded.toSave()).quests.progress('the-ashen-glade')).toMatchObject({
+      step: 1,
+      count: 1,
+    });
+  });
+
   it('keeps the trail shut until Rowan sends the player up it', () => {
     const state = sendTheHero();
     const gate = MAP_REQUIRES['ashen-glade'];
@@ -96,8 +128,8 @@ describe('the Ashen Glade incident', () => {
     const step = () => state.quests.currentObjective('the-ashen-glade');
     expect(step()).toMatchObject({ type: 'reach', zone: 'glade-clearing' });
     state.quests.notify({ type: 'reach', zone: 'glade-clearing' });
-    expect(step()).toMatchObject({ type: 'kill', enemyId: 'wolf', count: 3 });
-    for (let i = 0; i < 3; i++) state.quests.notify({ type: 'kill', enemyId: 'wolf' });
+    expect(step()).toMatchObject({ type: 'kill', enemyId: 'wolf', count: 2 });
+    for (let i = 0; i < 2; i++) state.quests.notify({ type: 'kill', enemyId: 'wolf' });
     expect(step()).toMatchObject({ type: 'kill', enemyId: 'ashen-howl' });
     state.quests.notify({ type: 'kill', enemyId: 'ashen-howl' });
     expect(step()).toMatchObject({ type: 'talk', npcId: 'guildmaster' });

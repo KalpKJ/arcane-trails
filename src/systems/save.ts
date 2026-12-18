@@ -31,6 +31,7 @@ export interface SaveData {
   potions?: number;
   /** Gold left where the player was last defeated, until it is picked up. */
   satchel?: SatchelSave | null;
+  fallenWolves?: { x: number; y: number }[];
   map: MapId;
   /** Spawn point to place the player at when the save is loaded. */
   spawn: string;
@@ -72,6 +73,22 @@ export function parseSave(raw: unknown): SaveData | null {
   if (raw.flags !== undefined && !isStringArray(raw.flags)) return null;
   if (raw.potions !== undefined && !isNumber(raw.potions)) return null;
   if (raw.satchel !== undefined && raw.satchel !== null && !isSatchel(raw.satchel)) return null;
+  if (
+    raw.fallenWolves !== undefined &&
+    (!Array.isArray(raw.fallenWolves) ||
+      raw.fallenWolves.length > 2 ||
+      !raw.fallenWolves.every(
+        (p) =>
+          isRecord(p) &&
+          isNumber(p.x) &&
+          isNumber(p.y) &&
+          p.x >= 0 &&
+          p.y >= 0 &&
+          p.x <= 640 &&
+          p.y <= 416,
+      ))
+  )
+    return null;
   if (!isRecord(equipped)) return null;
   for (const slot of EQUIP_SLOTS) {
     const value = equipped[slot];
