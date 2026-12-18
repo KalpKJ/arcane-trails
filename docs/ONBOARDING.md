@@ -30,30 +30,37 @@ Before pushing anything: `npm run check` (typecheck + lint + format + tests).
 
 ### The developer menu
 
-**Press F9** (or the backtick key) at any time to open it. Three pages, left and right to
-change page:
+Run `npm run dev` and press **F9** or **backtick** after loading. Highlight the
+top row and press left or right to switch pages. Use up and down to select a
+row, Enter or E to apply it, and Esc to return. On the Class row, left and
+right switch between Arcanist and Hunter.
 
-| Page              | What it does                                                            |
-| ----------------- | ----------------------------------------------------------------------- |
-| Story checkpoints | Drops you into any point of the story, as either class                  |
-| Warp              | Moves the playthrough you already have to any map                       |
-| Cheats            | God mode, gold, levels, every item, kill everything here, wake the boss |
+| Page              | What it does                                                                                                                                                     |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Story checkpoints | Jump to one of 15 story moments, including the guild alarm and the wolf transformation.                                                                          |
+| Warp              | Move the current character to any map.                                                                                                                           |
+| Cheats            | Toggle god mode, refill health and mana, give gold, potions or gear, reach max level, learn Light Orb, defeat enemies, wake a boss or replay the Glade incident. |
 
-**`?dev=<checkpoint>` boots straight into one**, which is the one that saves real time:
-`http://localhost:5173/?dev=ashen-howl` is in the second boss fight about seven seconds after
-you hit reload. `?dev=` on its own opens the menu. Add `&class=hunter` for the other class.
-The ids are listed in [src/dev/checkpoints.ts](../src/dev/checkpoints.ts): `waking`,
-`village`, `trial`, `trial-report`, `herbalist`, `wolves`, `hollow`, `mire-heart`, `elin`,
-`congratulation`, `glade-trail`, `ambush`, `ashen-howl`, `rising`, `done`.
+Start a game or select a checkpoint before using Warp or Cheats. God mode
+survives map changes for the current character. The Glade replay starts a fresh
+test run at the root scene. Defeating the two wolves still triggers the curse.
 
-A checkpoint writes the save, so it replaces whatever playthrough was there. It only names
-the quests and the handful of flags no quest implies; the ability, the boss flags, the reward
-items and the gold are worked out from `QUESTS`, so a checkpoint cannot drift out of step
-with the story. **Add a checkpoint whenever you add a beat** - it is three lines, and it is
-the difference between testing the end of the game in ten seconds and in forty minutes.
+**Opening the menu leaves your save alone.** Choosing a checkpoint, warping
+or applying a cheat switches subsequent saves to `arcane-trails:dev-save`.
+Reload the game without query parameters to return to your regular save.
 
-None of this reaches players: `main.ts` loads it inside `if (import.meta.env.DEV)`, which
-Vite strips from a build along with everything `src/dev/` imports.
+Open `http://localhost:5173/?dev=` for the menu or use
+`?dev=ashen-howl&class=hunter` to start directly at the wolf boss. Reloading
+a checkpoint link restarts that scene. The default class is Arcanist.
+
+The checkpoint IDs in [checkpoints.ts](../src/dev/checkpoints.ts) are
+`waking`, `village`, `trial`, `trial-report`, `herbalist`, `wolves`, `hollow`,
+`mire-heart`, `elin`, `congratulation`, `glade-trail`, `ambush`, `ashen-howl`,
+`rising` and `done`. Add a checkpoint when introducing a story beat. The
+quest data supplies ability unlocks, boss flags, reward items and gold.
+
+Vite strips the developer menu from production builds. Keep its import in
+the `import.meta.env.DEV` branch of `main.ts`.
 
 ## 3. The story in one paragraph
 

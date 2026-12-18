@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ABILITY_FLAG } from '../data/classes';
 import { bossFlag } from '../data/enemies';
 import { GLADE_AFTERMATH_FLAG, mapVariant } from '../data/maps';
 import { QUESTS } from '../data/quests';
 import { LIGHT_ORB, spellFlag } from '../data/spells';
 import { GameState } from '../state/GameState';
-import { parseSave } from '../systems/save';
+import { parseSave, saveStorage, useDevSave } from '../systems/save';
 import { CHECKPOINTS, findCheckpoint, saveForCheckpoint } from './checkpoints';
 
 describe('developer checkpoints', () => {
@@ -57,6 +57,43 @@ describe('developer checkpoints', () => {
     expect(has('wolves')).toBe(false);
     for (const id of ['hollow', 'mire-heart', 'elin', 'congratulation', 'ashen-howl', 'done']) {
       expect(has(id), id).toBe(true);
+    }
+  });
+
+  it('starts the curse with two fallen wolves and resets them for a replay', () => {
+    const load = (id: string) =>
+      GameState.fromSave(saveForCheckpoint(findCheckpoint(id)!, 'hunter'));
+    const rising = load('rising');
+    expect(rising.fallenWolves).toHaveLength(2);
+    expect(rising.flags.has('glade:risen')).toBe(false);
+    expect(load('ashen-howl').fallenWolves).toEqual(rising.fallenWolves);
+    const replay = load('ambush');
+    expect(replay.fallenWolves).toHaveLength(0);
+    expect(replay.quests.progress('the-ashen-glade')?.step).toBe(0);
+    expect(replay.flags.has(bossFlag('ashen-howl'))).toBe(false);
+  });
+
+  it('leaves the normal save intact when writing or clearing a test run', () => {
+    const slots = new Map<string, string>();
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: (key: string) => slots.get(key) ?? null,
+        setItem: (key: string, value: string) => slots.set(key, value),
+        removeItem: (key: string) => slots.delete(key),
+      },
+    });
+    try {
+      const normal = GameState.newGame('hunter').toSave();
+      expect(saveStorage.save(normal)).toBe(true);
+      useDevSave();
+      const testRun = saveForCheckpoint(findCheckpoint('rising')!, 'arcanist');
+      expect(saveStorage.save(testRun)).toBe(true);
+      expect(saveStorage.load()).toEqual(testRun);
+      saveStorage.clear();
+      expect(slots.get('arcane-trails:save')).toEqual(JSON.stringify(normal));
+      expect(slots.size).toBe(1);
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 

@@ -1,24 +1,24 @@
 import Phaser from 'phaser';
 import { CLASSES, type ClassId } from '../data/classes';
 import { ITEMS, type ItemId } from '../data/items';
-import { GLADE_AFTERMATH_FLAG, GLADE_RISEN_FLAG, MAP_IDS, type MapId } from '../data/maps';
+import { MAP_IDS, type MapId } from '../data/maps';
 import { isBoss } from '../entities/enemies/Boss';
 import { GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE } from '../config';
 import { LIGHT_ORB, spellFlag } from '../data/spells';
 import { GameState } from '../state/GameState';
 import { InputMap } from '../systems/InputMap';
-import { saveStorage } from '../systems/save';
+import { useDevSave } from '../systems/save';
 import { MenuList, type MenuItem } from '../ui/MenuList';
 import { panel } from '../ui/panel';
 import { OUTLINE, TEXT } from '../ui/text';
 import type { WorldScene } from '../scenes/WorldScene';
-import { CHECKPOINTS, saveForCheckpoint, type Checkpoint } from './checkpoints';
+import { CHECKPOINTS, findCheckpoint, saveForCheckpoint, type Checkpoint } from './checkpoints';
 
 export const DEV_SCENE_KEY = 'Dev';
 
 export interface DevSceneData {
-  /** Scene to go back to when the menu closes. */
-  returnTo?: 'World' | null;
+  /** Resume only the scenes paused by the menu. */
+  returnTo: string[];
   page?: Page;
   classId?: ClassId;
 }
@@ -43,15 +43,14 @@ const WARP_SPAWNS: Partial<Record<MapId, string>> = {
  * The developer menu: drop into any point of the story, warp anywhere, and cheat.
  *
  * It is added to the game only in development builds (see installDevMenu), so none of this
- * reaches players. It is deliberately blunt - it overwrites the save, because the whole
- * point is not having to play through an hour of game to see the last five minutes of it.
+ * reaches players. Changes go to a separate development save.
  */
 export class DevScene extends Phaser.Scene {
   private controls!: InputMap;
   private menu!: MenuList;
   private note!: Phaser.GameObjects.Text;
   private page: Page = 'story';
-  private returnTo: 'World' | null = null;
+  private returnTo: string[] = [];
   private classId: ClassId = 'arcanist';
 
   constructor() {
@@ -60,7 +59,7 @@ export class DevScene extends Phaser.Scene {
 
   create(data: DevSceneData): void {
     this.page = data.page ?? 'story';
-    this.returnTo = data.returnTo ?? null;
+    this.returnTo = data.returnTo;
     this.classId = data.classId ?? this.currentClass();
     this.controls = new InputMap(this);
     this.input.setDefaultCursor('default');
@@ -113,7 +112,18 @@ export class DevScene extends Phaser.Scene {
       case 'warp':
         return [switcher, ...this.warpItems(), back];
       case 'cheats':
-        return [switcher, ...this.cheatItems(), back];
+        return [
+          switcher,
+          ...this.cheatItems().map((item) => ({
+            ...item,
+            onSelect: () => {
+              if (!this.hasGame()) return;
+              useDevSave();
+              item.onSelect?.();
+            },
+          })),
+          back,
+        ];
     }
   }
 
@@ -137,8 +147,9 @@ export class DevScene extends Phaser.Scene {
       label: () => id,
       onSelect: () => {
         if (!this.hasGame()) return;
-        this.scene.stop();
-        this.scene.get('World').scene.restart({ map: id, spawn: WARP_SPAWNS[id] ?? 'start' });
+        useDevSave();
+        (this.scene.get('World') as WorldScene).saveGame();
+        this.startWorld(id, WARP_SPAWNS[id] ?? 'start');
       },
     }));
   }
@@ -147,10 +158,10 @@ export class DevScene extends Phaser.Scene {
     const world = () => this.scene.get('World') as WorldScene;
     return [
       {
-        label: () => `God mode: ${this.player()?.godMode ? 'on' : 'off'}`,
+        label: () => `God mode: ${this.state()?.godMode ? 'on' : 'off'}`,
         onSelect: () => {
-          const player = this.player();
-          if (player) player.godMode = !player.godMode;
+          const state = this.state();
+          if (state) state.godMode = !state.godMode;
         },
       },
       { label: () => 'Heal and refill', onSelect: () => this.healUp() },
@@ -171,7 +182,7 @@ export class DevScene extends Phaser.Scene {
           player.refreshStats();
         },
       },
-      { label: () => 'Level up', onSelect: () => this.player()?.gainXp(9999) },
+      { label: () => 'Reach max level', onSelect: () => this.player()?.gainXp(9999) },
       {
         label: () => 'Learn the Light Orb',
         onSelect: () => this.state()?.flags.add(spellFlag(LIGHT_ORB.id)),
@@ -179,9 +190,8 @@ export class DevScene extends Phaser.Scene {
       {
         label: () => 'Defeat every enemy here',
         onSelect: () => {
-          if (!this.hasGame()) return;
           const scene = world();
-          for (const enemy of [...scene.activeEnemies]) {
+          for (const enemy of scene.activeEnemies) {
             enemy.takeHit(scene.time.now, Number.MAX_SAFE_INTEGER, { x: enemy.x, y: enemy.y }, 0);
           }
         },
@@ -189,7 +199,6 @@ export class DevScene extends Phaser.Scene {
       {
         label: () => 'Wake the boss here',
         onSelect: () => {
-          if (!this.hasGame()) return;
           const scene = world();
           for (const enemy of scene.activeEnemies) {
             if (isBoss(enemy)) enemy.activate(scene.time.now);
@@ -199,13 +208,7 @@ export class DevScene extends Phaser.Scene {
       },
       {
         label: () => 'Replay the glade incident',
-        onSelect: () => {
-          const state = this.state();
-          if (!state) return;
-          state.flags.delete(GLADE_AFTERMATH_FLAG);
-          state.flags.delete(GLADE_RISEN_FLAG);
-          state.flags.delete('boss:ashen-howl');
-        },
+        onSelect: () => this.jumpTo(findCheckpoint('ambush')!),
       },
     ];
   }
@@ -215,10 +218,11 @@ export class DevScene extends Phaser.Scene {
       // Row 0 is the page switcher and row 1 the class, so checkpoints start at 2.
       const checkpoint = CHECKPOINTS[index - 2];
       if (checkpoint) return checkpoint.note;
-      return 'Left and right change the page. A checkpoint overwrites the current save.';
+      return 'Left / right to change page. Checkpoints use a separate test save.';
     }
+    if (!this.hasGame()) return 'Start a game or choose a story checkpoint first.';
     if (this.page === 'warp') return 'Keeps the current playthrough and moves it to this map.';
-    return 'Changes apply to the playthrough in progress.';
+    return 'Changes use a separate test save. Reload without ?dev to return to normal.';
   }
 
   // --- Doing things ---------------------------------------------------------------------------
@@ -226,12 +230,19 @@ export class DevScene extends Phaser.Scene {
   private jumpTo(checkpoint: Checkpoint): void {
     const state = GameState.fromSave(saveForCheckpoint(checkpoint, this.classId));
     GameState.set(this.game, state);
-    saveStorage.save(state.toSave());
-    this.scene.stop('World');
-    this.scene.stop('Hud');
-    this.scene.stop('Title');
-    this.scene.start('World', { map: checkpoint.map, spawn: checkpoint.spawn });
-    this.scene.stop();
+    useDevSave();
+    this.startWorld(checkpoint.map, checkpoint.spawn);
+  }
+
+  private startWorld(map: MapId, spawn: string): void {
+    // A jump can come from a paused inventory, a cutaway or a conversation.
+    // Discard their callbacks and let World create a fresh HUD.
+    for (const scene of this.game.scene.getScenes(false)) {
+      if (scene !== this && (scene.sys.isPaused() || scene.sys.isSleeping())) {
+        this.scene.stop(scene.scene.key);
+      }
+    }
+    this.scene.start('World', { map, spawn });
   }
 
   private healUp(): void {
@@ -241,9 +252,9 @@ export class DevScene extends Phaser.Scene {
     player.mana.reset();
   }
 
-  private close(): void {
+  close(): void {
     this.scene.stop();
-    if (this.returnTo) this.scene.resume(this.returnTo);
+    for (const key of this.returnTo) this.scene.resume(key);
   }
 
   private menuState(): DevSceneData {

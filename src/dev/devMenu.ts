@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { ClassId } from '../data/classes';
 import { GameState } from '../state/GameState';
-import { saveStorage } from '../systems/save';
+import { saveStorage, useDevSave } from '../systems/save';
 import { CHECKPOINTS, findCheckpoint, saveForCheckpoint, type Checkpoint } from './checkpoints';
 import { DEV_SCENE_KEY, DevScene, type DevSceneData } from './DevScene';
 
@@ -19,6 +19,7 @@ export function installDevMenu(game: Phaser.Game): void {
   window.addEventListener('keydown', (event) => {
     if (event.key !== 'F9' && event.code !== 'Backquote') return;
     event.preventDefault();
+    if (event.repeat || game.scene.isActive('Boot')) return;
     toggle(game);
   });
 
@@ -42,13 +43,13 @@ export function installDevMenu(game: Phaser.Game): void {
 function toggle(game: Phaser.Game): void {
   const scenes = game.scene;
   if (scenes.isActive(DEV_SCENE_KEY)) {
-    scenes.stop(DEV_SCENE_KEY);
-    if (scenes.isPaused('World')) scenes.resume('World');
+    (scenes.getScene(DEV_SCENE_KEY) as DevScene).close();
     return;
   }
-  const inWorld = scenes.isActive('World');
-  if (inWorld) scenes.pause('World');
-  scenes.start(DEV_SCENE_KEY, { returnTo: inWorld ? 'World' : null } satisfies DevSceneData);
+  // Pause the title or dialogue too, so a menu selection can't also act on the screen below.
+  const returnTo = scenes.getScenes(true).map((scene) => scene.scene.key);
+  for (const key of returnTo) scenes.pause(key);
+  scenes.start(DEV_SCENE_KEY, { returnTo } satisfies DevSceneData);
 }
 
 function begin(game: Phaser.Game, checkpoint: Checkpoint): void {
@@ -56,6 +57,7 @@ function begin(game: Phaser.Game, checkpoint: Checkpoint): void {
     new URLSearchParams(window.location.search).get('class') === 'hunter' ? 'hunter' : 'arcanist';
   const state = GameState.fromSave(saveForCheckpoint(checkpoint, classId));
   GameState.set(game, state);
+  useDevSave();
   saveStorage.save(state.toSave());
   game.scene.stop('Title');
   game.scene.stop('World');

@@ -157,7 +157,7 @@ export const CHECKPOINTS: readonly Checkpoint[] = [
   {
     id: 'ambush',
     name: '12. The glade, before the ambush',
-    note: 'In the living glade. Walking into the clearing springs the wolves and the cutter.',
+    note: 'Watch the figure shatter the roots, then fight the two wolves.',
     map: 'ashen-glade',
     spawn: 'from-village',
     level: 8,
@@ -179,9 +179,9 @@ export const CHECKPOINTS: readonly Checkpoint[] = [
   {
     id: 'rising',
     name: '14. The body getting up',
-    note: 'The dead wood with the body still lying there. Walk in to watch it rise.',
+    note: 'The curse leaves the roots and revives the second wolf.',
     map: 'ashen-glade',
-    spawn: 'from-village',
+    spawn: 'clearing',
     level: 9,
     done: ['slime-bounty', 'missing-herbalist', 'into-the-hollow'],
     active: { quest: 'the-ashen-glade', step: 2 },
@@ -259,6 +259,13 @@ export function saveForCheckpoint(checkpoint: Checkpoint, classId: ClassId): Sav
     quests,
     openedChests: [],
     flags: flagsFor(checkpoint),
+    // Store both death positions. Once risen, the game shows only the first body.
+    fallenWolves: checkpoint.flags?.includes(GLADE_AFTERMATH_FLAG)
+      ? [
+          { x: 274, y: 256 },
+          { x: 348, y: 256 },
+        ]
+      : [],
     satchel: null,
     map: checkpoint.map,
     spawn: checkpoint.spawn,

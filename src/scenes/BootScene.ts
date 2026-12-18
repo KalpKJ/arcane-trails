@@ -103,7 +103,10 @@ export class BootScene extends Phaser.Scene {
     ])
       .catch((error: unknown) => console.warn('UI font failed to load', error))
       .finally(() => {
-        const classId = classIdFromUrl();
+        // The developer checkpoint loader handles its own class selection. Starting
+        // a fresh game here first would overwrite the player's regular save.
+        const checkpoint = import.meta.env.DEV && new URLSearchParams(location.search).has('dev');
+        const classId = checkpoint ? null : classIdFromUrl();
         // ?class=hunter starts a fresh game with that class (handy for testing).
         if (classId) {
           const state = GameState.newGame(classId);

@@ -365,7 +365,12 @@ export class WorldScene extends Phaser.Scene {
 
   /** Read-only view of the fight, for the development menu (src/dev). */
   get activeEnemies(): readonly Enemy[] {
-    return this.enemies;
+    // The Howl is already on the map during the ambush, but must stay dormant
+    // until the second wolf rises. Both boss activation and kill-all use this view.
+    return this.enemies.filter(
+      (enemy) =>
+        enemy.active && enemy.body.enable && !(enemy === this.boss && this.glade.controlsBoss),
+    );
   }
 
   /** Persists the playthrough to localStorage. Called at natural checkpoints. */
