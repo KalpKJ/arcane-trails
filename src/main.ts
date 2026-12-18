@@ -6,6 +6,7 @@ import Phaser from 'phaser';
 import { DEBUG, GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE } from './config';
 import { bindAudioSettings } from './systems/audio';
 import { settings } from './systems/settings';
+import { BramRunScene } from './scenes/BramRunScene';
 import { BootScene } from './scenes/BootScene';
 import { ClassSelectScene } from './scenes/ClassSelectScene';
 import { CutsceneScene } from './scenes/CutsceneScene';
@@ -45,6 +46,7 @@ const game = new Phaser.Game({
     ClassSelectScene,
     WorldScene,
     HudScene,
+    BramRunScene,
     InventoryScene,
     DialogueScene,
     ShopScene,

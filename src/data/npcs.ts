@@ -125,7 +125,7 @@ export const NPCS: Record<NpcId, NpcDef> = {
         when: { quest: 'the-ashen-glade', status: 'complete' },
         lines: [
           'Sit down. You are shaking and pretending you are not.',
-          'A man in grey, cutting at the roots, and the wood dead behind him before he was out of sight.',
+          'A man in grey shattered the roots. A whole wood died in the time it took him to vanish.',
           'I have no name to give you. I wish I had.',
         ],
       },
@@ -136,7 +136,7 @@ export const NPCS: Record<NpcId, NpcDef> = {
           'Grey. All of it, in an afternoon.',
           { npc: 'woodsman', text: 'I told you. I told you something was wrong up there.' },
           'You did, Bram. Go and sit down.',
-          'Whoever he was, he knew what he was cutting, and he knew what cutting it would do.',
+          'The roots bled into a dead wolf and it stood up again? Whoever broke them knew what he was doing.',
           'Take this. You have earned better than my thanks, and I have little else to give.',
         ],
       },
@@ -155,21 +155,17 @@ export const NPCS: Record<NpcId, NpcDef> = {
           { type: 'startQuest', quest: 'the-ashen-glade' },
         ],
         lines: [
-          'There you are. Sit, sit. Elin is home, and the thing under the Hollow is not.',
-          'I have been doing this a long time and I have never signed anyone who came back from a first year like yours.',
-          'So. Formally, and only once, because you will get insufferable: well done.',
-          { npc: 'woodsman', text: 'Rowan - Guildmaster - sorry, sorry, I ran -' },
+          'Elin is safe and the Mire Heart is dead. You have done the guild proud.',
           {
             npc: 'woodsman',
-            text: 'It is the glade. Up past the cottages. Something is happening in there.',
+            text: 'Rowan! Two blasts up by the glade. The ground shook right under my boots.',
           },
+          'Bram, take a breath. Did you see anyone?',
           {
             npc: 'woodsman',
-            text: 'The birds went all at once. All of them. And I heard chopping.',
+            text: 'A grey hood, beyond the trees. Then a flash where the big roots break through the soil.',
           },
-          'Chopping. In Willowbrook Glade.',
-          'Nobody in this village cuts in the glade. Nobody has for a hundred years.',
-          'Go up and look. Only look. Come straight back and tell me what you see.',
+          'Stay here, Bram. You know the trail behind the cottages, recruit. Find out what happened.',
         ],
       },
       {
@@ -220,6 +216,7 @@ export const NPCS: Record<NpcId, NpcDef> = {
         lines: [
           "Elin is alive? Oh, thank the stars. She'll be home by nightfall, she always is.",
           'She asked you to have this? Then it is yours. Willowbrook owes you a great deal.',
+          'Rowan is waiting in the guild hall. Tell him what you found beneath the woods.',
         ],
       },
       {

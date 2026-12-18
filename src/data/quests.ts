@@ -83,7 +83,7 @@ export const QUESTS = defineQuests({
     name: 'The Ashen Glade',
     objectives: [
       { type: 'reach', zone: 'glade-clearing', text: 'Look into Willowbrook Glade' },
-      { type: 'kill', enemyId: 'wolf', count: 3, text: 'Fight off the wolves' },
+      { type: 'kill', enemyId: 'wolf', count: 2, text: 'Defeat the two wolves in the glade' },
       { type: 'kill', enemyId: 'ashen-howl', count: 1, text: 'Put down what rose from the ash' },
       { type: 'talk', npcId: 'guildmaster', text: 'Tell Rowan what you saw' },
     ],

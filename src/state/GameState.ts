@@ -29,6 +29,7 @@ export class GameState {
   mana: number | null = null;
   /** Gold dropped on the last defeat, waiting to be picked up. */
   satchel: SatchelSave | null = null;
+  fallenWolves: { x: number; y: number }[] = [];
 
   private constructor(
     readonly classDef: ClassDef,
@@ -60,11 +61,15 @@ export class GameState {
 
   static fromSave(save: SaveData): GameState {
     const classDef = CLASSES[save.classId];
+    // Legacy ambushes counted three kills without tracking bodies. Restart only that objective.
+    const quests = { ...save.quests };
+    const glade = quests['the-ashen-glade'];
+    if (!save.fallenWolves && glade?.step === 1) quests['the-ashen-glade'] = { ...glade, count: 0 };
     const state = new GameState(
       classDef,
       Progression.restore(save.level, save.xp),
       Inventory.restore(classDef, save),
-      QuestLog.fromJSON(save.quests),
+      QuestLog.fromJSON(quests),
       save.openedChests,
       save.flags ?? [],
       save.map,
@@ -72,6 +77,7 @@ export class GameState {
     );
     state.hp = save.hp;
     state.mana = save.mana;
+    state.fallenWolves = [...(save.fallenWolves ?? [])];
     state.satchel = save.satchel ?? null;
     return state;
   }
@@ -89,6 +95,7 @@ export class GameState {
       quests: this.quests.toJSON(),
       openedChests: [...this.openedChests],
       flags: [...this.flags],
+      fallenWolves: [...this.fallenWolves],
       satchel: this.satchel,
       map: this.map,
       spawn: this.spawn,
