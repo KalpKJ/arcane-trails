@@ -24,7 +24,7 @@ export function isMapId(value: unknown): value is MapId {
   return typeof value === 'string' && (MAP_IDS as readonly string[]).includes(value);
 }
 
-// The incident that sets this flag is deliberately not in the story yet.
+/** Set the moment the hooded figure finishes cutting. See src/scenes/world/gladeIncident.ts. */
 export const GLADE_AFTERMATH_FLAG = 'glade:aftermath';
 export type MapVariant = MapId | 'glade-aftermath';
 export function mapVariant(id: MapId, flags: ReadonlySet<string>): MapVariant {
@@ -60,6 +60,12 @@ export const MAP_REQUIRES: Partial<Record<MapId, MapGate>> = {
     quest: 'missing-herbalist',
     need: 'complete',
     refusal: 'A cold draught comes up out of the dark. Not yet - find Elin first.',
+  },
+  // Bram is standing across the trail and will not be reasoned with until Rowan sends you.
+  'ashen-glade': {
+    quest: 'the-ashen-glade',
+    need: 'started',
+    refusal: 'Bram is planted across the trail. He has been waiting since spring; let him have it.',
   },
 };
 

@@ -25,6 +25,8 @@ const RUN_TEXTURES: Partial<Record<string, string>> = {
 const ATTACK_TEXTURES: Partial<Record<string, string>> = {
   [TextureKey.PlayerArcanist]: TextureKey.PlayerArcanistAttack,
   [TextureKey.PlayerHunter]: TextureKey.PlayerHunterAttack,
+  // The hooded figure's axe swing. Only the west row was drawn; see the glade sequence.
+  [TextureKey.GreyFigure]: TextureKey.GreyFigureChop,
 };
 
 /** Every sheet that uses the shared character layout. */
@@ -40,6 +42,8 @@ const CHARACTER_SHEETS = [
   TextureKey.NpcHerbalist,
   TextureKey.NpcChildBoy,
   TextureKey.NpcChildGirl,
+  TextureKey.NpcBram,
+  TextureKey.GreyFigure,
 ];
 
 /** Animation keys are per sheet, so each class keeps its own colours. */

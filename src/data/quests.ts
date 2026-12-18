@@ -12,7 +12,8 @@ export type NpcId =
   | 'child-girl'
   | 'porter'
   | 'weaver'
-  | 'gardener';
+  | 'gardener'
+  | 'woodsman';
 
 /** One step of a quest. Steps are completed in order. */
 export type Objective =
@@ -76,6 +77,20 @@ export const QUESTS = defineQuests({
       gold: 120,
       xp: 90,
       item: { arcanist: 'elder-staff', hunter: 'heartwood-bow' },
+    },
+  },
+  'the-ashen-glade': {
+    name: 'The Ashen Glade',
+    objectives: [
+      { type: 'reach', zone: 'glade-clearing', text: 'Look into Willowbrook Glade' },
+      { type: 'kill', enemyId: 'wolf', count: 3, text: 'Fight off the wolves' },
+      { type: 'kill', enemyId: 'ashen-howl', count: 1, text: 'Put down what rose from the ash' },
+      { type: 'talk', npcId: 'guildmaster', text: 'Tell Rowan what you saw' },
+    ],
+    rewards: {
+      gold: 180,
+      xp: 150,
+      item: { arcanist: 'ashen-mantle', hunter: 'ashen-mantle' },
     },
   },
 });

@@ -216,14 +216,27 @@ for (const [x, y, id] of trees) {
   c.ellipse((x + 1) * 16, y * 16 + 8, 25, 10, '#464c55');
 }
 c.save('public/assets/maps/glade-aftermath.png');
+// Everything the incident needs, in both versions, so the clearing does not move when the
+// wood dies: the ambush markers in the living glade line up with the arena in the dead one.
 function trail(objects) {
   objects.point('from-village', 'spawn', 19.5, 21.5);
   objects.rect('to-village', 'exit', 19, H - 1, 2, 1, {
     targetMap: 'willowbrook',
     targetSpawn: 'from-glade',
   });
+  // Where the player stands when the wood turns, so the reload lands them where they were.
+  objects.point('clearing', 'spawn', 19.5, 17.5);
+  objects.rect('glade-clearing', 'zone', 13, 11, 14, 9);
+  objects.point('fallen', 'marker', 19.5, 15.5);
+  objects.point('cutter', 'marker', 12.5, 8.5);
+  objects.point('wolf-1', 'marker', 14.5, 12.5);
+  objects.point('wolf-2', 'marker', 25.5, 13.5);
+  objects.point('wolf-3', 'marker', 19.5, 9.5);
 }
 trail(objects);
+// Only the dead wood has a boss in it. The arena is the clearing it rose in.
+objects.rect('boss-arena', 'zone', 13, 11, 14, 9);
+objects.point('The Ashen Howl', 'enemy', 19.5, 15.5, { enemyId: 'ashen-howl' });
 writeMap('glade-aftermath', {
   ground,
   obstacles,

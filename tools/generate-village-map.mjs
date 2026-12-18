@@ -103,6 +103,12 @@ objects.rect('to-glade', 'exit', 8, 0, 2, 2, {
   targetSpawn: 'from-village',
 });
 objects.point('from-glade', 'spawn', 8.5, 3.5);
+// Bram, planted across the trail mouth until Rowan sends the player up it.
+objects.point('Bram', 'npc', 8.5, 2.5, {
+  npcId: 'woodsman',
+  facing: 'down',
+  hiddenByFlag: 'glade:called',
+});
 objects.rect('Climb down', 'door', 45.5, 5, 4, 2, { targetMap: 'old-well' });
 objects.point('from-old-well', 'spawn', 47, 5);
 // Keep the original yard spawn for older saves.

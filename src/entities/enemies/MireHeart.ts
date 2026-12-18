@@ -1,19 +1,9 @@
 import Phaser from 'phaser';
 import { SoundKey } from '../../assets';
-import { MIRE_HEART, type BossDef, type EnemyId } from '../../data/enemies';
+import { MIRE_HEART, type MireHeartDef } from '../../data/enemies';
 import { normalize, type Vec2 } from '../../utils/vector';
-import { Enemy } from './Enemy';
-import { telegraphCircle, telegraphLine, type Telegraph } from './telegraph';
-
-/** What the boss needs from the world. Keeps the boss free of WorldScene details. */
-export interface BossHooks {
-  /** Damage the player if they are within `radius` of (x, y). */
-  damageArea(x: number, y: number, radius: number, damage: number): void;
-  summon(enemyId: EnemyId, x: number, y: number): void;
-  burst(x: number, y: number, tints: number[], count: number): void;
-  sound(key: SoundKey, volume?: number): void;
-  shake(durationMs: number, intensity: number): void;
-}
+import { Boss } from './Boss';
+import { telegraphCircle, telegraphLine } from './telegraph';
 
 type Mode =
   | 'dormant'
@@ -44,17 +34,14 @@ const SLAM_TINTS = [0x3d5a3a, 0x7fa070, 0x221e28];
  * The Mire Heart: the first boss. Sleeps until the player enters its arena, then cycles
  * through three telegraphed attacks. Below half health it summons slimes and speeds up.
  */
-export class MireHeart extends Enemy<BossDef> {
+export class MireHeart extends Boss<MireHeartDef> {
   private mode: Mode = 'dormant';
   private modeEndsAt = 0;
-  private phase: 1 | 2 = 1;
   private lastAttack: Attack | null = null;
-  private telegraphs: Telegraph[] = [];
   private chargeDirection: Vec2 = { x: 0, y: 1 };
   private slamTarget: Vec2 = { x: 0, y: 0 };
-  private sporeTargets: Vec2[] = [];
-  private hooks: BossHooks | null = null;
 
+  private sporeTargets: Vec2[] = [];
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, MIRE_HEART);
     // The mound spans x5-58, base y62 in its 64px frame.
@@ -62,22 +49,12 @@ export class MireHeart extends Enemy<BossDef> {
     this.body.pushable = false;
   }
 
-  setHooks(hooks: BossHooks): void {
-    this.hooks = hooks;
-  }
-
-  get isActive(): boolean {
-    return this.mode !== 'dormant' && !this.isDead;
-  }
-
-  /** No contact damage while asleep or in the air during a slam. */
+  /** No contact damage while in the air during a slam, on top of the shared dormant rule. */
   override get canDealContactDamage(): boolean {
-    return super.canDealContactDamage && this.mode !== 'dormant' && this.mode !== 'slam-air';
+    return super.canDealContactDamage && this.mode !== 'slam-air';
   }
 
-  /** Wake up when the player walks into the arena. */
-  activate(time: number): void {
-    if (this.mode !== 'dormant' || this.isDead) return;
+  protected onActivate(time: number): void {
     this.hooks?.sound(SoundKey.BossRoar, 0.6);
     this.hooks?.shake(400, 0.006);
     this.setMode('idle', time, 1200);
@@ -127,20 +104,13 @@ export class MireHeart extends Enemy<BossDef> {
   }
 
   protected override onHit(time: number): void {
-    if (this.phase === 1 && this.health.ratio <= this.def.phaseTwoAt) this.enterPhaseTwo(time);
+    if (this.crossedIntoPhaseTwo()) this.enterPhaseTwo(time);
   }
 
-  protected override onRespawn(): void {
-    this.clearTelegraphs();
-    this.phase = 1;
+  protected onReset(): void {
     this.lastAttack = null;
     this.mode = 'dormant';
     this.setFrame(Frame.Rest);
-  }
-
-  override destroy(fromScene?: boolean): void {
-    this.clearTelegraphs();
-    super.destroy(fromScene);
   }
 
   // --- Attacks --------------------------------------------------------------------------------
@@ -256,7 +226,6 @@ export class MireHeart extends Enemy<BossDef> {
   }
 
   private enterPhaseTwo(time: number): void {
-    this.phase = 2;
     this.hooks?.sound(SoundKey.BossRoar, 0.7);
     this.hooks?.shake(500, 0.01);
     this.setTint(0xff9adf);
@@ -272,16 +241,5 @@ export class MireHeart extends Enemy<BossDef> {
   private setMode(mode: Mode, time: number, durationMs: number): void {
     this.mode = mode;
     this.modeEndsAt = time + durationMs;
-  }
-
-  /** Timings get shorter in phase two. */
-  private scaled(ms: number): number {
-    return this.phase === 2 ? ms * this.def.phaseTwoSpeed : ms;
-  }
-
-  /** Removes any warning shapes still on the ground (e.g. when the boss dies mid-attack). */
-  clearTelegraphs(): void {
-    for (const telegraph of this.telegraphs) telegraph.destroy();
-    this.telegraphs = [];
   }
 }
