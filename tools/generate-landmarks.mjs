@@ -1,8 +1,8 @@
 // Original Willowbrook pixel art, in design pixels. Props anchor on their lower edge.
 import { PixelCanvas, seededRandom } from './lib/pixel-canvas.mjs';
 import { grid, ObjectLayer, T, writeMap } from './lib/tiled.mjs';
-const rand = seededRandom(751),
-  pick = (n) => Math.floor(rand() * n);
+let rand = seededRandom(751);
+const pick = (n) => Math.floor(rand() * n);
 const ink = '#251e30',
   wood = '#603831',
   bark = '#915035',
@@ -96,33 +96,8 @@ for (let j = 0; j < 2; j++)
     }
   }
 save('herbs');
-c = new PixelCanvas(88, 68);
-for (let x = 4; x < 84; x += 8) plank(x, 23, 8, 45);
-plank(3, 60, 82, 8);
-plank(2, 24, 84, 8);
-for (let i = 0; i < 4; i++) plank(28 + 8 * i, 32, 8, 36);
-for (const y of [36, 55]) {
-  r(28, y, 32, 4, ink);
-  r(29, y, 30, 1, stone[2]);
-  for (const x of [30, 56]) r(x, y + 1, 2, 2, stone[3]);
-}
-for (let y = 0; y < 5; y++)
-  for (let x = 8 - y * 2; x < 80 + y * 2; x += 9) {
-    r(x, 3 + y * 5, 10, 8, ink);
-    r(x + 1, 4 + y * 5, 8, 5, ['#35504a', '#48614c', '#5d7150'][pick(3)]);
-    r(x + 1, 8 + y * 5, 8, 1, '#869352');
-  }
-plank(6, 0, 76, 6);
-r(40, 40, 8, 11, ink);
-r(42, 41, 4, 6, stone[3]);
-r(43, 42, 2, 4, wood);
-r(39, 45, 10, 8, ink);
-r(40, 46, 8, 6, gold);
-r(43, 47, 2, 4, ink);
-for (const x of [8, 68])
-  for (let i = 0; i < 18; i++)
-    e(x + pick(11), 29 + pick(19), 2, 2, ['#354934', '#6a9038', '#98af45'][pick(3)]);
-save('shack');
+// Pin the well's original random sequence independently of the other props.
+rand = seededRandom(1021230491);
 c = new PixelCanvas(54, 54);
 basin(27, 38, 25, 11, 5);
 for (const x of [6, 42]) plank(x, 9, 6, 30);

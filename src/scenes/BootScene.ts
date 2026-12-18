@@ -68,6 +68,7 @@ export class BootScene extends Phaser.Scene {
       frameWidth: 64,
       frameHeight: 80,
     });
+    this.load.image('room-ashen-glade', 'assets/maps/ashen-glade.png');
     this.load.image('room-old-well', 'assets/interiors/old-well.png');
     for (const id of INTERIORS) this.load.image('room-' + id, 'assets/interiors/' + id + '.png');
     this.load.image('counter', 'assets/interiors/desk.png');

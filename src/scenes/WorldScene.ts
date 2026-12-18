@@ -595,21 +595,12 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     const door = this.doors.find((d) => d.rect.contains(feet.x, feet.y));
-    if (door && this.player.isAlive) {
+    if (door?.targetMap && this.player.isAlive) {
       this.interactPrompt
         .setVisible(true)
         .setPosition(door.rect.centerX, door.rect.top - 38)
         .setText(keyFor('interact') + '  ' + door.name);
-      if (this.controls.justPressed('interact')) {
-        if (door.targetMap) this.changeMap(door.targetMap, 'start');
-        else
-          this.openOverlay('Dialogue', {
-            speaker: door.name,
-            portrait: this.player.classDef.texture,
-            lines: ['It requires a certain kind of key made with a specific material to open'],
-            onClose: () => this.controls.reset(),
-          } satisfies DialogueSceneData);
-      }
+      if (this.controls.justPressed('interact')) this.changeMap(door.targetMap, 'start');
       return;
     }
     const target = this.player.isAlive ? this.nearestInteractable() : null;

@@ -89,13 +89,20 @@ for (const [key, x, y, w, h] of [
   ['spring', 26, 20, 4, 3],
   ['herbs', 5, 18, 7, 2],
   ['herbs', 5, 21, 7, 2],
-  ['shack', 6, 3, 5, 3],
   ['well', 46, 3, 3, 2],
 ]) {
   fill(obstacles, x, y, w, h, T.WALL);
   objects.rect(key, 'landmark', x, y, w, h);
 }
-objects.rect('Locked shack', 'door', 7, 6, 3, 2);
+// Remove one complete tree. The lower end of the trail frays into the grass.
+fill(obstacles, 8, 0, 2, 3, T.EMPTY);
+fill(ground, 8, 0, 2, 5, T.PATH);
+ground[5][8] = ground[6][8] = ground[6][7] = T.PATH;
+objects.rect('to-glade', 'exit', 8, 0, 2, 2, {
+  targetMap: 'ashen-glade',
+  targetSpawn: 'from-village',
+});
+objects.point('from-glade', 'spawn', 8.5, 3.5);
 objects.rect('Climb down', 'door', 45.5, 5, 4, 2, { targetMap: 'old-well' });
 objects.point('from-old-well', 'spawn', 47, 5);
 // Keep the original yard spawn for older saves.
