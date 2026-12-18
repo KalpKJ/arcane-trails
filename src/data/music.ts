@@ -1,4 +1,4 @@
-import type { MapId } from './maps';
+import type { MapVariant } from './maps';
 
 /**
  * Original chiptune loops, written in the pattern format from systems/music/pattern.ts.
@@ -219,7 +219,7 @@ export const TRACKS: Record<TrackId, Track> = {
 };
 
 /** Background music for each map. Bosses switch to the boss track while active. */
-export const MAP_MUSIC: Record<MapId, TrackId> = {
+export const MAP_MUSIC: Record<MapVariant, TrackId> = {
   willowbrook: 'village',
   home: 'village',
   'guild-hall': 'village',
@@ -229,7 +229,8 @@ export const MAP_MUSIC: Record<MapId, TrackId> = {
   'whispering-woods': 'woods',
   'whisperroot-hollow': 'hollow',
   'old-well': 'hollow',
-  'ashen-glade': 'glade',
+  'ashen-glade': 'village',
+  'glade-aftermath': 'glade',
 };
 
 export const TITLE_MUSIC: TrackId = 'title';

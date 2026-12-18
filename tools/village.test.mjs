@@ -67,3 +67,15 @@ describe('Ashen Glade trail', () => {
       expect(glade.blocked(obj.x / 16, obj.y / 16)).toBe(true);
   });
 });
+
+it('keeps both glade layouts aligned and dead trees exclusive to the aftermath', () => {
+  const before = readMap('ashen-glade'),
+    after = readMap('glade-aftermath');
+  const trees = (map) => map.objects.filter((o) => o.type === 'landmark');
+  expect(trees(before).every((o) => o.name.startsWith('oak-'))).toBe(true);
+  expect(trees(after).every((o) => o.name.startsWith('snag-'))).toBe(true);
+  for (const tree of trees(after))
+    expect(trees(before)).toContainEqual(expect.objectContaining({ x: tree.x, y: tree.y }));
+  for (let y = 0; y < 26; y++)
+    for (let x = 0; x < 40; x++) expect(before.blocked(x, y)).toEqual(after.blocked(x, y));
+});
