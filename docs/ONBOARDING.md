@@ -55,8 +55,8 @@ a checkpoint link restarts that scene. The default class is Arcanist.
 
 The checkpoint IDs in [checkpoints.ts](../src/dev/checkpoints.ts) are
 `waking`, `village`, `trial`, `trial-report`, `herbalist`, `wolves`, `hollow`,
-`mire-heart`, `elin`, `congratulation`, `glade-trail`, `ambush`, `ashen-howl`,
-`rising` and `done`. Add a checkpoint when introducing a story beat. The
+`mire-heart`, `elin`, `congratulation`, `glade-trail`, `ambush`, `wolves-in-ash`,
+`ashen-howl`, `rising` and `done`. Add a checkpoint when introducing a story beat. The
 quest data supplies ability unlocks, boss flags, reward items and gold.
 
 Vite strips the developer menu from production builds. Keep its import in

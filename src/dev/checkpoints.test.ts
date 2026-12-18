@@ -55,7 +55,8 @@ describe('developer checkpoints', () => {
     const has = (id: string) =>
       GameState.fromSave(saveForCheckpoint(findCheckpoint(id)!, 'arcanist')).flags.has(orb);
     expect(has('wolves')).toBe(false);
-    for (const id of ['hollow', 'mire-heart', 'elin', 'congratulation', 'ashen-howl', 'done']) {
+    const past = ['hollow', 'mire-heart', 'elin', 'congratulation', 'wolves-in-ash', 'done'];
+    for (const id of past) {
       expect(has(id), id).toBe(true);
     }
   });
@@ -71,6 +72,14 @@ describe('developer checkpoints', () => {
     expect(replay.fallenWolves).toHaveLength(0);
     expect(replay.quests.progress('the-ashen-glade')?.step).toBe(0);
     expect(replay.flags.has(bossFlag('ashen-howl'))).toBe(false);
+    // Standing in the dead wood is not the same as having fought in it: two corpses here
+    // would make the glade count the ambush as over and raise the boss without a fight.
+    const waiting = load('wolves-in-ash');
+    expect(waiting.fallenWolves).toHaveLength(0);
+    expect(waiting.quests.currentObjective('the-ashen-glade')).toMatchObject({
+      type: 'kill',
+      enemyId: 'wolf',
+    });
   });
 
   it('leaves the normal save intact when writing or clearing a test run', () => {

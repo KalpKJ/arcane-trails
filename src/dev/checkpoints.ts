@@ -166,8 +166,19 @@ export const CHECKPOINTS: readonly Checkpoint[] = [
     flags: [LIGHT, ELIN_HOME, GLADE_CALLED],
   },
   {
+    id: 'wolves-in-ash',
+    name: '13. The two wolves in the ash',
+    note: 'The dead wood with the ambush waiting. Both bodies down is what raises the boss.',
+    map: 'ashen-glade',
+    spawn: 'clearing',
+    level: 9,
+    done: ['slime-bounty', 'missing-herbalist', 'into-the-hollow'],
+    active: { quest: 'the-ashen-glade', step: 1 },
+    flags: [LIGHT, ELIN_HOME, GLADE_CALLED, GLADE_AFTERMATH_FLAG],
+  },
+  {
     id: 'ashen-howl',
-    name: '13. The Ashen Howl',
+    name: '14. The Ashen Howl',
     note: 'The dead wood, the body already up. Straight into the second boss fight.',
     map: 'ashen-glade',
     spawn: 'clearing',
@@ -178,7 +189,7 @@ export const CHECKPOINTS: readonly Checkpoint[] = [
   },
   {
     id: 'rising',
-    name: '14. The body getting up',
+    name: '15. The body getting up',
     note: 'The curse leaves the roots and revives the second wolf.',
     map: 'ashen-glade',
     spawn: 'clearing',
@@ -189,7 +200,7 @@ export const CHECKPOINTS: readonly Checkpoint[] = [
   },
   {
     id: 'done',
-    name: '15. Everything so far, finished',
+    name: '16. Everything so far, finished',
     note: 'Both bosses dead, every contract closed. The end of the written story.',
     map: 'willowbrook',
     spawn: 'start',
@@ -236,6 +247,28 @@ function inventoryFor(checkpoint: Checkpoint, classDef: ClassDef) {
   return inventory.toJSON();
 }
 
+/** Where the two wolves of the ambush are left lying. Once risen, only the first is shown. */
+const WOLF_DEATH_SPOTS = [
+  { x: 274, y: 256 },
+  { x: 348, y: 256 },
+];
+/** Which objective of the glade contract is the ambush. */
+const AMBUSH_STEP = QUESTS['the-ashen-glade'].objectives.findIndex(
+  (objective) => objective.type === 'kill' && objective.enemyId === 'wolf',
+);
+
+/**
+ * The bodies are the ambush's leftovers, so they exist only once it has been fought. Keying
+ * them on the dead wood instead would hand two corpses to a checkpoint standing in front of
+ * two live wolves, and the glade counts bodies to decide when to raise the boss - it would
+ * skip the fight entirely.
+ */
+function fallenWolvesFor(checkpoint: Checkpoint): { x: number; y: number }[] {
+  if (!checkpoint.flags?.includes(GLADE_AFTERMATH_FLAG)) return [];
+  const fought = checkpoint.active === undefined || checkpoint.active.step > AMBUSH_STEP;
+  return fought ? WOLF_DEATH_SPOTS.map((spot) => ({ ...spot })) : [];
+}
+
 /** Turns a checkpoint into a save the game can be started from. */
 export function saveForCheckpoint(checkpoint: Checkpoint, classId: ClassId): SaveData {
   const classDef = CLASSES[classId];
@@ -259,13 +292,7 @@ export function saveForCheckpoint(checkpoint: Checkpoint, classId: ClassId): Sav
     quests,
     openedChests: [],
     flags: flagsFor(checkpoint),
-    // Store both death positions. Once risen, the game shows only the first body.
-    fallenWolves: checkpoint.flags?.includes(GLADE_AFTERMATH_FLAG)
-      ? [
-          { x: 274, y: 256 },
-          { x: 348, y: 256 },
-        ]
-      : [],
+    fallenWolves: fallenWolvesFor(checkpoint),
     satchel: null,
     map: checkpoint.map,
     spawn: checkpoint.spawn,
