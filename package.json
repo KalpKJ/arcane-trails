@@ -19,6 +19,7 @@
     "test": "vitest run --passWithNoTests",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
     "assets:placeholder": "node tools/generate-placeholder-art.mjs && node tools/generate-woods-map.mjs && node tools/generate-village-map.mjs && node tools/generate-cave-map.mjs",
+    "assets:rootfall": "node tools/generate-glade.mjs && node tools/generate-rootfall.mjs",
     "assets:village": "node tools/generate-village-map.mjs && node tools/generate-landmarks.mjs && node tools/generate-glade.mjs",
     "assets:interiors": "node tools/generate-interiors.mjs && node tools/generate-morning.mjs",
     "assets:sfx": "node tools/generate-sfx.mjs"

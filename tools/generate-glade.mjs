@@ -228,11 +228,12 @@ function trail(objects) {
   objects.point('clearing', 'spawn', 19.5, 17.5);
   objects.rect('glade-clearing', 'zone', 13, 11, 14, 9);
   objects.point('fallen', 'marker', 19.5, 15.5);
-  objects.point('cutter', 'marker', 12.5, 8.5);
-  objects.point('wolf-1', 'marker', 14.5, 12.5);
-  objects.point('wolf-2', 'marker', 25.5, 13.5);
-  objects.point('wolf-3', 'marker', 19.5, 9.5);
+  objects.point('roots', 'marker', 17.5, 7.5);
+  objects.point('wolf-1', 'marker', 15.5, 15.5);
+  objects.point('wolf-2', 'marker', 23.5, 15.5);
 }
+// The roots occupy the same ground before and after the blast.
+obstacles[7].fill(T.WALL, 16, 20);
 trail(objects);
 // Only the dead wood has a boss in it. The arena is the clearing it rose in.
 objects.rect('boss-arena', 'zone', 13, 11, 14, 9);
