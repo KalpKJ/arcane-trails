@@ -7,7 +7,12 @@ import type { QuestProgress } from './QuestLog';
 // 2: the class ability is learned rather than started with, so a save has to record it.
 // A version 1 save has no such flag and would be locked out of its ability for good.
 export const SAVE_VERSION = 2;
-const STORAGE_KEY = 'arcane-trails:save';
+let storageKey = 'arcane-trails:save';
+
+/** A checkpoint or cheat forks the current run until the page is reloaded. */
+export function useDevSave(): void {
+  if (import.meta.env.DEV) storageKey = 'arcane-trails:dev-save';
+}
 
 export interface SaveData {
   version: typeof SAVE_VERSION;
@@ -106,7 +111,7 @@ export function parseSave(raw: unknown): SaveData | null {
 export const saveStorage = {
   load(): SaveData | null {
     try {
-      const text = window.localStorage.getItem(STORAGE_KEY);
+      const text = window.localStorage.getItem(storageKey);
       return text ? parseSave(JSON.parse(text)) : null;
     } catch (error) {
       console.warn('Could not read the save', error);
@@ -116,7 +121,7 @@ export const saveStorage = {
 
   save(data: SaveData): boolean {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      window.localStorage.setItem(storageKey, JSON.stringify(data));
       return true;
     } catch (error) {
       console.warn('Could not write the save', error);
@@ -126,7 +131,7 @@ export const saveStorage = {
 
   clear(): void {
     try {
-      window.localStorage.removeItem(STORAGE_KEY);
+      window.localStorage.removeItem(storageKey);
     } catch {
       // Nothing to clear.
     }

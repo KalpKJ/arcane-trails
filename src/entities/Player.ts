@@ -217,7 +217,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   /** Returns true if the hit landed (false while invulnerable or dead). */
   takeHit(time: number, damage: number, source: Vec2): boolean {
-    if (this.mode === 'dead' || time < this.invulnerableUntil) return false;
+    if (
+      (import.meta.env.DEV && this.playthrough.godMode) ||
+      this.mode === 'dead' ||
+      time < this.invulnerableUntil
+    )
+      return false;
 
     const dealt = this.health.damage(damage);
     this.emit(PlayerEvent.Hurt, dealt);

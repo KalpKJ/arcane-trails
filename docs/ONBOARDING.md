@@ -26,7 +26,41 @@ npm run dev
 Open the URL Vite prints. `?debug` draws physics bodies. `?class=hunter` skips straight into a
 new game as the Hunter, which is the fastest way to test combat.
 
-Before pushing anything: `npm run check` (typecheck + lint + format + 69 tests).
+Before pushing anything: `npm run check` (typecheck + lint + format + tests).
+
+### The developer menu
+
+Run `npm run dev` and press **F9** or **backtick** after loading. Highlight the
+top row and press left or right to switch pages. Use up and down to select a
+row, Enter or E to apply it, and Esc to return. On the Class row, left and
+right switch between Arcanist and Hunter.
+
+| Page              | What it does                                                                                                                                                     |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Story checkpoints | Jump to one of 15 story moments, including the guild alarm and the wolf transformation.                                                                          |
+| Warp              | Move the current character to any map.                                                                                                                           |
+| Cheats            | Toggle god mode, refill health and mana, give gold, potions or gear, reach max level, learn Light Orb, defeat enemies, wake a boss or replay the Glade incident. |
+
+Start a game or select a checkpoint before using Warp or Cheats. God mode
+survives map changes for the current character. The Glade replay starts a fresh
+test run at the root scene. Defeating the two wolves still triggers the curse.
+
+**Opening the menu leaves your save alone.** Choosing a checkpoint, warping
+or applying a cheat switches subsequent saves to `arcane-trails:dev-save`.
+Reload the game without query parameters to return to your regular save.
+
+Open `http://localhost:5173/?dev=` for the menu or use
+`?dev=ashen-howl&class=hunter` to start directly at the wolf boss. Reloading
+a checkpoint link restarts that scene. The default class is Arcanist.
+
+The checkpoint IDs in [checkpoints.ts](../src/dev/checkpoints.ts) are
+`waking`, `village`, `trial`, `trial-report`, `herbalist`, `wolves`, `hollow`,
+`mire-heart`, `elin`, `congratulation`, `glade-trail`, `ambush`, `wolves-in-ash`,
+`ashen-howl`, `rising` and `done`. Add a checkpoint when introducing a story beat. The
+quest data supplies ability unlocks, boss flags, reward items and gold.
+
+Vite strips the developer menu from production builds. Keep its import in
+the `import.meta.env.DEV` branch of `main.ts`.
 
 ## 3. The story in one paragraph
 

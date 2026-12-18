@@ -29,6 +29,8 @@ export class GameState {
   mana: number | null = null;
   /** Gold dropped on the last defeat, waiting to be picked up. */
   satchel: SatchelSave | null = null;
+  /** Session-only. Survives map changes, never written to a save. */
+  godMode = false;
   fallenWolves: { x: number; y: number }[] = [];
 
   private constructor(
