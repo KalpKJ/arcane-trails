@@ -8,7 +8,7 @@ export const INTERIORS = [
   'garden-house',
 ] as const;
 
-/** Every map in the game. The id is also the Phaser cache key and the file name. */
+/** Stable map IDs used by saves and exits. */
 export const MAP_IDS = [
   'willowbrook',
   'whispering-woods',
@@ -24,7 +24,14 @@ export function isMapId(value: unknown): value is MapId {
   return typeof value === 'string' && (MAP_IDS as readonly string[]).includes(value);
 }
 
-export function mapPath(id: MapId): string {
+// The incident that sets this flag is deliberately not in the story yet.
+export const GLADE_AFTERMATH_FLAG = 'glade:aftermath';
+export type MapVariant = MapId | 'glade-aftermath';
+export function mapVariant(id: MapId, flags: ReadonlySet<string>): MapVariant {
+  return id === 'ashen-glade' && flags.has(GLADE_AFTERMATH_FLAG) ? 'glade-aftermath' : id;
+}
+
+export function mapPath(id: MapVariant): string {
   return `assets/maps/${id}.tmj`;
 }
 

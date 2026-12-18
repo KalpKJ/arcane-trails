@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { TextureKey } from '../../assets';
 import type { Npc } from '../../entities/Npc';
 import type { Player } from '../../entities/Player';
-import type { MapId } from '../../data/maps';
+import type { MapVariant } from '../../data/maps';
 import { GAME_WIDTH, GAME_HEIGHT, OVERLAY_ORIGIN } from '../../config';
 
 type Layer = Phaser.Tilemaps.TilemapLayer | Phaser.Tilemaps.TilemapGPULayer;
@@ -77,7 +77,7 @@ function playFetch(scene: Phaser.Scene, npcs: Npc[]) {
   };
 }
 
-export function atmosphere(scene: Phaser.Scene, id: MapId, player: Player, npcs: Npc[]) {
+export function atmosphere(scene: Phaser.Scene, id: MapVariant, player: Player, npcs: Npc[]) {
   if (id === 'old-well') {
     const glow = scene.add
       .image(240, 78, TextureKey.LightGlow)
@@ -86,8 +86,9 @@ export function atmosphere(scene: Phaser.Scene, id: MapId, player: Player, npcs:
       .setScale(0.52);
     scene.tweens.add({ targets: glow, alpha: 0.035, duration: 1550, yoyo: true, repeat: -1 });
   }
-  const glade = id === 'ashen-glade';
-  if (!glade && id !== 'willowbrook' && id !== 'whispering-woods') return;
+  const aftermath = id === 'glade-aftermath';
+  const clearing = id === 'ashen-glade';
+  if (!aftermath && !clearing && id !== 'willowbrook' && id !== 'whispering-woods') return;
   const village = id === 'willowbrook';
   const play = village ? playFetch(scene, npcs) : undefined;
   const wash = scene.add
@@ -106,46 +107,48 @@ export function atmosphere(scene: Phaser.Scene, id: MapId, player: Player, npcs:
     scene.add
       .image(0, 0, TextureKey.LightGlow)
       .setScrollFactor(0)
-      .setTint(glade ? 0xc3c9e6 : 0x75bbc5)
+      .setTint(aftermath ? 0xc3c9e6 : 0x75bbc5)
       .setDepth(3001)
-      .setScale(glade ? 3 : 2.4, glade ? 0.65 : 0.38)
+      .setScale(aftermath ? 3 : 2.4, aftermath ? 0.65 : 0.38)
       .setAlpha(0),
   );
-  const random = new Phaser.Math.RandomDataGenerator([id]);
+  const random = new Phaser.Math.RandomDataGenerator([aftermath ? 'ashen-glade' : id]);
   const bounds = scene.physics.world.bounds;
   for (let i = 0; i < Math.ceil((bounds.width * bounds.height) / 12000); i++) {
     const x = random.between(0, bounds.width),
       y = random.between(0, bounds.height);
-    const warm = village && x < 650;
+    const warm = clearing || (village && x < 650);
     const mote = scene.add
-      .rectangle(x, y, 2, 2, glade ? 0xe4e2db : warm ? 0xfff39d : 0x8af5e7)
+      .rectangle(x, y, 2, 2, aftermath ? 0xe4e2db : warm ? 0xfff39d : 0x8af5e7)
       .setAlpha(0)
       .setDepth(3002);
     scene.tweens.add({
       targets: mote,
-      y: glade ? y + 39 : y - 21,
-      x: glade ? x + 24 : x + 10,
+      y: aftermath ? y + 39 : y - 21,
+      x: aftermath ? x + 24 : x + 10,
       alpha: 0.83,
       duration: random.between(1800, 3600),
       delay: random.between(0, 2400),
       repeat: -1,
-      yoyo: !glade,
+      yoyo: !aftermath,
     });
   }
   // The road cools east of the plaza. Keep the well and the cottages in daylight.
   return (time: number, delta: number) => {
-    const dusk = village
-      ? Phaser.Math.Clamp((player.x - 570) / 300, 0, 1) *
-        Phaser.Math.Clamp(1 - Math.abs(player.y - 352) / 156, 0, 1)
-      : 1;
-    wash.setAlpha(glade ? 0.16 : 0.39 * dusk);
+    const dusk = clearing
+      ? 0
+      : village
+        ? Phaser.Math.Clamp((player.x - 570) / 300, 0, 1) *
+          Phaser.Math.Clamp(1 - Math.abs(player.y - 352) / 156, 0, 1)
+        : 1;
+    wash.setAlpha(aftermath ? 0.16 : 0.39 * dusk);
     mist.forEach((bank, i) => {
       bank
         .setPosition(
           OVERLAY_ORIGIN.x + 48 + i * 126 + Math.sin(time / 4800 + i) * 60,
           OVERLAY_ORIGIN.y + 65 + (i % 3) * 75,
         )
-        .setAlpha(((glade ? 0.21 : 0.13) + Math.sin(time / 3000 + i) * 0.04) * dusk);
+        .setAlpha(((aftermath ? 0.21 : 0.13) + Math.sin(time / 3000 + i) * 0.04) * dusk);
     });
     light.setAlpha((0.14 + 0.018 * Math.sin(time / 3200)) * (1 - dusk));
     play?.(time, delta);

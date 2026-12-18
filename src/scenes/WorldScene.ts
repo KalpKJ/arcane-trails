@@ -3,7 +3,7 @@ import { SoundKey, TextureKey, TILESET_NAME } from '../assets';
 import { ABILITY_FLAG } from '../data/classes';
 import { getItem, isItemId, type ItemId } from '../data/items';
 import { MAP_MUSIC } from '../data/music';
-import { isMapId, MAP_REQUIRES, type MapId } from '../data/maps';
+import { isMapId, MAP_REQUIRES, mapVariant, type MapVariant, type MapId } from '../data/maps';
 import { isNpcId, NPCS, pickDialogue, placementVisible, type DialogueEntry } from '../data/npcs';
 import { QUESTS } from '../data/quests';
 import { Chest } from '../entities/Chest';
@@ -97,6 +97,7 @@ const bossFlag = (id: string) => 'boss:' + id;
 export class WorldScene extends Phaser.Scene {
   private state!: GameState;
   private mapId!: MapId;
+  private variant!: MapVariant;
   private player!: Player;
   private controls!: InputMap;
   private enemies: Enemy[] = [];
@@ -141,7 +142,8 @@ export class WorldScene extends Phaser.Scene {
     this.state.spawn = spawnName;
     this.resetSceneState();
 
-    const map = this.make.tilemap({ key: this.mapId });
+    this.variant = mapVariant(this.mapId, this.state.flags);
+    const map = this.make.tilemap({ key: this.variant });
     const tileset = map.addTilesetImage(TILESET_NAME, TextureKey.Tiles);
     if (!tileset) throw new Error(`Tileset "${TILESET_NAME}" not found in map ${this.mapId}`);
     const ground = map.createLayer('Ground', tileset);
@@ -149,7 +151,7 @@ export class WorldScene extends Phaser.Scene {
     if (!ground || !obstacles) throw new Error(`Map ${this.mapId} is missing a tile layer`);
     ground.setCollisionByProperty({ collides: true });
     obstacles.setCollisionByProperty({ collides: true });
-    const room = 'room-' + this.mapId;
+    const room = 'room-' + this.variant;
     if (this.textures.exists(room)) {
       ground.setVisible(false);
       obstacles.setVisible(false);
@@ -200,7 +202,7 @@ export class WorldScene extends Phaser.Scene {
     this.setUpCollisions([ground, obstacles], obstacles);
     this.createGroundShadows();
     this.darkWell = this.mapId === 'old-well' && !this.dungeon.knowsLightOrb;
-    this.ambience = atmosphere(this, this.mapId, this.player, this.npcs);
+    this.ambience = atmosphere(this, this.variant, this.player, this.npcs);
     if (this.darkWell) {
       this.add
         .rectangle(0, 0, map.widthInPixels, map.heightInPixels, 0x030309)
@@ -243,7 +245,7 @@ export class WorldScene extends Phaser.Scene {
       this.events.off(Phaser.Scenes.Events.RESUME, onResume);
     });
 
-    getMusic(this.game).play(MAP_MUSIC[this.mapId]);
+    getMusic(this.game).play(MAP_MUSIC[this.variant]);
     this.saveGame();
     const ready = () => {
       this.transitioning = false;
@@ -451,7 +453,8 @@ export class WorldScene extends Phaser.Scene {
       this.game.events.emit(GameEvent.BossBar, null);
     }
     // Boss music while the fight is on, the area's own track otherwise.
-    if (show !== this.bossBarShown) getMusic(this.game).play(show ? 'boss' : MAP_MUSIC[this.mapId]);
+    if (show !== this.bossBarShown)
+      getMusic(this.game).play(show ? 'boss' : MAP_MUSIC[this.variant]);
     this.bossBarShown = show;
   }
 

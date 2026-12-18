@@ -85,6 +85,7 @@ do not invent lore:
 
 - `docs/PITCH.md` — the story in plain words. Start here.
 - `docs/STORY.md` — the opening beat by beat, and the earning rule.
+- [Glade story handoff](docs/GLADE.md) — living forest, saved Ashen Glade aftermath and music.
 - `docs/WORLD.md` — mythology, power system, regions, bestiary, the villains.
 - `docs/ART-BRIEF.md`, `docs/ART-PIPELINE.md` — what art is needed and how it is made.
 - `docs/VISUAL-TASKS.md` — the art queue, with the sprite spec and the prologue art contract.

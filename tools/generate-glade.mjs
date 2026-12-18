@@ -1,4 +1,4 @@
-// An overcast clearing. Roots and bare branches sit on separate depth-sorted sprites.
+// Both versions share paths and collision. See docs/GLADE.md for the story switch.
 import { PixelCanvas, seededRandom } from './lib/pixel-canvas.mjs';
 import { grid, ObjectLayer, T, writeMap } from './lib/tiled.mjs';
 
@@ -199,7 +199,7 @@ function snag(id) {
   t.save('public/assets/sprites/snag-' + id + '.png');
 }
 for (let i = 1; i <= 3; i++) snag(i);
-for (const [x, y, id] of [
+const trees = [
   [10, 8, 1],
   [23, 6, 2],
   [32, 10, 3],
@@ -209,15 +209,59 @@ for (const [x, y, id] of [
   [35, 20, 2],
   [10, 21, 1],
   [20, 10, 2],
-]) {
+];
+for (const [x, y, id] of trees) {
   obstacles[y][x] = obstacles[y][x + 1] = T.WALL;
   objects.rect('snag-' + id, 'landmark', x, y, 2, 1);
   c.ellipse((x + 1) * 16, y * 16 + 8, 25, 10, '#464c55');
 }
-c.save('public/assets/maps/ashen-glade.png');
-objects.point('from-village', 'spawn', 19.5, 21.5);
-objects.rect('to-village', 'exit', 19, H - 1, 2, 1, {
-  targetMap: 'willowbrook',
-  targetSpawn: 'from-glade',
+c.save('public/assets/maps/glade-aftermath.png');
+function trail(objects) {
+  objects.point('from-village', 'spawn', 19.5, 21.5);
+  objects.rect('to-village', 'exit', 19, H - 1, 2, 1, {
+    targetMap: 'willowbrook',
+    targetSpawn: 'from-glade',
+  });
+}
+trail(objects);
+writeMap('glade-aftermath', {
+  ground,
+  obstacles,
+  objects,
+  properties: { displayName: 'Ashen Glade' },
 });
-writeMap('ashen-glade', { ground, obstacles, objects, properties: { displayName: 'Ashen Glade' } });
+
+// Willowbrook turf and oak sprites keep the trail continuous across the map boundary.
+const meadow = grid(W, H, T.GRASS),
+  grove = new ObjectLayer();
+const green = seededRandom(34);
+for (let y = 0; y < H; y++)
+  for (let x = 0; x < W; x++) {
+    if (green() < 0.07) meadow[y][x] = T.FLOWERS;
+  }
+for (let y = H - 1; y >= 11; y--) {
+  const x = y >= H - 2 ? 19 : 19 + Math.round(1.4 * Math.sin((H - y - 0.5) / 3));
+  meadow[y][x] = T.PATH;
+  if (y >= 14) meadow[y][x + 1] = T.PATH;
+}
+function oak(x, y, h = 1) {
+  grove.rect(green() < 0.5 ? 'oak-1' : 'oak-2', 'landmark', x, y, 2, h);
+}
+for (const [x, y] of trees) oak(x, y);
+// Hide the boundary's solid tiles beneath layered woodland, leaving the southern trail open.
+for (let x = 0; x < W; x += 2) {
+  oak(x, 0, 2);
+  oak(x, 2, 2);
+}
+for (let y = 5; y < H; y += 2) {
+  oak(0, y - 1, 2);
+  oak(W - 2, y - 1, 2);
+}
+for (let x = 1; x < W - 2; x += 2) if (x !== 19) oak(x, H - 2, 2);
+trail(grove);
+writeMap('ashen-glade', {
+  ground: meadow,
+  obstacles,
+  objects: grove,
+  properties: { displayName: 'Willowbrook Glade' },
+});
