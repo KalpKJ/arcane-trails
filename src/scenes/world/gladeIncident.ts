@@ -1,16 +1,13 @@
 import type Phaser from 'phaser';
 import { SoundKey, TextureKey } from '../../assets';
 import { GAME_HEIGHT, GAME_WIDTH, OVERLAY_ORIGIN } from '../../config';
-import { GLADE_AFTERMATH_FLAG, type MapVariant } from '../../data/maps';
+import { GLADE_AFTERMATH_FLAG, GLADE_RISEN_FLAG, type MapVariant } from '../../data/maps';
 import type { EnemyId } from '../../data/enemies';
 import { characterAnim } from '../../entities/animations';
 import type { Boss } from '../../entities/enemies/Boss';
 import type { Enemy } from '../../entities/enemies/Enemy';
 import type { GameState } from '../../state/GameState';
 import type { Vec2 } from '../../utils/vector';
-
-/** Set once the body has got up, so dying to the boss does not replay the whole rising. */
-export const GLADE_RISEN_FLAG = 'glade:risen';
 
 /** What the sequence needs from the world. */
 export interface GladeHooks {

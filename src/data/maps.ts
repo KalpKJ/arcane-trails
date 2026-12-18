@@ -26,6 +26,8 @@ export function isMapId(value: unknown): value is MapId {
 
 /** Set the moment the hooded figure finishes cutting. See src/scenes/world/gladeIncident.ts. */
 export const GLADE_AFTERMATH_FLAG = 'glade:aftermath';
+/** Set once the body has got up, so dying to the boss does not replay the rising. */
+export const GLADE_RISEN_FLAG = 'glade:risen';
 export type MapVariant = MapId | 'glade-aftermath';
 export function mapVariant(id: MapId, flags: ReadonlySet<string>): MapVariant {
   return id === 'ashen-glade' && flags.has(GLADE_AFTERMATH_FLAG) ? 'glade-aftermath' : id;

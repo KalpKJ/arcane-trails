@@ -73,7 +73,9 @@ game.events.once(Phaser.Core.Events.READY, () => {
 
 bindAudioSettings(game);
 
-// Handy for poking at the game from the browser console during development.
+// Development only. Vite strips this branch, and everything it pulls in, from a build.
 if (import.meta.env.DEV) {
+  // Handy for poking at the game from the browser console.
   (window as unknown as { game: Phaser.Game }).game = game;
+  void import('./dev/devMenu').then(({ installDevMenu }) => installDevMenu(game));
 }

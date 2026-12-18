@@ -32,10 +32,12 @@ export class MenuList {
     x: number,
     y: number,
     align: 'left' | 'center' = 'center',
+    /** Pixels between rows. Lower it for a list too long to fit at the usual spacing. */
+    rowHeight = ROW_HEIGHT,
   ) {
     items.forEach((item, index) => {
       const row = scene.add
-        .text(x, y + index * ROW_HEIGHT, '', { ...TEXT.small, ...OUTLINE })
+        .text(x, y + index * rowHeight, '', { ...TEXT.small, ...OUTLINE })
         .setOrigin(align === 'center' ? 0.5 : 0, 0)
         .setInteractive({ useHandCursor: true });
       row.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OVER, () => this.select(index));
@@ -51,6 +53,11 @@ export class MenuList {
       this.rows.push(row);
     });
     this.refresh();
+  }
+
+  /** Which row is highlighted, for screens that show detail about it. */
+  get selectedIndex(): number {
+    return this.selected;
   }
 
   /** Call once per frame after `controls.update()`. */

@@ -8,7 +8,7 @@ import { isNpcId, NPCS, pickDialogue, placementVisible, type DialogueEntry } fro
 import { QUESTS } from '../data/quests';
 import { Chest } from '../entities/Chest';
 import { Shrine } from '../entities/dungeon';
-import type { EnemyId } from '../data/enemies';
+import { bossFlag, type EnemyId } from '../data/enemies';
 import { createEnemy, isEnemyId } from '../entities/enemies';
 import { isBoss, type Boss, type BossHooks } from '../entities/enemies/Boss';
 import { EnemyEvent, type Enemy } from '../entities/enemies/Enemy';
@@ -90,9 +90,6 @@ const SHADOW_ALPHA = 0.28;
 const SHADOW_FLATNESS = 0.38;
 /** Entering this zone wakes the map's boss. */
 const BOSS_ARENA_ZONE = 'boss-arena';
-
-/** Story flag set when a boss is defeated, so it never comes back. */
-const bossFlag = (id: string) => 'boss:' + id;
 
 /**
  * One map of the world: player, enemies, NPCs, projectiles, loot, collisions and combat.
@@ -355,6 +352,11 @@ export class WorldScene extends Phaser.Scene {
   /** Shared with the inventory and shop screens so they can show stats and change gear. */
   getPlayer(): Player {
     return this.player;
+  }
+
+  /** Read-only view of the fight, for the development menu (src/dev). */
+  get activeEnemies(): readonly Enemy[] {
+    return this.enemies;
   }
 
   /** Persists the playthrough to localStorage. Called at natural checkpoints. */
