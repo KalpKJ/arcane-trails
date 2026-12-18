@@ -86,7 +86,8 @@ export function atmosphere(scene: Phaser.Scene, id: MapId, player: Player, npcs:
       .setScale(0.52);
     scene.tweens.add({ targets: glow, alpha: 0.035, duration: 1550, yoyo: true, repeat: -1 });
   }
-  if (id !== 'willowbrook' && id !== 'whispering-woods') return;
+  const glade = id === 'ashen-glade';
+  if (!glade && id !== 'willowbrook' && id !== 'whispering-woods') return;
   const village = id === 'willowbrook';
   const play = village ? playFetch(scene, npcs) : undefined;
   const wash = scene.add
@@ -105,9 +106,9 @@ export function atmosphere(scene: Phaser.Scene, id: MapId, player: Player, npcs:
     scene.add
       .image(0, 0, TextureKey.LightGlow)
       .setScrollFactor(0)
-      .setTint(0x75bbc5)
+      .setTint(glade ? 0xc3c9e6 : 0x75bbc5)
       .setDepth(3001)
-      .setScale(2.4, 0.38)
+      .setScale(glade ? 3 : 2.4, glade ? 0.65 : 0.38)
       .setAlpha(0),
   );
   const random = new Phaser.Math.RandomDataGenerator([id]);
@@ -117,18 +118,18 @@ export function atmosphere(scene: Phaser.Scene, id: MapId, player: Player, npcs:
       y = random.between(0, bounds.height);
     const warm = village && x < 650;
     const mote = scene.add
-      .rectangle(x, y, 2, 2, warm ? 0xfff39d : 0x8af5e7)
+      .rectangle(x, y, 2, 2, glade ? 0xe4e2db : warm ? 0xfff39d : 0x8af5e7)
       .setAlpha(0)
       .setDepth(3002);
     scene.tweens.add({
       targets: mote,
-      y: y - 21,
-      x: x + 10,
+      y: glade ? y + 39 : y - 21,
+      x: glade ? x + 24 : x + 10,
       alpha: 0.83,
       duration: random.between(1800, 3600),
       delay: random.between(0, 2400),
       repeat: -1,
-      yoyo: true,
+      yoyo: !glade,
     });
   }
   // The road cools east of the plaza. Keep the well and the cottages in daylight.
@@ -137,14 +138,14 @@ export function atmosphere(scene: Phaser.Scene, id: MapId, player: Player, npcs:
       ? Phaser.Math.Clamp((player.x - 570) / 300, 0, 1) *
         Phaser.Math.Clamp(1 - Math.abs(player.y - 352) / 156, 0, 1)
       : 1;
-    wash.setAlpha(0.39 * dusk);
+    wash.setAlpha(glade ? 0.16 : 0.39 * dusk);
     mist.forEach((bank, i) => {
       bank
         .setPosition(
           OVERLAY_ORIGIN.x + 48 + i * 126 + Math.sin(time / 4800 + i) * 60,
           OVERLAY_ORIGIN.y + 65 + (i % 3) * 75,
         )
-        .setAlpha((0.13 + Math.sin(time / 3000 + i) * 0.04) * dusk);
+        .setAlpha(((glade ? 0.21 : 0.13) + Math.sin(time / 3000 + i) * 0.04) * dusk);
     });
     light.setAlpha((0.14 + 0.018 * Math.sin(time / 3200)) * (1 - dusk));
     play?.(time, delta);

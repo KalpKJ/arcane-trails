@@ -14,6 +14,7 @@ export const MAP_IDS = [
   'whispering-woods',
   'whisperroot-hollow',
   'old-well',
+  'ashen-glade',
   ...INTERIORS,
 ] as const;
 

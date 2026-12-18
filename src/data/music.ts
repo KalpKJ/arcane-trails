@@ -21,7 +21,7 @@ export interface Track {
   voices: Voice[];
 }
 
-export type TrackId = 'title' | 'village' | 'woods' | 'hollow' | 'boss';
+export type TrackId = 'title' | 'village' | 'woods' | 'hollow' | 'glade' | 'boss';
 
 export const TRACKS: Record<TrackId, Track> = {
   // At the Wood's Edge — a slow D minor call answered above the trees.
@@ -149,6 +149,40 @@ export const TRACKS: Record<TrackId, Track> = {
     ],
   },
 
+  // The Last Rook. The Hollow's descending E-D-C call slips down to B flat.
+  glade: {
+    bpm: 54,
+    voices: [
+      {
+        sound: 'sine',
+        volume: 0.29,
+        pattern: `
+        A2 - - - - - - - | A2 - - - - - - - | F2 - - - - - - - | E2 - - - - - - - |
+        A2 - - - - - - - | Bb2 - - - - - - - | E2 - - - - - - - | A2 - - - - - . . |`,
+      },
+      {
+        sound: 'triangle',
+        volume: 0.1,
+        pattern: `
+        E3 - - - - - - - | . . F3 - - - E3 - | C3 - - - - - - - | Bb3 - - - - . . . |
+        E3 - - - - - - - | F3 - - - - - - - | B3 - - - F3 - - - | E3 - - - - - - - |`,
+      },
+      {
+        sound: 'sine',
+        volume: 0.16,
+        pattern: `
+        . . . E5 - - D5 - | C5 - - - - . . . | . . . . . . Bb4 - | A4 - - - - - . . |
+        . . . . E5 - F5 - | E5 - - - . . D5 - | C5 - - B4 - - - . | . . . . . . . . |`,
+      },
+      {
+        sound: 'sine',
+        volume: 0.052,
+        pattern: `
+        . . . . . . . . | . E6 . . . . . . | . . . . C6 . . . | . . . . . . . . |
+        . . A5 - . . . . | . . . . . . . E6 | . . . . . . . . | . . Bb5 - . . . . |`,
+      },
+    ],
+  },
   // The Mire Heart: driving and tense, in E minor.
   boss: {
     bpm: 150,
@@ -195,6 +229,7 @@ export const MAP_MUSIC: Record<MapId, TrackId> = {
   'whispering-woods': 'woods',
   'whisperroot-hollow': 'hollow',
   'old-well': 'hollow',
+  'ashen-glade': 'glade',
 };
 
 export const TITLE_MUSIC: TrackId = 'title';

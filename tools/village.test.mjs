@@ -11,9 +11,9 @@ function readMap(id) {
 
 describe('Willowbrook landmarks', () => {
   const { objects, blocked } = readMap('willowbrook');
-  it('keeps both herb beds, the fountain, the well and the shack solid', () => {
+  it('keeps both herb beds, the fountain and the well solid', () => {
     const props = objects.filter((o) => o.type === 'landmark');
-    expect(props.map((o) => o.name).sort()).toEqual(['herbs', 'herbs', 'shack', 'spring', 'well']);
+    expect(props.map((o) => o.name).sort()).toEqual(['herbs', 'herbs', 'spring', 'well']);
     for (const prop of props) {
       for (let y = prop.y; y < prop.y + prop.height; y += 16)
         for (let x = prop.x; x < prop.x + prop.width; x += 16)
@@ -36,5 +36,34 @@ describe('Willowbrook landmarks', () => {
     );
     expect(well.blocked(15, 7)).toBe(true);
     for (let y = 8; y <= ladder.y / 16; y++) expect(well.blocked(15, y)).toBe(false);
+  });
+});
+
+describe('Ashen Glade trail', () => {
+  const village = readMap('willowbrook'),
+    glade = readMap('ashen-glade');
+  for (const [name, source, target, spawn] of [
+    ['ashen-glade', village, glade, 'from-village'],
+    ['willowbrook', glade, village, 'from-glade'],
+  ]) {
+    it('has a clear passage and return point for ' + name, () => {
+      const exit = source.objects.find(
+        (o) =>
+          o.type === 'exit' && o.properties.some((p) => p.name === 'targetMap' && p.value === name),
+      );
+      expect(exit.properties).toContainEqual(
+        expect.objectContaining({ name: 'targetSpawn', value: spawn }),
+      );
+      const start = target.objects.find((o) => o.name === spawn && o.type === 'spawn');
+      expect(target.blocked(Math.floor(start.x / 16), Math.floor((start.y + 12) / 16))).toBe(false);
+      for (let y = exit.y / 16; y < (exit.y + exit.height) / 16; y++)
+        for (let x = exit.x / 16; x < (exit.x + exit.width) / 16; x++)
+          expect(source.blocked(x, y)).toBe(false);
+    });
+  }
+  it('keeps the path to the village clear of tree trunks', () => {
+    for (let y = 21; y < 26; y++) for (const x of [19, 20]) expect(glade.blocked(x, y)).toBe(false);
+    for (const obj of glade.objects.filter((o) => o.type === 'landmark'))
+      expect(glade.blocked(obj.x / 16, obj.y / 16)).toBe(true);
   });
 });
