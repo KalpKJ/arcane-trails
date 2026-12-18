@@ -95,6 +95,26 @@ export class GladeIncident {
     return false;
   }
 
+  /**
+   * The player was defeated, and the scene has reset the area around them: summoned enemies
+   * are gone and every zone can be entered again. The ambush has to be put back with them,
+   * or the wolves it was waiting on no longer exist and the figure never finishes cutting.
+   */
+  playerRespawned(): void {
+    if (this.stage === 'ambush') {
+      this.cutter?.destroy();
+      this.cutter = undefined;
+      this.wolvesLeft = AMBUSH_WOLVES;
+      this.stage = 'waiting';
+      return;
+    }
+    // Enemy.respawn brings every enemy back visible, including the one still playing dead.
+    if (this.stage === 'body-waiting' && this.boss) {
+      this.boss.setVisible(false);
+      this.boss.body.enable = false;
+    }
+  }
+
   enemyDefeated(enemy: Enemy): void {
     if (this.stage !== 'ambush' || enemy.def.id !== 'wolf') return;
     this.wolvesLeft -= 1;

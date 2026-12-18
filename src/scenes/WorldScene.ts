@@ -1055,6 +1055,7 @@ export class WorldScene extends Phaser.Scene {
     this.summoned.clear();
     for (const enemy of this.enemies) enemy.respawn(now);
     this.occupiedZones.clear();
+    this.glade.playerRespawned();
     for (const child of this.projectiles.getChildren()) (child as Projectile).stop();
     this.cameras.main.fadeIn(DEATH_FADE_MS, 0, 0, 0);
     this.game.events.emit(GameEvent.PlayerRespawned);
