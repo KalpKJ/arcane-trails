@@ -1,0 +1,29 @@
+{
+  "frames": {
+    "travellers-tunic": { "frame": { "x": 0, "y": 0, "w": 56, "h": 64 } },
+    "leather-armour": { "frame": { "x": 56, "y": 0, "w": 56, "h": 64 } },
+    "forest-cloak": { "frame": { "x": 112, "y": 0, "w": 56, "h": 64 } },
+    "ashen-mantle": { "frame": { "x": 168, "y": 0, "w": 56, "h": 64 } },
+    "hunter": { "frame": { "x": 224, "y": 0, "w": 56, "h": 64 } },
+    "arcanist": { "frame": { "x": 0, "y": 64, "w": 56, "h": 64 } },
+    "apprentice-staff": { "frame": { "x": 56, "y": 64, "w": 56, "h": 64 } },
+    "oak-staff": { "frame": { "x": 112, "y": 64, "w": 56, "h": 64 } },
+    "crystal-staff": { "frame": { "x": 168, "y": 64, "w": 56, "h": 64 } },
+    "elder-staff": { "frame": { "x": 224, "y": 64, "w": 56, "h": 64 } },
+    "short-bow": { "frame": { "x": 0, "y": 128, "w": 56, "h": 64 } },
+    "longbow": { "frame": { "x": 56, "y": 128, "w": 56, "h": 64 } },
+    "ashwood-bow": { "frame": { "x": 112, "y": 128, "w": 56, "h": 64 } },
+    "heartwood-bow": { "frame": { "x": 168, "y": 128, "w": 56, "h": 64 } },
+    "hunter-hands": { "frame": { "x": 224, "y": 128, "w": 56, "h": 64 } },
+    "arcanist-hands": { "frame": { "x": 0, "y": 192, "w": 56, "h": 64 } },
+    "copper-ring": { "frame": { "x": 56, "y": 192, "w": 56, "h": 64 } },
+    "ember-ring": { "frame": { "x": 112, "y": 192, "w": 56, "h": 64 } },
+    "swift-charm": { "frame": { "x": 168, "y": 192, "w": 56, "h": 64 } },
+    "barbed-arrowheads": { "frame": { "x": 224, "y": 192, "w": 56, "h": 64 } },
+    "ember-sigil": { "frame": { "x": 0, "y": 256, "w": 56, "h": 64 } },
+    "sinew-string": { "frame": { "x": 56, "y": 256, "w": 56, "h": 64 } },
+    "channelling-rune": { "frame": { "x": 112, "y": 256, "w": 56, "h": 64 } },
+    "root-fletching": { "frame": { "x": 168, "y": 256, "w": 56, "h": 64 } },
+    "whisper-lens": { "frame": { "x": 224, "y": 256, "w": 56, "h": 64 } }
+  }
+}
