@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { SoundKey, TextureKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { describeBonus, getItem, type ItemId } from '../data/items';
+import { describeBonus, getItem, isEquipment, type ItemId } from '../data/items';
 import { POTION_PRICE, sellPrice, SHOP_STOCK } from '../data/npcs';
 import { MAX_POTIONS } from '../systems/Inventory';
 import { iconForItem } from '../entities/Pickup';
@@ -10,7 +10,7 @@ import { playSfx } from '../systems/audio';
 import { InputMap } from '../systems/InputMap';
 import { OUTLINE, TEXT } from '../ui/text';
 import type { WorldScene } from './WorldScene';
-import { panel } from '../ui/panel';
+import { windowPanel } from '../ui/panel';
 
 type Tab = 'buy' | 'sell';
 
@@ -56,7 +56,7 @@ export class ShopScene extends Phaser.Scene {
     this.message = '';
     this.input.setDefaultCursor('default');
 
-    panel(this, 1, 1, GAME_WIDTH - 2, GAME_HEIGHT - 2, 0.97);
+    windowPanel(this, 0, 0, GAME_WIDTH, GAME_HEIGHT);
     this.add.rectangle(RIGHT - 10, 30, 1, GAME_HEIGHT - 56, 0x5a5070).setOrigin(0);
     this.add.text(LEFT, 10, "Tobin's Supplies", { ...TEXT.title, ...OUTLINE, color: '#e8c46a' });
     this.add
@@ -263,7 +263,8 @@ export class ShopScene extends Phaser.Scene {
     const description = this.text(RIGHT, y, item.description, '#d8d0e8');
     description.setWordWrapWidth(GAME_WIDTH - RIGHT - 12);
     y += description.height + 6;
-    const bonuses = describeBonus(item.bonus);
+    // Tobin only ever stocks equipment; materials and key items are not for sale.
+    const bonuses = isEquipment(item) ? describeBonus(item.bonus) : [];
     for (const line of bonuses.length > 0 ? bonuses : ['No bonuses']) {
       this.text(RIGHT, y, line, bonuses.length > 0 ? GOOD : MUTED);
       y += 11;

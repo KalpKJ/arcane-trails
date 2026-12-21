@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { TextureKey } from '../assets';
-import { getItem, type EquipSlot, type ItemDef, type ItemId } from '../data/items';
+import { getItem, isEquipment, type EquipSlot, type ItemDef, type ItemId } from '../data/items';
 import { distance, normalize, type Vec2 } from '../utils/vector';
 
 export type PickupContents =
@@ -23,9 +23,21 @@ const ITEM_ICONS: Record<EquipSlot, string> = {
   accessory: TextureKey.ItemAccessory,
 };
 
-export function iconForItem(itemOrId: ItemId | ItemDef): { texture: string; tint: number } {
+/**
+ * The artwork for an item. `size` picks between the 32px icon the inventory has room for
+ * and the 20px one that lies on the ground, where the full size is nearly as tall as the
+ * chest it fell out of. Items drawn before the real art existed fall back to a generated
+ * slot icon, tinted; those return a tint, the drawn ones return white (no tint).
+ */
+export function iconForItem(
+  itemOrId: ItemId | ItemDef,
+  size: 'ground' | 'full' = 'full',
+): { texture: string; tint: number } {
   const item = typeof itemOrId === 'string' ? getItem(itemOrId) : itemOrId;
-  return { texture: ITEM_ICONS[item.slot], tint: item.tint };
+  if (item.icon) {
+    return { texture: size === 'ground' ? `${item.icon}-small` : item.icon, tint: 0xffffff };
+  }
+  return { texture: ITEM_ICONS[isEquipment(item) ? item.slot : 'accessory'], tint: item.tint };
 }
 
 /** Something lying on the ground that the player collects by walking over it. */
@@ -115,6 +127,6 @@ function textureFor(contents: PickupContents): string {
     case 'potion':
       return TextureKey.Potion;
     case 'item':
-      return iconForItem(contents.id).texture;
+      return iconForItem(contents.id, 'ground').texture;
   }
 }

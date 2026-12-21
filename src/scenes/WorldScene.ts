@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { SoundKey, TextureKey, TILESET_NAME } from '../assets';
 import { ABILITY_FLAG } from '../data/classes';
-import { getItem, isItemId, type ItemId } from '../data/items';
+import { getItem, isItemId, kitFor, type ItemId } from '../data/items';
 import { MAP_MUSIC } from '../data/music';
 import { isMapId, MAP_REQUIRES, mapVariant, type MapVariant, type MapId } from '../data/maps';
 import {
@@ -518,11 +518,13 @@ export class WorldScene extends Phaser.Scene {
       if (itemId !== undefined && !isItemId(itemId)) {
         console.warn(`Chest ${obj.id} has unknown itemId`, itemId);
       }
+      // Kit chests name one half of a pair; the player finds the half they can use.
+      const forThisClass = isItemId(itemId) ? kitFor(itemId, this.state.classDef.id) : null;
       return new Chest(
         this,
         obj.x ?? 0,
         obj.y ?? 0,
-        { itemId: isItemId(itemId) ? itemId : null, gold: typeof gold === 'number' ? gold : 0 },
+        { itemId: forThisClass, gold: typeof gold === 'number' ? gold : 0 },
         chestId,
       );
     });

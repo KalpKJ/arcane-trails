@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
 import { SoundKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { CLASSES } from '../data/classes';
 import {
   describeBonus,
   EQUIP_SLOTS,
   getItem,
+  isEquipment,
   type EquipSlot,
   type ItemDef,
   type ItemId,
@@ -16,21 +18,32 @@ import { InputMap } from '../systems/InputMap';
 import { computeStats, type Stats } from '../systems/stats';
 import { OUTLINE, TEXT } from '../ui/text';
 import type { WorldScene } from './WorldScene';
-import { panel } from '../ui/panel';
+import { windowPanel } from '../ui/panel';
 
-const LEFT = 16;
+// Clear of the window frame's 19px border, with rows tall enough for the item artwork.
+const LEFT = 28;
 const RIGHT = 252;
-const ROW_HEIGHT = 14;
-const EQUIPPED_TOP = 48;
-const BAG_TOP = EQUIPPED_TOP + 3 * ROW_HEIGHT + 22;
-const BAG_VISIBLE_ROWS = 9;
-const LIST_WIDTH = 220;
+const ROW_HEIGHT = 18;
+const EQUIPPED_TOP = 46;
+const BAG_TOP = EQUIPPED_TOP + 3 * ROW_HEIGHT + 20;
+const BAG_VISIBLE_ROWS = 7;
+const LIST_WIDTH = 210;
+/** The list shows the small icon; the detail panel has room for the art as drawn. */
+const LIST_ICON = 'ground';
 
 const SLOT_LABELS: Record<EquipSlot, string> = {
   weapon: 'Weapon',
   armour: 'Armour',
   accessory: 'Accessory',
 };
+
+/** The line under an item's name: what slot it fills, or that it fills none. */
+function kindLabel(item: ItemDef): string {
+  if (!isEquipment(item)) return item.kind === 'key' ? 'Key item' : 'Material';
+  const slot = SLOT_LABELS[item.slot];
+  if (item.weaponType) return `${slot} (${item.weaponType})`;
+  return item.forClass ? `${slot} - ${CLASSES[item.forClass].name} only` : slot;
+}
 
 type Row =
   { kind: 'equipped'; slot: EquipSlot; item: ItemDef | null } | { kind: 'bag'; id: ItemId };
@@ -60,11 +73,11 @@ export class InventoryScene extends Phaser.Scene {
     this.message = '';
     this.input.setDefaultCursor('default');
 
-    panel(this, 1, 1, GAME_WIDTH - 2, GAME_HEIGHT - 2, 0.97);
-    this.add.rectangle(RIGHT - 10, 30, 1, GAME_HEIGHT - 56, 0x5a5070).setOrigin(0);
-    this.add.text(LEFT, 10, 'Inventory', { ...TEXT.title, ...OUTLINE, color: '#e8c46a' });
+    windowPanel(this, 0, 0, GAME_WIDTH, GAME_HEIGHT);
+    this.add.rectangle(RIGHT - 10, 40, 1, GAME_HEIGHT - 82, 0x5a5070).setOrigin(0);
+    this.add.text(LEFT, 24, 'Inventory', { ...TEXT.title, ...OUTLINE, color: '#e8c46a' });
     this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT - 14, 'W/S select   Enter or click equip   I/Esc close', {
+      .text(GAME_WIDTH / 2, GAME_HEIGHT - 26, 'W/S select   Enter or click equip   I/Esc close', {
         ...TEXT.small,
         color: MUTED,
       })
@@ -126,7 +139,8 @@ export class InventoryScene extends Phaser.Scene {
       playSfx(this, SoundKey.UiConfirm, 0.35);
       this.message = '';
       // Keep the cursor on the slot that changed so the result is visible.
-      this.selected = EQUIP_SLOTS.indexOf(getItem(row.id).slot);
+      const equipped = getItem(row.id);
+      if (isEquipment(equipped)) this.selected = EQUIP_SLOTS.indexOf(equipped.slot);
     } else {
       playSfx(this, SoundKey.NoMana, 0.3);
       this.message = result.reason;
@@ -212,10 +226,10 @@ export class InventoryScene extends Phaser.Scene {
       x += 76;
     }
     if (item) {
-      const icon = iconForItem(item);
-      this.content.add(this.add.image(x + 5, y + 4, icon.texture).setTint(icon.tint));
+      const icon = iconForItem(item, LIST_ICON);
+      this.content.add(this.add.image(x + 9, y + 7, icon.texture).setTint(icon.tint));
       const usable = this.player.inventory.canEquip(item).ok;
-      this.text(x + 14, y, item.name, usable ? '#f2ead3' : MUTED);
+      this.text(x + 22, y, item.name, usable ? '#f2ead3' : MUTED);
     } else {
       this.text(x, y, '-', MUTED);
     }
@@ -226,18 +240,24 @@ export class InventoryScene extends Phaser.Scene {
     let y = 24;
 
     if (item) {
-      this.text(RIGHT, y, item.name, '#f2ead3');
-      y += 12;
-      const kind = item.weaponType
-        ? `${SLOT_LABELS[item.slot]} (${item.weaponType})`
-        : SLOT_LABELS[item.slot];
-      this.text(RIGHT, y, kind, MUTED);
+      // The selected item gets its artwork at full size, which is the only place it fits.
+      const art = iconForItem(item);
+      this.content.add(this.add.image(RIGHT + 16, y + 16, art.texture).setTint(art.tint));
+      this.text(RIGHT + 38, y + 4, item.name, '#f2ead3');
+      y += 36;
+      this.text(RIGHT, y, kindLabel(item), MUTED);
       y += 14;
       const description = this.text(RIGHT, y, item.description, '#d8d0e8');
       description.setWordWrapWidth(GAME_WIDTH - RIGHT - 12);
       y += description.height + 6;
-      const bonuses = describeBonus(item.bonus);
-      for (const line of bonuses.length > 0 ? bonuses : ['No bonuses']) {
+      // A material or a key item has no stats to compare: its line says what it is for.
+      const bonuses = isEquipment(item) ? describeBonus(item.bonus) : [];
+      const fallback = isEquipment(item)
+        ? 'No bonuses'
+        : item.kind === 'key'
+          ? 'Story item - keep it'
+          : 'Proof of a kill. Worth something later.';
+      for (const line of bonuses.length > 0 ? bonuses : [fallback]) {
         this.text(RIGHT, y, line, bonuses.length > 0 ? GOOD : MUTED);
         y += 11;
       }
@@ -255,13 +275,14 @@ export class InventoryScene extends Phaser.Scene {
 
     // Stats, with a preview of what equipping the selected bag item would change.
     const preview = row?.kind === 'bag' ? this.previewStats(row.id) : null;
-    this.drawStats(this.player.stats, preview, GAME_HEIGHT - 100);
+    this.drawStats(this.player.stats, preview, GAME_HEIGHT - 110);
   }
 
   private previewStats(id: ItemId): Stats | null {
     const inventory = this.player.inventory;
     if (!inventory.canEquip(id).ok) return null;
     const candidate = getItem(id);
+    if (!isEquipment(candidate)) return null;
     const equipped = inventory.equippedItems().filter((item) => item.slot !== candidate.slot);
     return computeStats(this.player.classDef, this.player.progression.level, [
       ...equipped,

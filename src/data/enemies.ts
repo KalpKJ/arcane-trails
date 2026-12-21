@@ -52,6 +52,7 @@ export const SLIME: SlimeDef = {
   loot: {
     gold: [1, 3],
     items: [
+      { id: 'slime-core', chance: 0.45 },
       { id: 'copper-ring', chance: 0.04 },
       { id: 'swift-charm', chance: 0.03 },
     ],
@@ -88,6 +89,7 @@ export const WOLF: WolfDef = {
   loot: {
     gold: [3, 7],
     items: [
+      { id: 'wolf-fang', chance: 0.5 },
       { id: 'leather-armour', chance: 0.08 },
       { id: 'oak-staff', chance: 0.06 },
       { id: 'longbow', chance: 0.06 },
@@ -144,7 +146,13 @@ export const MIRE_HEART: MireHeartDef = {
   leashRange: 0,
   respawnSeconds: Infinity,
   xp: 70,
-  loot: { gold: [50, 70], items: [{ id: 'ember-ring', chance: 0.5 }] },
+  loot: {
+    gold: [50, 70],
+    items: [
+      { id: 'lumen-shard', chance: 1 },
+      { id: 'ember-ring', chance: 0.5 },
+    ],
+  },
   staggerMs: 0,
   boss: true,
   phaseTwoAt: 0.5,
@@ -189,7 +197,13 @@ export const ASHEN_HOWL: AshenHowlDef = {
   leashRange: 0,
   respawnSeconds: Infinity,
   xp: 140,
-  loot: { gold: [90, 130], items: [{ id: 'ashen-mantle', chance: 1 }] },
+  loot: {
+    gold: [90, 130],
+    items: [
+      { id: 'ash-claw', chance: 1 },
+      { id: 'ashen-mantle', chance: 1 },
+    ],
+  },
   staggerMs: 0,
   boss: true,
   phaseTwoAt: 0.55,

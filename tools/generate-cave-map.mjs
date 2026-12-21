@@ -101,7 +101,7 @@ for (const [x, y] of [
 ]) {
   objects.point('slime', 'enemy', x, y, { enemyId: 'slime' });
 }
-objects.point('chest-hollow-deep', 'chest', 8, 27, { itemId: 'swift-charm', gold: 40 });
+objects.point('chest-hollow-deep', 'chest', 8, 27, { itemId: 'root-fletching', gold: 40 });
 
 // Light sources (radius in pixels). The arena is torch-lit so the boss fight is readable;
 // the hub is left dark on purpose - that's what the Light Orb is for.
