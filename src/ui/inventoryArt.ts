@@ -2,13 +2,14 @@ import type Phaser from 'phaser';
 import type { ClassId } from '../data/classes';
 import type { EquipmentDef } from '../data/items';
 import { TEXT } from './text';
+import { windowPanel } from './panel';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 
-export const GOLD = '#ffda87';
-export const TEXT_COLOUR = '#fff3d9';
+export const GOLD = '#e8c46a';
+export const TEXT_COLOUR = '#f2ead3';
 export const MUTED = '#b4b3cf';
 export const BRASS = 0xad804b;
-export const LINE = 0x49405a;
+export const LINE = 0x393447;
 const GOLD_PIXEL = 0xffd283;
 
 type Graphics = Phaser.GameObjects.Graphics;
@@ -21,63 +22,11 @@ export function diamond(g: Graphics, x: number, y: number, size: number, colour:
 }
 
 export function frame(scene: Phaser.Scene) {
+  windowPanel(scene, 0, 0, GAME_WIDTH, GAME_HEIGHT, 1);
   const g = scene.add.graphics();
-  const w = GAME_WIDTH,
-    h = GAME_HEIGHT;
-  g.fillStyle(0x0b0c18).fillRect(0, 0, w, h);
-  g.fillStyle(0x161528).fillRect(4, 4, w - 8, h - 8);
-  g.fillStyle(0x101120).fillRect(6, 35, w - 12, 151);
-  g.fillStyle(0x1b192e).fillRect(6, 187, w - 12, 50);
-  g.lineStyle(1, BRASS).strokeRect(3.5, 3.5, w - 7, h - 7);
-  g.lineStyle(1, LINE).strokeRect(6.5, 6.5, w - 13, h - 13);
-  for (const y of [34, 186, 237]) g.fillStyle(LINE).fillRect(7, y, w - 14, 1);
-  for (const x of [133, 346]) {
-    g.fillStyle(LINE).fillRect(x, 48, 1, 124);
-    for (const y of [48, 172]) diamond(g, x, y, 2, BRASS);
-  }
-  for (const sx of [1, -1]) {
-    const edge = sx === 1 ? 4 : w - 5;
-    for (const sy of [1, -1]) {
-      const top = sy === 1 ? 4 : h - 5;
-      for (const [a, b] of [
-        [0, 15],
-        [3, 9],
-        [6, 4],
-      ]) {
-        for (let j = 0; j < b; j++) {
-          g.fillStyle(a === 3 ? BRASS : GOLD_PIXEL)
-            .fillRect(edge + sx * a, top + sy * j, 1, 1)
-            .fillRect(edge + sx * j, top + sy * a, 1, 1);
-        }
-      }
-      diamond(g, edge + sx * 5, top + sy * 5, 2, GOLD_PIXEL);
-    }
-    const x = 240 + sx * 46;
-    g.fillStyle(BRASS).fillRect(Math.min(x, x + sx * 49), 20, 49, 1);
-    for (const [offset, size] of [
-      [0, 2],
-      [37, 1],
-      [46, 3],
-      [53, 1],
-    ])
-      diamond(g, x + offset * sx, 20, size, GOLD_PIXEL);
-  }
-  scene.add.image(240, 110, 'inventory-arch');
-  // Sparse drifting lights between the trees and the character.
-  for (let i = 0; i < 14; i++) {
-    const spark = scene.add
-      .rectangle(192 + ((i * 37) % 97), 99 + ((i * 13) % 65), 2, 2, 0xffdc88)
-      .setAlpha(0);
-    scene.tweens.add({
-      targets: spark,
-      y: spark.y - 15,
-      alpha: 0.85,
-      duration: 1400 + (i % 6) * 220,
-      delay: i * 163,
-      yoyo: true,
-      repeat: -1,
-    });
-  }
+  for (const y of [34, 186, 237]) g.fillStyle(LINE).fillRect(14, y, 452, 1);
+  for (const x of [133, 346]) g.fillStyle(LINE).fillRect(x, 45, 1, 130);
+  scene.add.image(240, 107, 'inventory-arch');
 }
 
 /** Feet stay planted as the upper body takes a slow breath. */
@@ -89,12 +38,12 @@ export class PaperDoll {
     private scene: Phaser.Scene,
     private hero: ClassId,
   ) {
-    this.body = scene.add.container(240, 171);
-    this.layers = Array.from({ length: 5 }, () =>
+    this.body = scene.add.container(240, 141);
+    this.layers = Array.from({ length: 9 }, () =>
       scene.add
         .image(0, 0, 'inventory-gear', 'travellers-tunic')
         .setOrigin(0.5, 58 / 64)
-        .setScale(2),
+        .setScale(1.5),
     );
     this.body.add(this.layers);
     scene.tweens.add({
@@ -111,11 +60,15 @@ export class PaperDoll {
     this.notice = undefined;
     const id = (slot: EquipmentDef['slot']) => gear.find((item) => item.slot === slot)?.id;
     const parts = [
+      id('pants') ?? 'linen-pants',
       id('armour') ?? 'travellers-tunic',
       this.hero,
+      id('head') === 'trail-hood' ? undefined : id('head'),
+      id('boots') ?? 'walking-boots',
       id('weapon'),
-      this.hero + '-hands',
-      id('accessory'),
+      id('gloves') ?? 'hand-wraps',
+      id('necklace'),
+      id('ring'),
     ];
     parts.forEach((part, index) => {
       const layer = this.layers[index];
@@ -125,7 +78,7 @@ export class PaperDoll {
   }
   celebrate() {
     const notice = this.scene.add
-      .text(240, 175, 'Equipped', {
+      .text(240, 162, 'Equipped', {
         ...TEXT.small,
         backgroundColor: '#112332',
         color: '#98ffd0',
@@ -140,11 +93,11 @@ export class PaperDoll {
       alpha: 0,
       onComplete: () => notice.destroy(),
     });
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 5; i++) {
       const x = 240 + Math.round(Math.cos(i * 2.4) * 34);
-      const y = 91 + ((i * 17) % 78);
+      const y = 78 + ((i * 17) % 60);
       const spark = this.scene.add.graphics();
-      diamond(spark, x, y, i % 3 === 0 ? 2 : 1, GOLD_PIXEL);
+      diamond(spark, x, y, 1, GOLD_PIXEL);
       this.scene.tweens.add({
         targets: spark,
         y: -24,

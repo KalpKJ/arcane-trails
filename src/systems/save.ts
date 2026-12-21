@@ -1,12 +1,20 @@
 import type { ClassId } from '../data/classes';
-import { EQUIP_SLOTS, type EquipSlot } from '../data/items';
+import {
+  BASIC_CLOTHES,
+  EQUIP_SLOTS,
+  isItemId,
+  getItem,
+  isEquipment,
+  type EquipSlot,
+} from '../data/items';
 import { isMapId, type MapId } from '../data/maps';
 import type { QuestProgress } from './QuestLog';
 
 /** Bump when the save format changes incompatibly, and add a migration in parseSave. */
 // 2: the class ability is learned rather than started with, so a save has to record it.
 // A version 1 save has no such flag and would be locked out of its ability for good.
-export const SAVE_VERSION = 2;
+// 3: split the old accessory slot and make the four clothing layers independent.
+export const SAVE_VERSION = 3;
 let storageKey = 'arcane-trails:save';
 
 /** A checkpoint or cheat forks the current run until the page is reloaded. */
@@ -66,7 +74,29 @@ const isStringArray = (v: unknown): v is string[] =>
  * systems that load them, so saves survive content changes.
  */
 export function parseSave(raw: unknown): SaveData | null {
-  if (!isRecord(raw) || raw.version !== SAVE_VERSION) return null;
+  if (!isRecord(raw)) return null;
+  if (raw.version === 2) {
+    const old = raw.equipped;
+    if (!isRecord(old) || !isStringArray(raw.bag)) return null;
+    const trinket = old.accessory;
+    if (trinket !== null && typeof trinket !== 'string') return null;
+    const equipped = {
+      weapon: old.weapon,
+      armour: old.armour,
+      ...BASIC_CLOTHES,
+      ring: null as string | null,
+      necklace: null as string | null,
+    };
+    const bag = [...raw.bag];
+    if (isItemId(trinket)) {
+      const item = getItem(trinket);
+      if (isEquipment(item) && (item.slot === 'ring' || item.slot === 'necklace'))
+        equipped[item.slot] = trinket;
+      else bag.push(trinket);
+    }
+    return parseSave({ ...raw, version: SAVE_VERSION, equipped, bag });
+  }
+  if (raw.version !== SAVE_VERSION) return null;
   const { classId, equipped, quests } = raw;
 
   if (classId !== 'arcanist' && classId !== 'hunter') return null;

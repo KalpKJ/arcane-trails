@@ -1,8 +1,17 @@
 import type { ClassId, WeaponType } from './classes';
 
-export type EquipSlot = 'weapon' | 'armour' | 'accessory';
-
-export const EQUIP_SLOTS: readonly EquipSlot[] = ['weapon', 'armour', 'accessory'];
+// Ordered top to bottom in the two columns around the character.
+export const EQUIP_SLOTS = [
+  'weapon',
+  'necklace',
+  'gloves',
+  'ring',
+  'head',
+  'armour',
+  'pants',
+  'boots',
+] as const;
+export type EquipSlot = (typeof EQUIP_SLOTS)[number];
 
 /** Bonuses an item adds on top of the character's base stats. */
 export interface StatBonus {
@@ -192,10 +201,82 @@ export const ITEMS = defineItems({
     bonus: { defense: 4, maxHp: 8, moveSpeed: 0.04 },
     tint: 0xc2bcce,
   },
+  'trail-hood': {
+    kind: 'equipment',
+    name: 'Trail Hood',
+    slot: 'head',
+    description: 'A light hood in your guild colours.',
+    icon: 'item-trail-hood',
+    bonus: {},
+    tint: 0x719887,
+  },
+  'iron-helm': {
+    kind: 'equipment',
+    name: 'Iron Helm',
+    slot: 'head',
+    description: 'A padded cap beneath hammered iron.',
+    icon: 'item-iron-helm',
+    bonus: { defense: 1 },
+    tint: 0xaab3c7,
+  },
+  'linen-pants': {
+    kind: 'equipment',
+    name: 'Linen Pants',
+    slot: 'pants',
+    description: 'Plain linen with a drawstring waist.',
+    icon: 'item-linen-pants',
+    bonus: {},
+    tint: 0x988072,
+  },
+  'ranger-pants': {
+    kind: 'equipment',
+    name: 'Ranger Pants',
+    slot: 'pants',
+    description: 'Leather patches protect the knees.',
+    icon: 'item-ranger-pants',
+    bonus: { maxHp: 3 },
+    tint: 0x779466,
+  },
+  'walking-boots': {
+    kind: 'equipment',
+    name: 'Walking Boots',
+    slot: 'boots',
+    description: 'Worn soft after miles on the road.',
+    icon: 'item-walking-boots',
+    bonus: {},
+    tint: 0x8e5132,
+  },
+  'windstep-boots': {
+    kind: 'equipment',
+    name: 'Windstep Boots',
+    slot: 'boots',
+    description: 'Light soles for quick footwork.',
+    icon: 'item-windstep-boots',
+    bonus: { moveSpeed: 0.04 },
+    tint: 0x65a388,
+  },
+  'hand-wraps': {
+    kind: 'equipment',
+    name: 'Hand Wraps',
+    slot: 'gloves',
+    description: 'Simple cloth wraps for a steady grip.',
+    icon: 'item-hand-wraps',
+    bonus: {},
+    tint: 0xcdad7c,
+  },
+  'iron-gauntlets': {
+    kind: 'equipment',
+    name: 'Iron Gauntlets',
+    slot: 'gloves',
+    description: 'Fitted steel plates guard the knuckles.',
+    icon: 'item-iron-gauntlets',
+    bonus: { attack: 1 },
+    tint: 0xa1aec3,
+  },
   'copper-ring': {
     kind: 'equipment',
     name: 'Copper Ring',
-    slot: 'accessory',
+    slot: 'ring',
     description: 'A little sturdier.',
     icon: 'item-copper-ring',
     bonus: { maxHp: 6 },
@@ -204,7 +285,7 @@ export const ITEMS = defineItems({
   'ember-ring': {
     kind: 'equipment',
     name: 'Ring of Embers',
-    slot: 'accessory',
+    slot: 'ring',
     description: 'Warm to the touch.',
     icon: 'item-ember-ring',
     bonus: { attack: 1, critChance: 0.03 },
@@ -213,7 +294,7 @@ export const ITEMS = defineItems({
   'swift-charm': {
     kind: 'equipment',
     name: 'Swift Charm',
-    slot: 'accessory',
+    slot: 'necklace',
     description: 'Your feet feel lighter.',
     icon: 'item-swift-charm',
     bonus: { moveSpeed: 0.1 },
@@ -223,7 +304,7 @@ export const ITEMS = defineItems({
   // --- Chest kit: one pair per tier, identical value, locked to the class it suits ------------
   'barbed-arrowheads': {
     kind: 'equipment',
-    slot: 'accessory',
+    slot: 'necklace',
     forClass: 'hunter',
     name: 'Barbed Arrowheads',
     description: 'They do not come out the way they went in.',
@@ -233,7 +314,7 @@ export const ITEMS = defineItems({
   },
   'ember-sigil': {
     kind: 'equipment',
-    slot: 'accessory',
+    slot: 'necklace',
     forClass: 'arcanist',
     name: 'Ember Sigil',
     description: 'Warm through the glove, and getting warmer.',
@@ -243,7 +324,7 @@ export const ITEMS = defineItems({
   },
   'sinew-string': {
     kind: 'equipment',
-    slot: 'accessory',
+    slot: 'necklace',
     forClass: 'hunter',
     name: 'Taut Sinew String',
     description: 'Strung so tight it hums in the cold.',
@@ -253,7 +334,7 @@ export const ITEMS = defineItems({
   },
   'channelling-rune': {
     kind: 'equipment',
-    slot: 'accessory',
+    slot: 'necklace',
     forClass: 'arcanist',
     name: 'Channelling Rune',
     description: 'The groove fills with light a moment before the spell does.',
@@ -263,7 +344,7 @@ export const ITEMS = defineItems({
   },
   'root-fletching': {
     kind: 'equipment',
-    slot: 'accessory',
+    slot: 'necklace',
     forClass: 'hunter',
     name: 'Whisperroot Fletching',
     description: 'Cut from a root that was still lit. It steers itself a little.',
@@ -273,7 +354,7 @@ export const ITEMS = defineItems({
   },
   'whisper-lens': {
     kind: 'equipment',
-    slot: 'accessory',
+    slot: 'necklace',
     forClass: 'arcanist',
     name: 'Whisperroot Lens',
     description: 'Hold it up and the dark looks thinner than it is.',
@@ -331,8 +412,16 @@ export const ITEMS = defineItems({
 
 export type ItemId = keyof typeof ITEMS;
 
+// These pieces correspond to the clothes already visible on older characters.
+export const BASIC_CLOTHES = {
+  head: 'trail-hood',
+  pants: 'linen-pants',
+  boots: 'walking-boots',
+  gloves: 'hand-wraps',
+} as const satisfies Partial<Record<EquipSlot, ItemId>>;
+
 export function isItemId(value: unknown): value is ItemId {
-  return typeof value === 'string' && value in ITEMS;
+  return typeof value === 'string' && Object.hasOwn(ITEMS, value);
 }
 
 /**

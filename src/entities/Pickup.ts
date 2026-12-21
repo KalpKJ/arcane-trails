@@ -20,7 +20,12 @@ const BLINK_BEFORE_EXPIRY_MS = 5_000;
 const ITEM_ICONS: Record<EquipSlot, string> = {
   weapon: TextureKey.ItemWeapon,
   armour: TextureKey.ItemArmour,
-  accessory: TextureKey.ItemAccessory,
+  necklace: TextureKey.ItemAccessory,
+  ring: TextureKey.ItemAccessory,
+  head: TextureKey.ItemArmour,
+  pants: TextureKey.ItemArmour,
+  boots: TextureKey.ItemArmour,
+  gloves: TextureKey.ItemArmour,
 };
 
 /**
@@ -37,7 +42,7 @@ export function iconForItem(
   if (item.icon) {
     return { texture: size === 'ground' ? `${item.icon}-small` : item.icon, tint: 0xffffff };
   }
-  return { texture: ITEM_ICONS[isEquipment(item) ? item.slot : 'accessory'], tint: item.tint };
+  return { texture: ITEM_ICONS[isEquipment(item) ? item.slot : 'necklace'], tint: item.tint };
 }
 
 /** Something lying on the ground that the player collects by walking over it. */

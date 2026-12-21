@@ -62,6 +62,15 @@ quest data supplies ability unlocks, boss flags, reward items and gold.
 Vite strips the developer menu from production builds. Keep its import in
 the `import.meta.env.DEV` branch of `main.ts`.
 
+### Inventory
+
+Press **I** and choose a slot around the character to see matching gear. A gold dot
+marks slots with items in the bag. Hover or use the movement keys to preview an item
+and its stat changes, then click or press Enter to equip it. Scroll or press **Q / R**
+to cycle through all eight slots, materials and quest items. Tobin sells upgrades for
+the starter hood, pants, boots and gloves. Version 2 saves keep their old accessory
+in the ring or necklace slot and gain starter clothes without stat bonuses.
+
 ## 3. The story in one paragraph
 
 Under the whole continent runs the **Whisperroot**, which looks like roots and glows. Where it

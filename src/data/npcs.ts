@@ -438,6 +438,10 @@ export const SHOP_STOCK: { id: ItemId; price: number }[] = [
   { id: 'leather-armour', price: 45 },
   { id: 'copper-ring', price: 30 },
   { id: 'swift-charm', price: 55 },
+  { id: 'iron-helm', price: 45 },
+  { id: 'ranger-pants', price: 30 },
+  { id: 'windstep-boots', price: 40 },
+  { id: 'iron-gauntlets', price: 40 },
 ];
 
 /** Price Tobin pays for an item: half its shop price, or a flat amount if he doesn't stock it. */

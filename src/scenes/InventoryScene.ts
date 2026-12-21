@@ -26,18 +26,34 @@ import {
   TEXT_COLOUR,
 } from '../ui/inventoryArt';
 import { keyFor } from '../ui/keys';
-import { bagStacks, COLUMNS, moveCursor, PAGE_SIZE, SLOT_COUNT, tryOn } from '../ui/loadout';
+import {
+  groupBag,
+  sectionName,
+  SECTIONS,
+  type Section,
+  COLUMNS,
+  moveCursor,
+  PAGE_SIZE,
+  SLOT_COUNT,
+  tryOn,
+} from '../ui/loadout';
 import { OUTLINE, TEXT } from '../ui/text';
 import type { WorldScene } from './WorldScene';
 
 const GOOD = '#87e8b5',
   BAD = '#ff9391';
-const sockets = {
-  weapon: { x: 158, y: 102, label: 'Weapon' },
-  armour: { x: 321, y: 71, label: 'Armour' },
-  accessory: { x: 321, y: 137, label: 'Accessory' },
+const sockets: Record<EquipSlot, { x: number; y: number; label: string }> = {
+  weapon: { x: 165, y: 51, label: 'Weapon' },
+  necklace: { x: 165, y: 87, label: 'Necklace' },
+  gloves: { x: 165, y: 123, label: 'Gloves' },
+  ring: { x: 165, y: 159, label: 'Ring' },
+  head: { x: 315, y: 51, label: 'Helm / Hood' },
+  armour: { x: 315, y: 87, label: 'Torso' },
+  pants: { x: 315, y: 123, label: 'Pants' },
+  boots: { x: 315, y: 159, label: 'Boots' },
 };
-const cell = (i: number) => ({ x: 368 + (i % COLUMNS) * 27, y: 74 + Math.floor(i / COLUMNS) * 27 });
+const cell = (i: number) => ({ x: 377 + (i % COLUMNS) * 31, y: 94 + Math.floor(i / COLUMNS) * 31 });
+const tabs = ['Gear', 'Loot', 'Quest'];
 const slotName = (item: ItemDef) =>
   isEquipment(item) ? sockets[item.slot].label : item.kind === 'key' ? 'Key item' : 'Material';
 
@@ -48,8 +64,13 @@ export class InventoryScene extends Phaser.Scene {
   private content!: Phaser.GameObjects.Container;
   private art!: Phaser.GameObjects.Graphics;
   private selected = 0;
-  private page = 0;
-  private bag: ReturnType<typeof bagStacks> = [];
+  private section: Section = 'weapon';
+  private lastGear: EquipSlot = 'weapon';
+  private groups!: ReturnType<typeof groupBag>;
+  private cells: Phaser.GameObjects.Zone[] = [];
+  private get bag() {
+    return this.groups.get(this.section) ?? [];
+  }
   private message = '';
 
   constructor() {
@@ -59,26 +80,37 @@ export class InventoryScene extends Phaser.Scene {
   create() {
     this.player = (this.scene.get('World') as WorldScene).getPlayer();
     this.controls = new InputMap(this);
-    this.selected = this.page = 0;
-    this.message = '';
-    this.bag = bagStacks(this.player.inventory.items);
+    this.lastGear = 'weapon';
+    this.cells = [];
     this.input.setDefaultCursor('default');
     frame(this);
     this.model = new PaperDoll(this, this.player.classDef.id);
     this.art = this.add.graphics();
     this.content = this.add.container(0, 0);
     this.bindPointer();
-    // The developer menu can add gear while this scene is paused.
-    const refresh = () => {
-      this.bag = bagStacks(this.player.inventory.items);
-      this.page = Math.min(this.page, this.pages - 1);
-      this.selected = Math.min(this.selected, SLOT_COUNT + this.bag.length - 1);
-      this.render();
-    };
-    this.events.on(Phaser.Scenes.Events.RESUME, refresh);
+    // The developer menu can add items while this scene is paused.
+    this.events.on(Phaser.Scenes.Events.RESUME, this.refresh, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
-      this.events.off(Phaser.Scenes.Events.RESUME, refresh),
+      this.events.off(Phaser.Scenes.Events.RESUME, this.refresh, this),
     );
+    this.groups = groupBag(this.player.inventory.items);
+    this.showSection(SECTIONS.find((s) => this.groups.has(s)) ?? 'weapon');
+  }
+  private refresh() {
+    this.groups = groupBag(this.player.inventory.items);
+    this.showSection(this.section);
+  }
+  private showSection(section: Section) {
+    if (section !== 'material' && section !== 'key') this.lastGear = section;
+    this.section = section;
+    this.cells.forEach((zone, index) => {
+      if (index < this.bag.length) zone.setInteractive();
+      else zone.disableInteractive();
+    });
+    if (this.section === 'material' || this.section === 'key')
+      this.selected = this.bag.length ? SLOT_COUNT : -1;
+    else this.selected = EQUIP_SLOTS.indexOf(this.section);
+    this.message = '';
     this.render();
   }
 
@@ -91,7 +123,14 @@ export class InventoryScene extends Phaser.Scene {
     }
     const dx = Number(pressed('right')) - Number(pressed('left'));
     const dy = Number(pressed('down')) - Number(pressed('up'));
-    if (dx || dy) this.select(moveCursor(this.selected, this.bag.length, dx, dy));
+    if (pressed('potion')) this.cycle(-1);
+    else if (pressed('ability1') && !this.controls.mouseAimFor('ability1')) this.cycle(1);
+    else if (dx || dy)
+      this.select(
+        this.selected < 0
+          ? EQUIP_SLOTS.indexOf(this.lastGear)
+          : moveCursor(this.selected, this.bag.length, dx, dy, this.lastGear),
+      );
     // Pointer clicks act only on their own hit target, never the last highlighted item.
     if (
       pressed('confirm') ||
@@ -111,46 +150,52 @@ export class InventoryScene extends Phaser.Scene {
     };
     EQUIP_SLOTS.forEach((slot, index) => {
       const { x, y } = sockets[slot];
-      zone(x, y, 38, 40, () => {
-        this.select(index);
-        this.activate();
-      }).on('pointerover', () => this.select(index));
+      zone(x, y + 4, 54, 35, () => this.select(index));
     });
     for (let i = 0; i < PAGE_SIZE; i++) {
       const { x, y } = cell(i);
-      const target = () => SLOT_COUNT + this.page * PAGE_SIZE + i;
-      zone(x, y, 25, 25, () => {
-        if (this.select(target())) this.activate();
-      }).on('pointerover', () => this.select(target()));
+      const target = SLOT_COUNT + i;
+      this.cells.push(
+        zone(x, y, 28, 28, () => {
+          if (this.select(target)) this.activate();
+        }).on('pointerover', () => this.select(target)),
+      );
     }
     zone(456, 20, 20, 20, () => this.close());
     zone(416, 212, 86, 26, () => this.activate());
-    for (const dir of [-1, 1]) zone(438 + dir * 18, 48, 14, 16, () => this.changePage(dir));
-    this.input.on('wheel', (_p: Phaser.Input.Pointer, _objects: unknown[], _x: number, y: number) =>
-      this.changePage(Math.sign(y)),
+    tabs.forEach((_, i) =>
+      zone(371 + i * 37, 48, 35, 18, () =>
+        this.openSection(i === 0 ? this.lastGear : i === 1 ? 'material' : 'key'),
+      ),
+    );
+    for (const dir of [-1, 1]) zone(408 + dir * 46, 68, 18, 18, () => this.cycle(dir));
+    this.input.on(
+      'wheel',
+      (_p: Phaser.Input.Pointer, _objects: unknown[], _x: number, y: number) => {
+        if (y) this.cycle(Math.sign(y));
+      },
     );
   }
-
-  private get pages() {
-    return Math.max(1, Math.ceil(this.bag.length / PAGE_SIZE));
+  private cycle(direction: number) {
+    const next = Phaser.Math.Wrap(SECTIONS.indexOf(this.section) + direction, 0, SECTIONS.length);
+    this.openSection(SECTIONS[next]);
   }
-  private changePage(dir: number) {
-    if (this.pages > 1)
-      this.select(SLOT_COUNT + Phaser.Math.Wrap(this.page + dir, 0, this.pages) * PAGE_SIZE);
+  private openSection(section: Section) {
+    playSfx(this, SoundKey.UiMove, 0.2);
+    this.showSection(section);
   }
-
   private select(index: number) {
     if (index < 0 || index >= SLOT_COUNT + this.bag.length) return false;
-    if (this.selected !== index) {
+    if (index === this.selected) return true;
+    if (index < SLOT_COUNT) this.openSection(EQUIP_SLOTS[index]);
+    else {
       this.selected = index;
-      if (index >= SLOT_COUNT) this.page = Math.floor((index - SLOT_COUNT) / PAGE_SIZE);
       this.message = '';
       playSfx(this, SoundKey.UiMove, 0.2);
       this.render();
     }
     return true;
   }
-
   private replacement(slot: EquipSlot) {
     const inv = this.player.inventory;
     return this.bag.findIndex(({ id }) => {
@@ -179,15 +224,12 @@ export class InventoryScene extends Phaser.Scene {
     if (!result.ok) {
       playSfx(this, SoundKey.NoMana, 0.3);
       this.message = result.reason;
-    } else {
-      this.bag = bagStacks(this.player.inventory.items);
-      this.page = Math.min(this.page, this.pages - 1);
-      this.selected = EQUIP_SLOTS.indexOf(item.slot);
-      this.message = '';
-      playSfx(this, SoundKey.UiConfirm, 0.4);
+      this.render();
+      return;
     }
-    this.render();
-    if (result.ok) this.model.celebrate();
+    playSfx(this, SoundKey.UiConfirm, 0.4);
+    this.refresh();
+    this.model.celebrate();
   }
 
   private close() {
@@ -202,7 +244,7 @@ export class InventoryScene extends Phaser.Scene {
     const inv = this.player.inventory;
     const slot = EQUIP_SLOTS[this.selected];
     const stack = this.bag[this.selected - SLOT_COUNT];
-    const item = slot ? inv.equippedIn(slot) : getItem(stack.id);
+    const item = slot ? inv.equippedIn(slot) : stack ? getItem(stack.id) : null;
     const proposed = tryOn(inv, stack?.id);
     this.model.dress(proposed ?? inv.equippedItems());
     this.header();
@@ -211,14 +253,23 @@ export class InventoryScene extends Phaser.Scene {
     );
     this.equipment(proposed && item && isEquipment(item) ? item.slot : null);
     this.drawBag();
-    this.details(item, slot, !!proposed);
+    if (this.selected < 0) {
+      this.label(
+        240,
+        211,
+        this.section === 'key' ? 'No quest items yet.' : 'No materials yet.',
+        MUTED,
+        0.5,
+      );
+    } else this.details(item, slot, !!proposed);
+    this.hints();
   }
 
   private header() {
     const { classDef, progression, inventory } = this.player;
     this.label(19, 19, classDef.name, GOLD, 0, 13, true);
     this.label(87, 20, 'Lv. ' + progression.level, TEXT_COLOUR, 0, 9);
-    this.label(240, 18, 'Inventory', GOLD, 0.5, 17, true);
+    this.label(240, 18, 'Inventory', GOLD, 0.5, 15, true);
     this.content.add(this.add.image(362, 20, TextureKey.Coin).setDisplaySize(13, 13));
     this.label(372, 20, String(inventory.gold), GOLD);
     this.content.add(this.add.image(418, 19, 'icon-potion').setDisplaySize(15, 15));
@@ -299,27 +350,13 @@ export class InventoryScene extends Phaser.Scene {
   }
 
   private box(x: number, y: number, size: number, focus: boolean, linked = false) {
-    const g = this.art,
-      edge = focus ? 0xffcf72 : linked ? 0x87e8b5 : 0x514962;
+    const g = this.art;
     const l = x - size / 2,
       t = y - size / 2;
-    g.fillStyle(0x080813)
-      .fillRect(l - 1, t - 1, size + 2, size + 3)
-      .fillStyle(edge)
+    g.fillStyle(focus ? 0x363044 : linked ? 0x173130 : 0x181b2a)
       .fillRect(l, t, size, size)
-      .fillStyle(focus ? 0x503751 : linked ? 0x184044 : 0x232038)
-      .fillRect(l + 1, t + 1, size - 2, size - 2)
-      .fillStyle(0x000000, 0.23)
-      .fillRect(l + 2, t + 2, size - 4, 2);
-    if (focus || linked || size > 30)
-      for (const sx of [-1, 1])
-        for (const sy of [-1, 1]) {
-          const cx = x + (sx * size) / 2,
-            cy = y + (sy * size) / 2;
-          g.fillStyle(focus ? 0xffebaa : linked ? 0x9fe9c9 : BRASS)
-            .fillRect(cx - (sx > 0 ? 4 : 1), cy - 1, 5, 2)
-            .fillRect(cx - 1, cy - (sy > 0 ? 4 : 1), 2, 5);
-        }
+      .lineStyle(1, focus ? 0xe8c46a : linked ? 0x87e8b5 : 0x504963)
+      .strokeRect(l + 0.5, t + 0.5, size - 1, size - 1);
   }
   private icon(item: ItemDef, x: number, y: number, small = false) {
     const { texture, tint } = iconForItem(item, small ? 'ground' : 'full');
@@ -332,52 +369,43 @@ export class InventoryScene extends Phaser.Scene {
     EQUIP_SLOTS.forEach((slot, i) => {
       const { x, y, label } = sockets[slot];
       const item = this.player.inventory.equippedIn(slot);
-      this.box(x, y, 36, i === this.selected, slot === linked);
-      if (item) this.icon(item, x, y);
-      else {
-        this.art.lineStyle(2, 0x726789).strokeCircle(x, y + 3, 6);
-        diamond(this.art, x, y - 5, 3, 0x9687b3);
-      }
+      this.box(x, y, 23, i === this.selected, slot === linked);
+      if (item) this.icon(item, x, y, true);
+      else diamond(this.art, x, y, 2, 0x736981);
       this.label(
         x,
-        y + 26,
+        y + 16,
         label,
-        slot === linked ? GOOD : i === this.selected ? GOLD : TEXT_COLOUR,
+        slot === linked ? GOOD : i === this.selected ? GOLD : MUTED,
         0.5,
-        8,
-        false,
-        true,
       );
+      if (this.groups.has(slot)) diamond(this.art, x + 16, y, 1, BRASS);
     });
-    if (linked) {
-      this.art.fillStyle(0x111424, 0.96).fillRect(216, 169, 48, 13);
-      this.label(240, 175, 'Preview', GOOD, 0.5);
-    }
+    if (linked) this.label(240, 162, 'Preview', GOOD, 0.5);
   }
 
   private drawBag() {
-    this.label(356, 48, 'Bag', GOLD, 0, 13, true);
-    this.label(381, 49, String(this.player.inventory.items.length), MUTED);
-    if (this.pages > 1) {
-      this.label(420, 48, '‹', GOLD, 0.5, 14);
-      this.label(438, 49, this.page + 1 + ' / ' + this.pages, TEXT_COLOUR, 0.5);
-      this.label(456, 48, '›', GOLD, 0.5, 14);
+    const active = this.section === 'material' ? 1 : this.section === 'key' ? 2 : 0;
+    tabs.forEach((name, i) => {
+      const x = 371 + 37 * i;
+      this.label(x, 48, name, i === active ? GOLD : MUTED, 0.5, 9);
+      if (i === active) this.art.fillStyle(BRASS).fillRect(x - 13, 56, 26, 1);
+    });
+    this.label(362, 67, '‹', GOLD, 0.5, 14);
+    this.label(408, 68, sectionName[this.section], TEXT_COLOUR, 0.5);
+    this.label(454, 67, '›', GOLD, 0.5, 14);
+    if (!this.bag.length) {
+      this.label(408, 119, active === 0 ? 'No spare gear' : 'Nothing here yet', MUTED, 0.5);
+      return;
     }
-    for (let i = 0; i < PAGE_SIZE; i++) {
-      const index = this.page * PAGE_SIZE + i;
-      const { x, y } = cell(i);
-      const stack = this.bag[index];
-      this.box(x, y, 24, this.selected === SLOT_COUNT + index);
-      if (!stack) {
-        diamond(this.art, x, y, 1, 0x383450);
-        continue;
-      }
-      const item = getItem(stack.id);
+    this.bag.forEach(({ id, count }, index) => {
+      const { x, y } = cell(index);
+      this.box(x, y, 28, this.selected === SLOT_COUNT + index);
+      const item = getItem(id);
       const image = this.icon(item, x, y, true);
-      if (isEquipment(item) && !this.player.inventory.canEquip(item).ok) image.setAlpha(0.47);
-      if (stack.count > 1)
-        this.label(x + 11, y + 7, String(stack.count), TEXT_COLOUR, 1, 8, false, true);
-    }
+      if (isEquipment(item) && !this.player.inventory.canEquip(item).ok) image.setAlpha(0.5);
+      if (count > 1) this.label(x + 12, y + 8, String(count), TEXT_COLOUR, 1, 8, false, true);
+    });
   }
 
   private details(item: ItemDef | null, slot: EquipSlot | undefined, preview: boolean) {
@@ -385,7 +413,7 @@ export class InventoryScene extends Phaser.Scene {
     if (item) this.icon(item, 35, 212);
     else diamond(this.art, 35, 212, 4, BRASS);
     const usable = item && isEquipment(item) && inv.canEquip(item).ok;
-    const kind = item ? slotName(item) : sockets[slot ?? 'accessory'].label;
+    const kind = item ? slotName(item) : sockets[slot ?? 'weapon'].label;
     const compatible =
       item && isEquipment(item)
         ? (item.forClass ??
@@ -397,7 +425,7 @@ export class InventoryScene extends Phaser.Scene {
     if (title.width > 126) title.setScale(126 / title.width);
     this.label(57, 220, type, MUTED);
     this.art.fillStyle(LINE).fillRect(188, 196, 1, 32);
-    const description = item?.description ?? 'Equip a ring, charm or other accessory here.';
+    const description = item?.description ?? 'Select a matching item to equip it here.';
     this.label(199, 197, description, TEXT_COLOUR).setOrigin(0).setWordWrapWidth(166);
     const bonuses =
       item && isEquipment(item)
@@ -432,15 +460,15 @@ export class InventoryScene extends Phaser.Scene {
         .strokeRect(374.5, 201.5, 83, 21);
     }
     this.label(416, 211, action, canSwap || preview ? GOLD : usable ? GOOD : MUTED, 0.5, 10);
+  }
+  private hints() {
     const hint = (x: number, key: string, name: string) => {
       const keys = this.label(x, 250, key, GOLD);
       this.label(x + keys.width + 5, 250, name, MUTED);
     };
     hint(21, [keyFor('up'), keyFor('left'), keyFor('down'), keyFor('right')].join(' '), 'Select');
     hint(140, keyFor('confirm') + ' / Click', 'Choose');
-    if (this.pages > 1) hint(279, 'Scroll', 'Bag page');
-    else if (this.bag.length) hint(279, 'Hover', 'Inspect');
-    else this.label(255, 250, 'Find gear in chests', MUTED);
+    hint(259, keyFor('potion') + ' / ' + keyFor('ability1') + ' / Scroll', 'Section');
     hint(386, keyFor('inventory') + ' / ' + keyFor('pause'), 'Close');
   }
   private label(
