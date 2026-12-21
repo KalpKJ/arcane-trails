@@ -16,8 +16,8 @@ export class BramRunScene extends Phaser.Scene {
     const tiles = map.addTilesetImage(TILESET_NAME, TextureKey.Tiles)!;
     const ground = map.createLayer('Ground', tiles)!;
     const walls = map.createLayer('Obstacles', tiles)!;
-    dressGround(this, ground, walls, 'willowbrook');
-    landmarks(this, map, walls);
+    const brook = dressGround(this, ground, walls, 'willowbrook');
+    landmarks(this, map, walls, 'willowbrook', brook);
     const bram = this.add.sprite(144, 48, TextureKey.NpcBram).setDepth(500);
     const camera = this.cameras.main
       .setBounds(0, 0, map.widthInPixels, map.heightInPixels)

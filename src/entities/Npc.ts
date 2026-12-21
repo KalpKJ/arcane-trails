@@ -122,6 +122,13 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     this.face(directionFromVector({ x: target.x - this.x, y: target.y - this.y }, this.homeFacing));
   }
 
+  /** Only idle villagers can turn away from their usual pose. Dialogue takes priority. */
+  goAboutDay(direction: Direction) {
+    if (this.held || this.def.wanderRadius !== undefined) return;
+    const idle = characterAnim.idle(this.def.texture, direction);
+    if (this.anims.getName() !== idle) this.play(idle);
+  }
+
   resetFacing(): void {
     this.held = false;
     this.face(this.homeFacing);
