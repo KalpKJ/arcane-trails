@@ -22,6 +22,8 @@ export interface GladeHooks {
 }
 
 const CURSE = [0xf480da, 0x9136ad, 0x311934];
+/** How many wolves the ambush sends. The last one to fall is the one that gets up. */
+const WOLVES = 2;
 const ASH = 0xc3c9e6;
 type Stage = 'none' | 'cutting' | 'ambush' | 'rising' | 'boss';
 
@@ -65,10 +67,11 @@ export class GladeIncident {
       !fallen.length &&
       this.state.quests.progress('the-ashen-glade')?.step === 2
     ) {
-      const spot = this.hooks.marker('fallen');
-      fallen.push({ x: spot.x - 42, y: spot.y }, { ...spot });
+      fallen.push({ ...this.hooks.marker('fallen') });
     }
-    for (const position of risen ? fallen.slice(0, -1) : fallen) this.layBody(position);
+    // Only the last wolf down is left lying there, and it is the one that gets up, so
+    // once it has there is nothing on the ground at all.
+    if (!risen && fallen.length) this.layBody(fallen[fallen.length - 1]);
     if (!this.boss) return;
     if (risen) {
       this.stage = 'boss';
@@ -153,7 +156,8 @@ export class GladeIncident {
 
   private ambush() {
     this.stage = 'ambush';
-    for (let i = this.bodies.length + 1; i <= 2; i++) {
+    // Count the kills, not the bodies: only one of the two ever leaves one.
+    for (let i = this.state.fallenWolves.length + 1; i <= WOLVES; i++) {
       const p = this.hooks.marker('wolf-' + i);
       this.hooks.spawnEnemy('wolf', p.x, p.y);
       this.hooks.burst(p.x, p.y, CURSE, 9);
@@ -174,7 +178,7 @@ export class GladeIncident {
         .setOrigin(0.5, 0.8)
         .setScale(0.5)
         .setDepth(p.y - 1)
-        .setFlipX(this.bodies.length === 0),
+        .setFlipX(true),
     );
   }
 
@@ -182,13 +186,15 @@ export class GladeIncident {
     if (this.stage !== 'ambush' || enemy.def.id !== 'wolf') return;
     const position = { x: Math.round(enemy.x), y: Math.round(enemy.y + 9) };
     this.state.fallenWolves.push(position);
-    this.layBody(position);
+    // The first one to fall leaves nothing behind. The second is the body that rises,
+    // so there is one corpse in the clearing and the player watches that one stand up.
+    if (this.state.fallenWolves.length >= WOLVES) this.layBody(position);
   }
 
   update() {
     // Wait for hitstop to finish before taking control of the camera.
-    if (this.stage === 'ambush' && this.bodies.length === 2 && this.boss)
-      this.raise(this.boss, this.bodies[1]);
+    if (this.stage === 'ambush' && this.bodies.length === 1 && this.boss)
+      this.raise(this.boss, this.bodies[0]);
   }
 
   private raise(boss: Boss, body: Phaser.GameObjects.Image) {

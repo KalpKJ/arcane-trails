@@ -21,13 +21,14 @@ import type { WorldScene } from './WorldScene';
 import { windowPanel } from '../ui/panel';
 
 // Clear of the window frame's 19px border, with rows tall enough for the item artwork.
-const LEFT = 28;
-const RIGHT = 252;
+const LEFT = 18;
+const RIGHT = 250;
+/** Tall enough for the item artwork to sit in a row without touching the one above. */
 const ROW_HEIGHT = 18;
 const EQUIPPED_TOP = 46;
-const BAG_TOP = EQUIPPED_TOP + 3 * ROW_HEIGHT + 20;
-const BAG_VISIBLE_ROWS = 7;
-const LIST_WIDTH = 210;
+const BAG_TOP = EQUIPPED_TOP + 3 * ROW_HEIGHT + 18;
+const BAG_VISIBLE_ROWS = 8;
+const LIST_WIDTH = 214;
 /** The list shows the small icon; the detail panel has room for the art as drawn. */
 const LIST_ICON = 'ground';
 
@@ -74,10 +75,10 @@ export class InventoryScene extends Phaser.Scene {
     this.input.setDefaultCursor('default');
 
     windowPanel(this, 0, 0, GAME_WIDTH, GAME_HEIGHT);
-    this.add.rectangle(RIGHT - 10, 40, 1, GAME_HEIGHT - 82, 0x5a5070).setOrigin(0);
-    this.add.text(LEFT, 24, 'Inventory', { ...TEXT.title, ...OUTLINE, color: '#e8c46a' });
+    this.add.rectangle(RIGHT - 10, 30, 1, GAME_HEIGHT - 60, 0x5a5070).setOrigin(0);
+    this.add.text(LEFT, 10, 'Inventory', { ...TEXT.title, ...OUTLINE, color: '#e8c46a' });
     this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT - 26, 'W/S select   Enter or click equip   I/Esc close', {
+      .text(GAME_WIDTH / 2, GAME_HEIGHT - 14, 'W/S select   Enter or click equip   I/Esc close', {
         ...TEXT.small,
         color: MUTED,
       })
@@ -275,7 +276,7 @@ export class InventoryScene extends Phaser.Scene {
 
     // Stats, with a preview of what equipping the selected bag item would change.
     const preview = row?.kind === 'bag' ? this.previewStats(row.id) : null;
-    this.drawStats(this.player.stats, preview, GAME_HEIGHT - 110);
+    this.drawStats(this.player.stats, preview, GAME_HEIGHT - 104);
   }
 
   private previewStats(id: ItemId): Stats | null {
