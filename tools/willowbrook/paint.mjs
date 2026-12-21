@@ -26,7 +26,7 @@ export class Brush extends PixelCanvas {
     this.set(x, y, '#ffcf54');
   }
 }
-export function strip(key, w, h, frames, draw) {
+export function strip(key, w, h, frames, draw, dir = out) {
   const image = new Brush(w * frames, h);
   for (let i = 0; i < frames; i++) {
     const c = new Brush(w, h);
@@ -36,5 +36,5 @@ export function strip(key, w, h, frames, draw) {
       image.png.data.set(c.png.data.subarray(offset, offset + w * 4), (row * frames + i) * w * 4);
     }
   }
-  image.save(out + key + '.png');
+  image.save(dir + key + '.png');
 }

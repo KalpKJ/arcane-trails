@@ -1,4 +1,6 @@
+import type { LivingMap } from './living';
 import { Willowbrook } from './willowbrook';
+import { WhisperingWoods } from './woods';
 import Phaser from 'phaser';
 import type { MapVariant } from '../../data/maps';
 import { GRID, regions, FOOTPRINT } from '../../data/visuals';
@@ -27,7 +29,7 @@ function dressScenery(
   layer: MapLayer,
   detail: Phaser.GameObjects.Graphics,
   id: MapVariant,
-  brook?: Willowbrook,
+  living?: LivingMap,
 ): void {
   layer.forEachTile((tile) => {
     if (!tile.visible || (tile.index !== CROWN && tile.index !== ROOF)) return;
@@ -59,7 +61,7 @@ function dressScenery(
     const cx = tile.pixelX + (width * GRID.tile) / 2;
     const base = tile.pixelY + height * GRID.tile;
     castShadow(detail, id, cx, base, width * GRID.tile, tree);
-    if (brook?.scenery(tree, cx, base, width * GRID.tile)) return;
+    if (living?.scenery(tree, cx, base, width * GRID.tile)) return;
     scene.add
       .image(cx, base, key)
       .setOrigin(0.5, 1)
@@ -111,22 +113,36 @@ export function dressGround(
   ground: MapLayer,
   obstacles: MapLayer,
   id: MapVariant,
-): Willowbrook | undefined {
-  const brook = id === 'willowbrook' ? new Willowbrook(scene, ground, obstacles) : undefined;
+): LivingMap | undefined {
+  const living =
+    id === 'willowbrook'
+      ? new Willowbrook(scene, ground, obstacles)
+      : id === 'whispering-woods'
+        ? new WhisperingWoods(scene, ground, obstacles)
+        : undefined;
   const detail = scene.add.graphics();
-  if (!brook) scatterDetail(scene, ground, obstacles, detail, id);
-  dressScenery(scene, obstacles, detail, id, brook);
+  caveMouth(scene, ground, obstacles);
+  if (!living) scatterDetail(ground, obstacles, detail, id);
+  dressScenery(scene, obstacles, detail, id, living);
   // Bake the hundreds of small marks once instead of tessellating them every frame.
   const key = 'ground-detail-' + scene.sys.settings.key;
   detail.generateTexture(key, ground.width, ground.height);
   detail.destroy();
   scene.add.image(0, 0, key).setOrigin(0);
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.textures.remove(key));
-  return brook;
+  return living;
+}
+
+function caveMouth(scene: Phaser.Scene, ground: MapLayer, obstacles: MapLayer) {
+  ground.forEachTile(({ x, y, pixelX, pixelY, width, index }) => {
+    if (index !== MOUTH || ground.getTileAt(x - 1, y)?.index === MOUTH) return;
+    // Retain the physical side walls and the walkable three-tile exit between them.
+    for (const part of obstacles.getTilesWithin(x - 1, y, 5, 2)) part.visible = false;
+    scene.add.image(pixelX - width, pixelY, 'hollow-steps').setOrigin(0);
+  });
 }
 
 function scatterDetail(
-  scene: Phaser.Scene,
   ground: MapLayer,
   obstacles: MapLayer,
   detail: Phaser.GameObjects.Graphics,
@@ -136,12 +152,6 @@ function scatterDetail(
   const palette = regions[id];
   ground.forEachTile((tile) => {
     const { x, y, pixelX: left, pixelY: top, index } = tile;
-    if (index === MOUTH && ground.getTileAt(x - 1, y)?.index !== MOUTH) {
-      // Retain the physical side walls and the walkable three-tile exit between them.
-      for (const part of obstacles.getTilesWithin(x - 1, y, 5, 2)) part.visible = false;
-      scene.add.image(left - tile.width, top, 'hollow-steps').setOrigin(0);
-      return;
-    }
     if (obstacles.getTileAt(x, y)) return;
     const px = left + random.between(3, 11),
       py = top + random.between(4, 12);

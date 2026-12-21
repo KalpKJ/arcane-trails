@@ -1,24 +1,19 @@
 import { regions } from '../../data/visuals';
 import Phaser from 'phaser';
-import { breeze, elevations } from '../../data/willowbrook';
+import { elevations } from '../../data/willowbrook';
 import type { Npc } from '../../entities/Npc';
 import { TextureKey } from '../../assets';
+import { LivingMap, type Layer } from './living';
 
-type Layer = Phaser.Tilemaps.TilemapLayer | Phaser.Tilemaps.TilemapGPULayer;
 const round = Math.round;
 
-/** Scene-local art for both normal play and Bram's cutaway. The scene clock owns the
- * single update loop, including pause, slow frames and teardown on map changes. */
-export class Willowbrook {
-  private readonly motions: ((seconds: number) => void)[] = [];
+/** The village: art for both normal play and Bram's cutaway. */
+export class Willowbrook extends LivingMap {
   private beds = 0;
   private readonly doors: Phaser.Types.Tilemaps.TiledObject[];
 
-  constructor(
-    private scene: Phaser.Scene,
-    ground: Layer,
-    obstacles: Layer,
-  ) {
+  constructor(scene: Phaser.Scene, ground: Layer, obstacles: Layer) {
+    super(scene, 'brook-');
     this.doors = ground.tilemap.filterObjects('Objects', (o) => o.type === 'door') ?? [];
     ground.setVisible(false);
     scene.add.image(0, 0, 'brook-ground').setOrigin(0).setDepth(-1);
@@ -39,40 +34,9 @@ export class Willowbrook {
       this.plant('tuft' + type, x, y, 2);
     });
     this.wildlife();
-    let tick = 0;
-    scene.time.addEvent({
-      delay: 1000 / 12,
-      loop: true,
-      callback: () => {
-        const t = ++tick / 12;
-        for (const fn of this.motions) fn(t);
-      },
-    });
   }
 
-  private image(name: string, x: number, y: number, depth: number) {
-    return this.scene.add.image(x, y, 'brook-' + name, 0).setDepth(depth);
-  }
-
-  private plant(name: string, x: number, y: number, depth: number) {
-    const plant = this.image(name, x, y, depth).setOrigin(0.5, 1);
-    let last = 0;
-    this.motions.push((t) => {
-      if (
-        this.scene.cameras.main.worldView.contains(x, y - 8) ||
-        name.startsWith('oak') ||
-        name.startsWith('garden')
-      ) {
-        const frame = breeze(t, x, y);
-        if (last !== frame) {
-          plant.setFrame(frame);
-          last = frame;
-        }
-      }
-    });
-  }
-
-  landmark(name: string, x: number, y: number) {
+  override landmark(name: string, x: number, y: number) {
     if (name === 'herbs') {
       this.plant('garden' + (this.beds++ % 2), x, y, y - 1);
       return true;
