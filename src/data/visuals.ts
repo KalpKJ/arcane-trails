@@ -39,7 +39,7 @@ interface Palette {
 
 const hearth = { shade: 0x301c2c, edge: 0xb66a41, accent: 0xffda89, contact: 0.27, detail: 0 };
 export const regions: Record<MapVariant, Palette> = {
-  willowbrook: { shade: 0x203432, edge: 0xb5d661, accent: 0xffdd72, contact: 0.33, detail: 0.26 },
+  willowbrook: { shade: 0x203432, edge: 0xb5d661, accent: 0xffdd72, contact: 0.33, detail: 0.135 },
   'whispering-woods': {
     shade: 0x101d30,
     edge: 0x77ae76,

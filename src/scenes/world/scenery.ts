@@ -1,10 +1,9 @@
+import { Willowbrook } from './willowbrook';
 import Phaser from 'phaser';
 import type { MapVariant } from '../../data/maps';
 import { GRID, regions, FOOTPRINT } from '../../data/visuals';
 
 export const SCENERY = [
-  'spring',
-  'herbs',
   'well',
   'snag-1',
   'snag-2',
@@ -28,6 +27,7 @@ function dressScenery(
   layer: MapLayer,
   detail: Phaser.GameObjects.Graphics,
   id: MapVariant,
+  brook?: Willowbrook,
 ): void {
   layer.forEachTile((tile) => {
     if (!tile.visible || (tile.index !== CROWN && tile.index !== ROOF)) return;
@@ -59,6 +59,7 @@ function dressScenery(
     const cx = tile.pixelX + (width * GRID.tile) / 2;
     const base = tile.pixelY + height * GRID.tile;
     castShadow(detail, id, cx, base, width * GRID.tile, tree);
+    if (brook?.scenery(tree, cx, base, width * GRID.tile)) return;
     scene.add
       .image(cx, base, key)
       .setOrigin(0.5, 1)
@@ -110,8 +111,27 @@ export function dressGround(
   ground: MapLayer,
   obstacles: MapLayer,
   id: MapVariant,
-): void {
+): Willowbrook | undefined {
+  const brook = id === 'willowbrook' ? new Willowbrook(scene, ground, obstacles) : undefined;
   const detail = scene.add.graphics();
+  if (!brook) scatterDetail(scene, ground, obstacles, detail, id);
+  dressScenery(scene, obstacles, detail, id, brook);
+  // Bake the hundreds of small marks once instead of tessellating them every frame.
+  const key = 'ground-detail-' + scene.sys.settings.key;
+  detail.generateTexture(key, ground.width, ground.height);
+  detail.destroy();
+  scene.add.image(0, 0, key).setOrigin(0);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.textures.remove(key));
+  return brook;
+}
+
+function scatterDetail(
+  scene: Phaser.Scene,
+  ground: MapLayer,
+  obstacles: MapLayer,
+  detail: Phaser.GameObjects.Graphics,
+  id: MapVariant,
+) {
   const random = new Phaser.Math.RandomDataGenerator(['trail-edges', id]);
   const palette = regions[id];
   ground.forEachTile((tile) => {
@@ -176,11 +196,4 @@ export function dressGround(
       detail.fillStyle(palette.edge, 0.5).fillRect(px, py, 3, 1);
     }
   });
-  dressScenery(scene, obstacles, detail, id);
-  // Bake the hundreds of small marks once instead of tessellating them every frame.
-  const key = 'ground-detail-' + scene.sys.settings.key;
-  detail.generateTexture(key, ground.width, ground.height);
-  detail.destroy();
-  scene.add.image(0, 0, key).setOrigin(0);
-  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.textures.remove(key));
 }

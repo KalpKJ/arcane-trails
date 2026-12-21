@@ -1,3 +1,4 @@
+import type { Willowbrook } from './world/willowbrook';
 import { footing, regions } from '../data/visuals';
 import Phaser from 'phaser';
 import { SoundKey, TextureKey, TILESET_NAME } from '../assets';
@@ -159,6 +160,7 @@ export class WorldScene extends Phaser.Scene {
     if (!ground || !obstacles) throw new Error(`Map ${this.mapId} is missing a tile layer`);
     ground.setCollisionByProperty({ collides: true });
     obstacles.setCollisionByProperty({ collides: true });
+    let brook: Willowbrook | undefined;
     const room = 'room-' + this.variant;
     if (this.textures.exists(room)) {
       ground.setVisible(false);
@@ -168,9 +170,9 @@ export class WorldScene extends Phaser.Scene {
         this.add.image(192, 102, 'counter').setOrigin(0).setDepth(128);
       }
     } else {
-      dressGround(this, ground, obstacles, this.variant);
+      brook = dressGround(this, ground, obstacles, this.variant);
     }
-    landmarks(this, map, obstacles, this.variant);
+    landmarks(this, map, obstacles, this.variant, brook);
     this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
 
     this.spawnPoint = this.findSpawnPoint(map, spawnName);
@@ -179,6 +181,7 @@ export class WorldScene extends Phaser.Scene {
     this.enemies = this.createEnemies(map);
     this.chests = this.createChests(map);
     this.npcs = this.createNpcs(map);
+    brook?.daily(this.npcs);
     this.markers = new Map(
       this.objectsOfType(map, 'marker').map((obj) => [obj.name, { x: obj.x ?? 0, y: obj.y ?? 0 }]),
     );

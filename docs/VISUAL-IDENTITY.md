@@ -19,7 +19,7 @@ preserving the same field of view.
 | Hero     | 48 × 48 frame, roughly 37–40 px tall standing | 14 × 12 body at (17, 30)                            |
 | Villager | Same frame, children roughly 21–24 px tall    | 14 × 8 body at (17, 34)                             |
 | Chest    | Two 32 × 32 frames side by side               | 16 × 30 body at (8, 2)                              |
-| Oak      | 44 × 62 with overhanging leaves               | 2 × 3 tiles, 2 × 2 where the road cuts the last row |
+| Oak      | 56 × 72 in Willowbrook, 44 × 62 elsewhere     | 2 × 3 tiles, 2 × 2 where the road cuts the last row |
 | House    | 128, 144 or 192 px wide × 106 high            | 8, 9 or 12 tiles across, 6 deep                     |
 
 Count rows from zero. On a new standing figure, place the soles on row **41** and leave the
@@ -39,7 +39,7 @@ The last column is the chance of adding a tuft or chip on a free, plain tile.
 
 | Region                     | Shadow    | Edge      | Accent    | Contact | Extra detail |
 | -------------------------- | --------- | --------- | --------- | ------- | ------------ |
-| Willowbrook                | `#203432` | `#B5D661` | `#FFDD72` | 33%     | 26%          |
+| Willowbrook                | `#203432` | `#B5D661` | `#FFDD72` | 33%     | 13.5%        |
 | Whispering Woods           | `#101D30` | `#77AE76` | `#94E9D6` | 36%     | 30%          |
 | Glade before the incident  | `#1C3733` | `#C5DF89` | `#FFEFBE` | 30%     | 24%          |
 | Glade aftermath            | `#201A30` | `#8F94AD` | `#E4E2DB` | 31%     | 0%           |
@@ -79,6 +79,31 @@ labels (8 px). Keep the hero visible between the status and quest panels.
 
 Draw action icons at 20 px. Show a lock until the player learns the action, then reveal
 the bound key. For dialogue, centre the top 28 × 27 px crop on a 56 px plate at 2×.
+
+## Willowbrook as a reference
+
+Stand still for ten seconds at each of these spots with `?dev=village`.
+
+- **Guild Hall.** A gust travels between the grass and the crowns. Smoke separates into
+  fading puffs above the chimney. Mira occasionally looks up from her ledger.
+- **Plaza.** The water follows arcs into the basin and ripples spread where it lands.
+  Hessa tosses crumbs to a robin. The gold inlay stays quiet around the water.
+- **Home.** The two beds have different blossoms, with short flights between plants.
+  Stand north of the cottage to see the smoke against the trees.
+
+For another region, choose a local landmark, a repeating natural motion and a personal
+habit for a resident. Vary their timing. Keep routes visible and anchor moving parts to
+a fixed base. Check the result in motion with the HUD visible at the normal camera zoom.
+
+[Willowbrook's scene code](../src/scenes/world/willowbrook.ts) shares one 12 Hz scene
+clock across its decorative animation. The clock pauses with the scene and resets on exit.
+The [strip sizes and wind](../src/data/willowbrook.ts) are independent of character timing.
+The [art source](../tools/willowbrook/index.mjs) uses the existing local pixel tools.
+
+Run `npm run assets:willowbrook` after changing the village ground, fountain position
+or art source. It reads the Tiled map and writes only `public/assets/willowbrook/`.
+Check the hand-drawn paths in `meadow.mjs` when moving doors. Commit the rebuilt PNGs
+with their source. The map remains authoritative for collision.
 
 ## Check a change
 

@@ -1,3 +1,4 @@
+import type { Willowbrook } from './willowbrook';
 import { regions } from '../../data/visuals';
 import { castShadow } from './scenery';
 import Phaser from 'phaser';
@@ -13,7 +14,8 @@ export function landmarks(
   scene: Phaser.Scene,
   map: Phaser.Tilemaps.Tilemap,
   layer: Layer,
-  id: MapVariant = 'willowbrook',
+  id: MapVariant,
+  brook?: Willowbrook,
 ): void {
   const shadows = scene.add.graphics();
   for (const obj of map.filterObjects('Objects', (o) => o.type === 'landmark') ?? []) {
@@ -28,27 +30,11 @@ export function landmarks(
     const cx = x + width / 2,
       base = y + height;
     if (name !== 'herbs') castShadow(shadows, id, cx, base, width, true);
+    if (brook?.landmark(name, cx, base)) continue;
     scene.add
       .image(cx, base, name)
       .setOrigin(0.5, 1)
       .setDepth(base - 1);
-    if (name === 'spring') {
-      for (let i = 0; i < 12; i++) {
-        const side = i % 2 ? -1 : 1;
-        const drop = scene.add
-          .rectangle(cx + side * (19 + (i % 5)), base - 39, 1, 3, 0xe1ffff)
-          .setDepth(base);
-        scene.tweens.add({
-          targets: drop,
-          y: base - 22,
-          alpha: 0.15,
-          duration: 430 + i * 17,
-          delay: 80 * i,
-          ease: 'Quad.easeIn',
-          repeat: -1,
-        });
-      }
-    }
   }
 }
 
