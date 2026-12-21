@@ -1,0 +1,89 @@
+# Arcane Trails · Visual identity
+
+Build each scene around a readable silhouette. In Willowbrook, golden light catches the grass
+and the edges of roofs. On the eastern road the greens cool, and the brightest colours in the
+woods belong to magic. Keep paths quiet enough to follow even with the HUD open.
+
+Use [the shared values](../src/data/visuals.ts) for new work. Change those values and this
+guide together. [Visual tasks](VISUAL-TASKS.md) lists individual art requests.
+
+## Scale and alignment
+
+The view is **480 × 270**. One world pixel is one painted pixel. Use transparent PNGs, hard
+edges and 16 × 16 tiles. Draw scenery at its final size. Keep movement continuous in physics
+and round at draw time. The camera's integer 2–4× zoom gives type a sharper raster while
+preserving the same field of view.
+
+| Subject  | Art at 1×                                     | Placement and solid area                            |
+| -------- | --------------------------------------------- | --------------------------------------------------- |
+| Hero     | 48 × 48 frame, roughly 37–40 px tall standing | 14 × 12 body at (17, 30)                            |
+| Villager | Same frame, children roughly 21–24 px tall    | 14 × 8 body at (17, 34)                             |
+| Chest    | Two 32 × 32 frames side by side               | 16 × 30 body at (8, 2)                              |
+| Oak      | 44 × 62 with overhanging leaves               | 2 × 3 tiles, 2 × 2 where the road cuts the last row |
+| House    | 128, 144 or 192 px wide × 106 high            | 8, 9 or 12 tiles across, 6 deep                     |
+
+Count rows from zero. On a new standing figure, place the soles on row **41** and leave the
+six rows below clear. The body ends at y = 42. Use the body bottom for ground contact even
+when existing NPC art varies slightly. Keep the same baseline through every hero pose.
+
+Anchor houses and trees at the bottom centre of the underlying tiles. Draw them at depth
+one pixel above their base in the sort order. Retain the Tiled collision layer beneath the
+art. Let the crown and eaves overhang. When changing a sprite, walk around it from four
+directions with `?debug` and check doorways, narrow paths and chest access.
+
+## Regional colour and texture
+
+Sample midtones from the local tiles. Pick shadow, lit edge and occasional bright detail
+from the same row. The contact column sets the strength of the shadow under a figure.
+The last column is the chance of adding a tuft or chip on a free, plain tile.
+
+| Region                     | Shadow    | Edge      | Accent    | Contact | Extra detail |
+| -------------------------- | --------- | --------- | --------- | ------- | ------------ |
+| Willowbrook                | `#203432` | `#B5D661` | `#FFDD72` | 33%     | 26%          |
+| Whispering Woods           | `#101D30` | `#77AE76` | `#94E9D6` | 36%     | 30%          |
+| Glade before the incident  | `#1C3733` | `#C5DF89` | `#FFEFBE` | 30%     | 24%          |
+| Glade aftermath            | `#201A30` | `#8F94AD` | `#E4E2DB` | 31%     | 0%           |
+| Whisperroot Hollow         | `#100E21` | `#8392A8` | `#60FFDB` | 38%     | 18%          |
+| Old Well                   | `#1A0D27` | `#68818A` | `#FF2489` | 35%     | 0%           |
+| Houses, supplies and Guild | `#301C2C` | `#B66A41` | `#FFDA89` | 27%     | 0%           |
+
+- Light comes from the upper left. Cast stepped shadows towards the lower right. Use 17%
+  opacity with an 18% core for trees and 19% with a 26% core for buildings.
+- Centre a short pool one pixel above each body's bottom. Multiply contact by 0.70 for
+  the pool and 0.65 for the overlapping core. Both fade with the sprite.
+- Scatter in small groups, leaving at least two thirds of plain ground undecorated on
+  average. Seed by map and bake once on entry. Reserve flowers for occasional clusters.
+  Keep the aftermath bare and preserve the darkness of the well until the light spell.
+
+## Motion
+
+Sheet rows face down, left, right and up. Draw left and right separately.
+
+| Clip        | Poses per direction                      | Timing                                                            |
+| ----------- | ---------------------------------------- | ----------------------------------------------------------------- |
+| Walk        | Stand, step A, step B                    | Play 1, 0, 2, 0 at 8 fps                                          |
+| Run         | 8                                        | 13 fps                                                            |
+| Hero attack | 6                                        | 16 fps, 375 ms within the 380 ms recovery                         |
+| Breathing   | Stand and a generated 1 px shoulder lift | 10 fps base with extra holds of 2700 ms at rest and 720 ms raised |
+
+Stagger the resting pose by 147 ms per sheet. Keep the neck and shoulders above the
+25 px split and hold the lower body still.
+
+## Interface
+
+Use ink `#101524`, inset `#1C263A`, brass `#997544`, gold `#E8C46A`, paper `#F2EAD3` and
+muted text `#B4B3CF`. Use [panel and windowPanel](../src/ui/panel.ts) for 1 px rules.
+Save bright gold for names, corners, focus and actions. Start with an 8 px margin and
+4 px gaps. Use Alegreya for headings (16 px) and Rubik for dialogue (10 px) and short
+labels (8 px). Keep the hero visible between the status and quest panels.
+
+Draw action icons at 20 px. Show a lock until the player learns the action, then reveal
+the bound key. For dialogue, centre the top 28 × 27 px crop on a 56 px plate at 2×.
+
+## Check a change
+
+Run `npm run check`. [The art checks](../tools/visuals.test.mjs) read the shipped PNGs
+and maps directly. With `npm run dev`, compare `?dev=village`, `?dev=trial`, `?dev=herbalist`,
+`?dev=mire-heart`, `?dev=ambush` and `?dev=wolves-in-ash`. Check both classes, a small
+landscape window, and a return visit to the same map. Look for sliding feet, flickering
+decoration, scenery covering a doorway and text obscuring a target.

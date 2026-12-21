@@ -2,6 +2,7 @@
 
 For a second developer (and their AI) joining Arcane Trails. Read this once, top to bottom.
 It should take about ten minutes and it replaces having to ask.
+For art, animation or UI changes, follow the [visual identity guide](VISUAL-IDENTITY.md).
 
 ---
 

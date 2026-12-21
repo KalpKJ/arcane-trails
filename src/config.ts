@@ -1,9 +1,11 @@
+import { GRID } from './data/visuals';
+
 /** Design resolution. All scene layout and world framing is authored in these units. */
-export const GAME_WIDTH = 480;
-export const GAME_HEIGHT = 270;
+export const GAME_WIDTH = GRID.width;
+export const GAME_HEIGHT = GRID.height;
 
 /** Size of one map tile in pixels. All art is authored on this grid. */
-export const TILE_SIZE = 16;
+export const TILE_SIZE = GRID.tile;
 
 /**
  * How many real pixels the canvas uses per design pixel.

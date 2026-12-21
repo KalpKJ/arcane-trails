@@ -1,3 +1,5 @@
+import { regions } from '../../data/visuals';
+import { castShadow } from './scenery';
 import Phaser from 'phaser';
 import { TextureKey } from '../../assets';
 import type { Npc } from '../../entities/Npc';
@@ -7,7 +9,13 @@ import { GAME_WIDTH, GAME_HEIGHT, OVERLAY_ORIGIN } from '../../config';
 
 type Layer = Phaser.Tilemaps.TilemapLayer | Phaser.Tilemaps.TilemapGPULayer;
 
-export function landmarks(scene: Phaser.Scene, map: Phaser.Tilemaps.Tilemap, layer: Layer): void {
+export function landmarks(
+  scene: Phaser.Scene,
+  map: Phaser.Tilemaps.Tilemap,
+  layer: Layer,
+  id: MapVariant = 'willowbrook',
+): void {
+  const shadows = scene.add.graphics();
   for (const obj of map.filterObjects('Objects', (o) => o.type === 'landmark') ?? []) {
     const { x = 0, y = 0, width = 0, height = 0, name } = obj;
     for (const tile of layer.getTilesWithin(
@@ -19,6 +27,7 @@ export function landmarks(scene: Phaser.Scene, map: Phaser.Tilemaps.Tilemap, lay
       tile.visible = false;
     const cx = x + width / 2,
       base = y + height;
+    if (name !== 'herbs') castShadow(shadows, id, cx, base, width, true);
     scene.add
       .image(cx, base, name)
       .setOrigin(0.5, 1)
@@ -50,7 +59,9 @@ function playFetch(scene: Phaser.Scene, npcs: Npc[]) {
   if (!tam || !bree) return;
   const kids = [tam, bree];
   const dog = scene.add.image((tam.x + bree.x) / 2, tam.y + 16, 'pip').setOrigin(0.5, 1);
-  const shadow = scene.add.ellipse(dog.x, dog.y, 18, 5, 0x21182e, 0.35).setDepth(5);
+  const shadow = scene.add
+    .ellipse(dog.x, dog.y, 18, 5, regions.willowbrook.shade, regions.willowbrook.contact)
+    .setDepth(5);
   let wait = 0,
     index = 0;
   return (time: number, delta: number) => {
@@ -81,7 +92,7 @@ export function atmosphere(scene: Phaser.Scene, id: MapVariant, player: Player, 
   if (id === 'old-well') {
     const glow = scene.add
       .image(240, 78, TextureKey.LightGlow)
-      .setTint(0xff2489)
+      .setTint(regions[id].accent)
       .setAlpha(0.14)
       .setScale(0.52);
     scene.tweens.add({ targets: glow, alpha: 0.035, duration: 1550, yoyo: true, repeat: -1 });
@@ -92,13 +103,19 @@ export function atmosphere(scene: Phaser.Scene, id: MapVariant, player: Player, 
   const village = id === 'willowbrook';
   const play = village ? playFetch(scene, npcs) : undefined;
   const wash = scene.add
-    .rectangle(OVERLAY_ORIGIN.x, OVERLAY_ORIGIN.y, GAME_WIDTH, GAME_HEIGHT, 0x131544)
+    .rectangle(
+      OVERLAY_ORIGIN.x,
+      OVERLAY_ORIGIN.y,
+      GAME_WIDTH,
+      GAME_HEIGHT,
+      aftermath ? regions[id].shade : 0x121d42,
+    )
     .setOrigin(0)
     .setDepth(3000)
     .setScrollFactor(0);
   const light = scene.add
     .image(OVERLAY_ORIGIN.x + 95, OVERLAY_ORIGIN.y + 28, TextureKey.LightGlow)
-    .setTint(0xffdd80)
+    .setTint(regions[id].accent)
     .setScale(4, 3)
     .setScrollFactor(0)
     .setDepth(3001)
@@ -107,7 +124,7 @@ export function atmosphere(scene: Phaser.Scene, id: MapVariant, player: Player, 
     scene.add
       .image(0, 0, TextureKey.LightGlow)
       .setScrollFactor(0)
-      .setTint(aftermath ? 0xc3c9e6 : 0x75bbc5)
+      .setTint(aftermath ? regions[id].edge : 0x75bbc5)
       .setDepth(3001)
       .setScale(aftermath ? 3 : 2.4, aftermath ? 0.65 : 0.38)
       .setAlpha(0),
@@ -117,11 +134,8 @@ export function atmosphere(scene: Phaser.Scene, id: MapVariant, player: Player, 
   for (let i = 0; i < Math.ceil((bounds.width * bounds.height) / 12000); i++) {
     const x = random.between(0, bounds.width),
       y = random.between(0, bounds.height);
-    const warm = clearing || (village && x < 650);
-    const mote = scene.add
-      .rectangle(x, y, 2, 2, aftermath ? 0xe4e2db : warm ? 0xfff39d : 0x8af5e7)
-      .setAlpha(0)
-      .setDepth(3002);
+    const motePalette = village && x >= 650 ? regions['whispering-woods'] : regions[id];
+    const mote = scene.add.rectangle(x, y, 2, 2, motePalette.accent).setAlpha(0).setDepth(3002);
     scene.tweens.add({
       targets: mote,
       y: aftermath ? y + 39 : y - 21,
@@ -141,7 +155,7 @@ export function atmosphere(scene: Phaser.Scene, id: MapVariant, player: Player, 
         ? Phaser.Math.Clamp((player.x - 570) / 300, 0, 1) *
           Phaser.Math.Clamp(1 - Math.abs(player.y - 352) / 156, 0, 1)
         : 1;
-    wash.setAlpha(aftermath ? 0.16 : 0.39 * dusk);
+    wash.setAlpha(aftermath ? 0.16 : 0.32 * dusk);
     mist.forEach((bank, i) => {
       bank
         .setPosition(

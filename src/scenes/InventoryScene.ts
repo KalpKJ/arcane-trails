@@ -1,3 +1,4 @@
+import { diamond, glyph } from '../ui/glyphs';
 import Phaser from 'phaser';
 import { SoundKey, TextureKey } from '../assets';
 import { CLASSES } from '../data/classes';
@@ -14,17 +15,7 @@ import type { Player } from '../entities/Player';
 import { playSfx } from '../systems/audio';
 import { InputMap, type Action } from '../systems/InputMap';
 import { computeStats, type Stats } from '../systems/stats';
-import {
-  BRASS,
-  diamond,
-  frame,
-  glyph,
-  GOLD,
-  LINE,
-  MUTED,
-  PaperDoll,
-  TEXT_COLOUR,
-} from '../ui/inventoryArt';
+import { BRASS, frame, GOLD, LINE, MUTED, PaperDoll, TEXT_COLOUR } from '../ui/inventoryArt';
 import { keyFor } from '../ui/keys';
 import {
   groupBag,

@@ -1,3 +1,4 @@
+import { BODY } from '../data/visuals';
 import Phaser from 'phaser';
 import { TextureKey } from '../assets';
 import type { ItemId } from '../data/items';
@@ -29,7 +30,8 @@ export class Chest extends Phaser.Physics.Arcade.Sprite {
     super(scene, x, y, TextureKey.Chest, Frame.Closed);
     scene.add.existing(this);
     scene.physics.add.existing(this, true);
-    this.body.setSize(16, 30).setOffset(8, 2);
+    const box = BODY.chest;
+    this.body.setSize(box.width, box.height).setOffset(box.x, box.y);
     this.setDepth(this.body.bottom);
   }
 

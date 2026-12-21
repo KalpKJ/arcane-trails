@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import type { MapVariant } from '../../data/maps';
+import { GRID, regions, FOOTPRINT } from '../../data/visuals';
 
 export const SCENERY = [
   'spring',
@@ -21,11 +23,16 @@ export const SCENERY = [
 const CROWN = 25;
 const ROOF = 11;
 
-export function dressScenery(scene: Phaser.Scene, layer: MapLayer): void {
+function dressScenery(
+  scene: Phaser.Scene,
+  layer: MapLayer,
+  detail: Phaser.GameObjects.Graphics,
+  id: MapVariant,
+): void {
   layer.forEachTile((tile) => {
     if (!tile.visible || (tile.index !== CROWN && tile.index !== ROOF)) return;
     const tree = tile.index === CROWN;
-    let width = 2;
+    let width: number = FOOTPRINT.treeCols;
     if (!tree) {
       width = 1;
       while (layer.getTileAt(tile.x + width, tile.y)?.index === ROOF) width++;
@@ -35,7 +42,11 @@ export function dressScenery(scene: Phaser.Scene, layer: MapLayer): void {
       : 'house-' + width;
     if (!SCENERY.includes(key)) return;
     // The road cuts the trunk row off the last tree at each map entrance.
-    const height = tree ? (layer.getTileAt(tile.x, tile.y + 2)?.index === CROWN + 4 ? 3 : 2) : 6;
+    const height = tree
+      ? layer.getTileAt(tile.x, tile.y + FOOTPRINT.treeRows - 1)?.index === CROWN + 4
+        ? FOOTPRINT.treeRows
+        : FOOTPRINT.treeRows - 1
+      : FOOTPRINT.houseRows;
     const tiles = layer.getTilesWithin(tile.x, tile.y, width, height);
     if (
       tiles.length !== width * height ||
@@ -45,11 +56,44 @@ export function dressScenery(scene: Phaser.Scene, layer: MapLayer): void {
     )
       return;
     for (const part of tiles) part.visible = false;
+    const cx = tile.pixelX + (width * GRID.tile) / 2;
+    const base = tile.pixelY + height * GRID.tile;
+    castShadow(detail, id, cx, base, width * GRID.tile, tree);
     scene.add
-      .image(tile.pixelX + (width * tile.width) / 2, tile.pixelY + height * tile.height, key)
+      .image(cx, base, key)
       .setOrigin(0.5, 1)
-      .setDepth(tile.pixelY + height * tile.height - 1);
+      .setDepth(base - 1);
   });
+}
+
+/** Upper-left sun. The outline grows in whole-pixel steps away from the base.
+ * Drawn on the ground, so the extra reach never blocks a path or dims a character. */
+export function castShadow(
+  g: Phaser.GameObjects.Graphics,
+  id: MapVariant,
+  cx: number,
+  base: number,
+  width: number,
+  round: boolean,
+) {
+  const { shade } = regions[id];
+  if (round) {
+    g.fillStyle(shade, 0.17);
+    const radius = Math.round(width * 0.61);
+    for (let row = -4; row <= 4; row++) {
+      const w = Math.round(radius * Math.sqrt(1 - (row / 4.6) ** 2));
+      g.fillRect(cx + 8 - w + row, base + row * 2, 2 * w, 2);
+    }
+    g.fillStyle(shade, 0.18)
+      .fillRect(cx - 8, base - 2, 23, 4)
+      .fillRect(cx - 5, base + 2, 17, 1);
+  } else {
+    const left = cx - width / 2;
+    g.fillStyle(shade, 0.19);
+    for (let y = 0; y < 9; y++) g.fillRect(left + 2 + y, base + y - 2, width - 4, 1);
+    g.fillRect(left + width - 3, base - 42, 4, 40).fillRect(left + width + 1, base - 38, 4, 36);
+    g.fillStyle(shade, 0.26).fillRect(left + 4, base - 2, width - 8, 4);
+  }
 }
 
 type MapLayer = Phaser.Tilemaps.TilemapLayer | Phaser.Tilemaps.TilemapGPULayer;
@@ -61,9 +105,15 @@ const GRASS = 1,
   MOUTH = 22;
 
 /** Scatter small details once per map, so the 16px texture doesn't repeat in lockstep. */
-export function dressGround(scene: Phaser.Scene, ground: MapLayer, obstacles: MapLayer): void {
+export function dressGround(
+  scene: Phaser.Scene,
+  ground: MapLayer,
+  obstacles: MapLayer,
+  id: MapVariant,
+): void {
   const detail = scene.add.graphics();
-  const random = new Phaser.Math.RandomDataGenerator(['trail-edges']);
+  const random = new Phaser.Math.RandomDataGenerator(['trail-edges', id]);
+  const palette = regions[id];
   ground.forEachTile((tile) => {
     const { x, y, pixelX: left, pixelY: top, index } = tile;
     if (index === MOUTH && ground.getTileAt(x - 1, y)?.index !== MOUTH) {
@@ -76,13 +126,24 @@ export function dressGround(scene: Phaser.Scene, ground: MapLayer, obstacles: Ma
     const px = left + random.between(3, 11),
       py = top + random.between(4, 12);
     if (index === GRASS) {
-      if (random.frac() < 0.22) {
-        detail.fillStyle(0x315e38, 0.56).fillRect(px - 2, py, 6, 1);
-        for (let i = -1; i <= 1; i++) {
-          const h = random.between(1, 3);
-          detail.fillStyle(0x3a7039).fillRect(px + i * 2, py - h, 1, h);
-          detail.fillStyle(0x9ebf58).fillRect(px + i * 2 + i, py - h, 1, 1);
-        }
+      if (random.frac() >= palette.detail) return;
+      // Short broken patches read as a cluster, leaving most of the lawn quiet.
+      const flower = random.frac() < 0.14;
+      detail
+        .fillStyle(palette.shade, 0.15)
+        .fillRect(px - 4, py, 10, 2)
+        .fillRect(px - 2, py - 1, 5, 1);
+      for (let i = -1; i <= 1; i++) {
+        const h = random.between(1, 4);
+        const tip = px + i * 3;
+        detail.fillStyle(palette.shade, 0.52).fillRect(px + i * 2, py - h + 1, 1, h);
+        detail.fillStyle(palette.edge, 0.86).fillRect(tip, py - h, 1, 2);
+        if (flower && i !== 1)
+          detail
+            .fillStyle(palette.accent)
+            .fillRect(tip - 1, py - h - 1, 2, 2)
+            .fillStyle(0xfff6d8)
+            .fillRect(tip, py - h - 2, 1, 2);
       }
       return;
     }
@@ -99,24 +160,25 @@ export function dressGround(scene: Phaser.Scene, ground: MapLayer, obstacles: Ma
           const d = random.between(1, 3);
           const u = left + (dx === 0 ? i : dx > 0 ? 16 - d : 0);
           const v = top + (dy === 0 ? i : dy > 0 ? 16 - d : 0);
-          detail.fillStyle(0x547139).fillRect(u, v, dx === 0 ? 2 : d, dy === 0 ? 2 : d);
-          detail.fillStyle(0x619449).fillRect(u, v, 2, 1);
+          detail.fillStyle(palette.shade, 0.45).fillRect(u, v, dx === 0 ? 2 : d, dy === 0 ? 2 : d);
+          detail.fillStyle(palette.edge, 0.63).fillRect(u, v, 2, 1);
         }
       }
       if (random.frac() < 0.25) {
         detail.fillStyle(0x44332f, 0.38).fillRect(px, py, 4, 2);
         detail.fillStyle(0xdbc296, 0.7).fillRect(px, py, 3, 1);
       }
-    } else if ((index === CAVE_FLOOR || index === MOSS) && random.frac() < 0.18) {
+    } else if ((index === CAVE_FLOOR || index === MOSS) && random.frac() < palette.detail) {
       detail
-        .fillStyle(0x262638, 0.6)
+        .fillStyle(palette.shade, 0.6)
         .fillRect(px - 2, py, 8, 2)
         .fillRect(px, py - 1, 4, 4);
-      detail.fillStyle(0x8392a8, 0.5).fillRect(px, py, 3, 1);
+      detail.fillStyle(palette.edge, 0.5).fillRect(px, py, 3, 1);
     }
   });
+  dressScenery(scene, obstacles, detail, id);
   // Bake the hundreds of small marks once instead of tessellating them every frame.
-  const key = 'ground-detail';
+  const key = 'ground-detail-' + scene.sys.settings.key;
   detail.generateTexture(key, ground.width, ground.height);
   detail.destroy();
   scene.add.image(0, 0, key).setOrigin(0);

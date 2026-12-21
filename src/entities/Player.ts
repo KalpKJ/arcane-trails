@@ -1,3 +1,4 @@
+import { BODY } from '../data/visuals';
 import Phaser from 'phaser';
 import { SoundKey, TextureKey } from '../assets';
 import { ABILITY_FLAG, type AttackDef, type ClassDef } from '../data/classes';
@@ -66,7 +67,7 @@ export interface SlotStatus {
   texture: string;
   /** The effect is currently running (e.g. the Light Orb is out). */
   active?: boolean;
-  /** Not learned yet: the slot is drawn as an empty socket and the action does nothing. */
+  /** Not learned yet: the slot is drawn with a lock and the action does nothing. */
   locked?: boolean;
 }
 
@@ -143,7 +144,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     // Collide with the feet only, so the head can overlap things "behind" the player.
     // Offsets are for the 48x48 character frame; the figure's feet sit around y=34-42.
-    this.body.setSize(14, 12).setOffset(17, 30);
+    const box = BODY.player;
+    this.body.setSize(box.width, box.height).setOffset(box.x, box.y);
     this.setCollideWorldBounds(true);
     this.play(characterAnim.idle(this.texture.key, this.facing));
   }

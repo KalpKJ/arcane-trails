@@ -88,6 +88,7 @@ do not invent lore:
 - [Glade story handoff](docs/GLADE.md) — living forest, saved Ashen Glade aftermath and music.
 - `docs/WORLD.md` — mythology, power system, regions, bestiary, the villains.
 - `docs/ART-BRIEF.md`, `docs/ART-PIPELINE.md` — what art is needed and how it is made.
+- [Visual identity](docs/VISUAL-IDENTITY.md) — shared proportions, palettes, animation, lighting, UI and collision rules.
 - `docs/VISUAL-TASKS.md` — the art queue, with the sprite spec and the prologue art contract.
 
 **The one rule that drives the design:** the player starts with their basic attack and nothing

@@ -1,3 +1,4 @@
+import { BODY } from '../data/visuals';
 import Phaser from 'phaser';
 import type { NpcDef } from '../data/npcs';
 import { OUTLINE, TEXT } from '../ui/text';
@@ -41,7 +42,8 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     // A wanderer needs a dynamic body to move at all; immovable and unpushable keeps it as
     // solid to the player as the ones that stand still.
     scene.physics.add.existing(this, def.wanderRadius === undefined);
-    this.body.setSize(14, 8).setOffset(17, 34);
+    const box = BODY.npc;
+    this.body.setSize(box.width, box.height).setOffset(box.x, box.y);
     if (def.wanderRadius !== undefined) {
       this.body.setImmovable(true);
       this.body.pushable = false;

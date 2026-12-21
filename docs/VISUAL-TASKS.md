@@ -8,10 +8,11 @@ make sprite sheets. Master style block and per-scene prompts live there too.
 
 ---
 
-## The character sheet spec (read once, applies to every person and animal)
+## Character sheets
 
-Every character in the game uses the same layout. Get this wrong and the engine will load it
-without complaining and animate garbage.
+Follow the [visual identity guide](VISUAL-IDENTITY.md) for proportions, palette, timing
+and ground contact. Use the following layout for walking people. Animals may have their
+own sheets.
 
 |             |                                                                     |
 | ----------- | ------------------------------------------------------------------- |
@@ -21,17 +22,9 @@ without complaining and animate garbage.
 | **Columns** | `stand`, `step A`, `step B` — in that order                         |
 | **Rows**    | `0 = facing down (front)`, `1 = left`, `2 = right`, `3 = up (back)` |
 
-Three constraints that are not obvious:
-
-1. **Left and right are separate rows, not mirrors.** Draw both. Row 1 faces screen-left.
-2. **The breathing idle is generated in code** by shifting the **top 25 px** of each frame down
-   by one pixel. So the character's head and shoulders must sit inside the top 25 px of the
-   frame, and the waist down must be below it, or breathing will shear them in half.
-3. **The figure stands at the bottom of the frame.** Feet near y=46; the engine sorts characters
-   by their feet and puts the contact shadow there.
-
-Anything that is not a character — props, tiles, scenery — has no fixed layout; just say what
-size you used.
+Draw left and right separately. The breathing pose lifts the top 25 px by one pixel.
+Set the soles on row 41 of a new figure, leaving the last six rows clear. The body ends
+at y = 42. Keep this baseline in every direction.
 
 ---
 
