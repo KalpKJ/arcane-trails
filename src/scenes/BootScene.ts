@@ -73,6 +73,12 @@ export class BootScene extends Phaser.Scene {
     }
     for (const id of ['root-crown', 'root-stump'])
       this.load.image(id, 'assets/sprites/' + id + '.png');
+    this.load.atlas(
+      'inventory-gear',
+      'assets/sprites/inventory.png',
+      'assets/sprites/inventory.json',
+    );
+    this.load.image('inventory-arch', 'assets/sprites/inventory-arch.png');
     this.load.image(TextureKey.WolfFallen, 'assets/sprites/wolf-fallen.png');
     // Item artwork, in both the sizes the game draws: 32px in the inventory and 20px
     // lying on the ground. Items with no art of their own fall back to a generated icon.

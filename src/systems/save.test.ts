@@ -67,6 +67,29 @@ describe('save round trip', () => {
 describe('parseSave', () => {
   const valid = () => JSON.parse(JSON.stringify(playedState().toSave())) as Record<string, unknown>;
 
+  it.each(['copper-ring', 'ember-ring', 'swift-charm', 'barbed-arrowheads', null])(
+    'upgrades a three-slot save with %s',
+    (accessory) => {
+      const old = {
+        ...valid(),
+        version: 2,
+        equipped: { weapon: 'longbow', armour: 'leather-armour', accessory },
+      };
+      const migrated = parseSave(old)!;
+      expect(migrated.version).toBe(3);
+      const state = GameState.fromSave(migrated);
+      expect(state.inventory.equippedIn('ring')?.id ?? null).toBe(
+        accessory?.endsWith('ring') ? accessory : null,
+      );
+      expect(state.inventory.equippedIn('necklace')?.id ?? null).toBe(
+        accessory?.endsWith('ring') ? null : accessory,
+      );
+      expect(state.inventory.equippedIn('boots')?.id).toBe('walking-boots');
+      expect(state.inventory.equippedIn('armour')?.id).toBe('leather-armour');
+      expect(state.inventory.items).toEqual(playedState().inventory.items);
+      expect(state.toSave().equipped).toEqual(migrated.equipped);
+    },
+  );
   it('rejects junk and other versions', () => {
     expect(parseSave(null)).toBeNull();
     expect(parseSave('save')).toBeNull();

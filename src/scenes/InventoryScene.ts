@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
-import { SoundKey } from '../assets';
-import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { SoundKey, TextureKey } from '../assets';
 import { CLASSES } from '../data/classes';
 import {
   describeBonus,
@@ -9,316 +8,487 @@ import {
   isEquipment,
   type EquipSlot,
   type ItemDef,
-  type ItemId,
 } from '../data/items';
 import { iconForItem } from '../entities/Pickup';
 import type { Player } from '../entities/Player';
 import { playSfx } from '../systems/audio';
-import { InputMap } from '../systems/InputMap';
+import { InputMap, type Action } from '../systems/InputMap';
 import { computeStats, type Stats } from '../systems/stats';
+import {
+  BRASS,
+  diamond,
+  frame,
+  glyph,
+  GOLD,
+  LINE,
+  MUTED,
+  PaperDoll,
+  TEXT_COLOUR,
+} from '../ui/inventoryArt';
+import { keyFor } from '../ui/keys';
+import {
+  groupBag,
+  sectionName,
+  SECTIONS,
+  type Section,
+  COLUMNS,
+  moveCursor,
+  PAGE_SIZE,
+  SLOT_COUNT,
+  tryOn,
+} from '../ui/loadout';
 import { OUTLINE, TEXT } from '../ui/text';
 import type { WorldScene } from './WorldScene';
-import { windowPanel } from '../ui/panel';
 
-// Clear of the window frame's 19px border, with rows tall enough for the item artwork.
-const LEFT = 18;
-const RIGHT = 250;
-/** Tall enough for the item artwork to sit in a row without touching the one above. */
-const ROW_HEIGHT = 18;
-const EQUIPPED_TOP = 46;
-const BAG_TOP = EQUIPPED_TOP + 3 * ROW_HEIGHT + 18;
-const BAG_VISIBLE_ROWS = 8;
-const LIST_WIDTH = 214;
-/** The list shows the small icon; the detail panel has room for the art as drawn. */
-const LIST_ICON = 'ground';
-
-const SLOT_LABELS: Record<EquipSlot, string> = {
-  weapon: 'Weapon',
-  armour: 'Armour',
-  accessory: 'Accessory',
+const GOOD = '#87e8b5',
+  BAD = '#ff9391';
+const sockets: Record<EquipSlot, { x: number; y: number; label: string }> = {
+  weapon: { x: 165, y: 51, label: 'Weapon' },
+  necklace: { x: 165, y: 87, label: 'Necklace' },
+  gloves: { x: 165, y: 123, label: 'Gloves' },
+  ring: { x: 165, y: 159, label: 'Ring' },
+  head: { x: 315, y: 51, label: 'Helm / Hood' },
+  armour: { x: 315, y: 87, label: 'Torso' },
+  pants: { x: 315, y: 123, label: 'Pants' },
+  boots: { x: 315, y: 159, label: 'Boots' },
 };
+const cell = (i: number) => ({ x: 377 + (i % COLUMNS) * 31, y: 94 + Math.floor(i / COLUMNS) * 31 });
+const tabs = ['Gear', 'Loot', 'Quest'];
+const slotName = (item: ItemDef) =>
+  isEquipment(item) ? sockets[item.slot].label : item.kind === 'key' ? 'Key item' : 'Material';
 
-/** The line under an item's name: what slot it fills, or that it fills none. */
-function kindLabel(item: ItemDef): string {
-  if (!isEquipment(item)) return item.kind === 'key' ? 'Key item' : 'Material';
-  const slot = SLOT_LABELS[item.slot];
-  if (item.weaponType) return `${slot} (${item.weaponType})`;
-  return item.forClass ? `${slot} - ${CLASSES[item.forClass].name} only` : slot;
-}
-
-type Row =
-  { kind: 'equipped'; slot: EquipSlot; item: ItemDef | null } | { kind: 'bag'; id: ItemId };
-
-const GOOD = '#8fe07a';
-const BAD = '#ff7a7a';
-const MUTED = '#9a90b0';
-
-/** Pause-screen inventory: see equipped gear and the bag, compare stats and equip items. */
 export class InventoryScene extends Phaser.Scene {
   private controls!: InputMap;
   private player!: Player;
+  private model!: PaperDoll;
   private content!: Phaser.GameObjects.Container;
+  private art!: Phaser.GameObjects.Graphics;
   private selected = 0;
-  private bagScroll = 0;
+  private section: Section = 'weapon';
+  private lastGear: EquipSlot = 'weapon';
+  private groups!: ReturnType<typeof groupBag>;
+  private cells: Phaser.GameObjects.Zone[] = [];
+  private get bag() {
+    return this.groups.get(this.section) ?? [];
+  }
   private message = '';
 
   constructor() {
     super('Inventory');
   }
 
-  create(): void {
+  create() {
     this.player = (this.scene.get('World') as WorldScene).getPlayer();
     this.controls = new InputMap(this);
-    this.selected = 0;
-    this.bagScroll = 0;
-    this.message = '';
+    this.lastGear = 'weapon';
+    this.cells = [];
     this.input.setDefaultCursor('default');
-
-    windowPanel(this, 0, 0, GAME_WIDTH, GAME_HEIGHT);
-    this.add.rectangle(RIGHT - 10, 30, 1, GAME_HEIGHT - 60, 0x5a5070).setOrigin(0);
-    this.add.text(LEFT, 10, 'Inventory', { ...TEXT.title, ...OUTLINE, color: '#e8c46a' });
-    this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT - 14, 'W/S select   Enter or click equip   I/Esc close', {
-        ...TEXT.small,
-        color: MUTED,
-      })
-      .setOrigin(0.5, 0);
+    frame(this);
+    this.model = new PaperDoll(this, this.player.classDef.id);
+    this.art = this.add.graphics();
     this.content = this.add.container(0, 0);
-
-    // Start on the first bag item if there is one, since that's what can be equipped.
-    if (this.player.inventory.items.length > 0) this.selected = EQUIP_SLOTS.length;
+    this.bindPointer();
+    // The developer menu can add items while this scene is paused.
+    this.events.on(Phaser.Scenes.Events.RESUME, this.refresh, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      this.events.off(Phaser.Scenes.Events.RESUME, this.refresh, this),
+    );
+    this.groups = groupBag(this.player.inventory.items);
+    this.showSection(SECTIONS.find((s) => this.groups.has(s)) ?? 'weapon');
+  }
+  private refresh() {
+    this.groups = groupBag(this.player.inventory.items);
+    this.showSection(this.section);
+  }
+  private showSection(section: Section) {
+    if (section !== 'material' && section !== 'key') this.lastGear = section;
+    this.section = section;
+    this.cells.forEach((zone, index) => {
+      if (index < this.bag.length) zone.setInteractive();
+      else zone.disableInteractive();
+    });
+    if (this.section === 'material' || this.section === 'key')
+      this.selected = this.bag.length ? SLOT_COUNT : -1;
+    else this.selected = EQUIP_SLOTS.indexOf(this.section);
+    this.message = '';
     this.render();
   }
 
-  override update(): void {
+  override update() {
     this.controls.update();
-    if (this.controls.justPressed('inventory') || this.controls.justPressed('pause')) {
+    const pressed = (action: Action) => this.controls.justPressed(action);
+    if (pressed('inventory') || pressed('pause')) {
       this.close();
       return;
     }
-    if (this.controls.justPressed('up')) this.moveSelection(-1);
-    if (this.controls.justPressed('down')) this.moveSelection(1);
+    const dx = Number(pressed('right')) - Number(pressed('left'));
+    const dy = Number(pressed('down')) - Number(pressed('up'));
+    if (pressed('potion')) this.cycle(-1);
+    else if (pressed('ability1') && !this.controls.mouseAimFor('ability1')) this.cycle(1);
+    else if (dx || dy)
+      this.select(
+        this.selected < 0
+          ? EQUIP_SLOTS.indexOf(this.lastGear)
+          : moveCursor(this.selected, this.bag.length, dx, dy, this.lastGear),
+      );
+    // Pointer clicks act only on their own hit target, never the last highlighted item.
     if (
-      this.controls.justPressed('confirm') ||
-      this.controls.justPressed('interact') ||
-      this.controls.justPressed('attack')
-    ) {
-      this.equipSelected();
+      pressed('confirm') ||
+      pressed('interact') ||
+      (pressed('attack') && !this.controls.mouseAimFor('attack'))
+    )
+      this.activate();
+  }
+
+  private bindPointer() {
+    const zone = (x: number, y: number, w: number, h: number, click: () => void) => {
+      const area = this.add.zone(x, y, w, h).setInteractive({ useHandCursor: true });
+      area.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+        if (pointer.leftButtonDown()) click();
+      });
+      return area;
+    };
+    EQUIP_SLOTS.forEach((slot, index) => {
+      const { x, y } = sockets[slot];
+      zone(x, y + 4, 54, 35, () => this.select(index));
+    });
+    for (let i = 0; i < PAGE_SIZE; i++) {
+      const { x, y } = cell(i);
+      const target = SLOT_COUNT + i;
+      this.cells.push(
+        zone(x, y, 28, 28, () => {
+          if (this.select(target)) this.activate();
+        }).on('pointerover', () => this.select(target)),
+      );
     }
+    zone(456, 20, 20, 20, () => this.close());
+    zone(416, 212, 86, 26, () => this.activate());
+    tabs.forEach((_, i) =>
+      zone(371 + i * 37, 48, 35, 18, () =>
+        this.openSection(i === 0 ? this.lastGear : i === 1 ? 'material' : 'key'),
+      ),
+    );
+    for (const dir of [-1, 1]) zone(408 + dir * 46, 68, 18, 18, () => this.cycle(dir));
+    this.input.on(
+      'wheel',
+      (_p: Phaser.Input.Pointer, _objects: unknown[], _x: number, y: number) => {
+        if (y) this.cycle(Math.sign(y));
+      },
+    );
   }
-
-  private rows(): Row[] {
-    const inventory = this.player.inventory;
-    return [
-      ...EQUIP_SLOTS.map((slot): Row => ({
-        kind: 'equipped',
-        slot,
-        item: inventory.equippedIn(slot),
-      })),
-      ...inventory.items.map((id): Row => ({ kind: 'bag', id })),
-    ];
+  private cycle(direction: number) {
+    const next = Phaser.Math.Wrap(SECTIONS.indexOf(this.section) + direction, 0, SECTIONS.length);
+    this.openSection(SECTIONS[next]);
   }
-
-  private moveSelection(step: number): void {
-    const count = this.rows().length;
-    this.select(Phaser.Math.Wrap(this.selected + step, 0, count));
+  private openSection(section: Section) {
+    playSfx(this, SoundKey.UiMove, 0.2);
+    this.showSection(section);
   }
-
-  private select(index: number): void {
-    if (index === this.selected) return;
-    this.selected = index;
-    this.message = '';
-    playSfx(this, SoundKey.UiMove, 0.25);
-    this.render();
-  }
-
-  private equipSelected(): void {
-    const row = this.rows()[this.selected];
-    if (!row || row.kind !== 'bag') return;
-    const result = this.player.equip(row.id);
-    if (result.ok) {
-      playSfx(this, SoundKey.UiConfirm, 0.35);
+  private select(index: number) {
+    if (index < 0 || index >= SLOT_COUNT + this.bag.length) return false;
+    if (index === this.selected) return true;
+    if (index < SLOT_COUNT) this.openSection(EQUIP_SLOTS[index]);
+    else {
+      this.selected = index;
       this.message = '';
-      // Keep the cursor on the slot that changed so the result is visible.
-      const equipped = getItem(row.id);
-      if (isEquipment(equipped)) this.selected = EQUIP_SLOTS.indexOf(equipped.slot);
-    } else {
+      playSfx(this, SoundKey.UiMove, 0.2);
+      this.render();
+    }
+    return true;
+  }
+  private replacement(slot: EquipSlot) {
+    const inv = this.player.inventory;
+    return this.bag.findIndex(({ id }) => {
+      const item = getItem(id);
+      return (
+        isEquipment(item) &&
+        item.slot === slot &&
+        inv.canEquip(item).ok &&
+        inv.equippedIn(slot)?.id !== id
+      );
+    });
+  }
+
+  private activate() {
+    const slot = EQUIP_SLOTS[this.selected];
+    if (slot) {
+      const index = this.replacement(slot);
+      if (index >= 0) this.select(SLOT_COUNT + index);
+      return;
+    }
+    const stack = this.bag[this.selected - SLOT_COUNT];
+    if (!stack) return;
+    const item = getItem(stack.id);
+    if (!isEquipment(item) || this.player.inventory.equippedIn(item.slot)?.id === stack.id) return;
+    const result = this.player.equip(stack.id);
+    if (!result.ok) {
       playSfx(this, SoundKey.NoMana, 0.3);
       this.message = result.reason;
+      this.render();
+      return;
     }
-    this.render();
+    playSfx(this, SoundKey.UiConfirm, 0.4);
+    this.refresh();
+    this.model.celebrate();
   }
 
-  private close(): void {
+  private close() {
+    (this.scene.get('World') as WorldScene).saveGame();
     this.scene.stop();
     this.scene.resume('World');
-    (this.scene.get('World') as WorldScene).saveGame();
   }
 
-  // --- Drawing --------------------------------------------------------------------------------
-
-  private render(): void {
+  private render() {
     this.content.removeAll(true);
-    const rows = this.rows();
-    this.selected = Phaser.Math.Clamp(this.selected, 0, rows.length - 1);
-    this.keepSelectionVisible();
-
-    this.text(GAME_WIDTH - LEFT, 14, `${this.player.inventory.gold} gold`, '#ffd75e').setOrigin(
-      1,
-      0,
+    this.art.clear();
+    const inv = this.player.inventory;
+    const slot = EQUIP_SLOTS[this.selected];
+    const stack = this.bag[this.selected - SLOT_COUNT];
+    const item = slot ? inv.equippedIn(slot) : stack ? getItem(stack.id) : null;
+    const proposed = tryOn(inv, stack?.id);
+    this.model.dress(proposed ?? inv.equippedItems());
+    this.header();
+    this.stats(
+      proposed ? computeStats(this.player.classDef, this.player.progression.level, proposed) : null,
     );
-    this.text(LEFT, EQUIPPED_TOP - 14, 'Equipped', MUTED);
-    this.text(LEFT, BAG_TOP - 14, `Bag (${this.player.inventory.items.length})`, MUTED);
+    this.equipment(proposed && item && isEquipment(item) ? item.slot : null);
+    this.drawBag();
+    if (this.selected < 0) {
+      this.label(
+        240,
+        211,
+        this.section === 'key' ? 'No quest items yet.' : 'No materials yet.',
+        MUTED,
+        0.5,
+      );
+    } else this.details(item, slot, !!proposed);
+    this.hints();
+  }
 
-    rows.forEach((row, index) => {
-      const y = this.rowY(row, index);
-      if (y === null) return;
-      this.drawRow(row, index, y);
+  private header() {
+    const { classDef, progression, inventory } = this.player;
+    this.label(19, 19, classDef.name, GOLD, 0, 13, true);
+    this.label(87, 20, 'Lv. ' + progression.level, TEXT_COLOUR, 0, 9);
+    this.label(240, 18, 'Inventory', GOLD, 0.5, 15, true);
+    this.content.add(this.add.image(362, 20, TextureKey.Coin).setDisplaySize(13, 13));
+    this.label(372, 20, String(inventory.gold), GOLD);
+    this.content.add(this.add.image(418, 19, 'icon-potion').setDisplaySize(15, 15));
+    this.label(429, 20, String(inventory.potions), TEXT_COLOUR);
+    this.art.lineStyle(1, BRASS).strokeRect(448.5, 12.5, 15, 15);
+    this.label(456, 19, '×', GOLD, 0.5, 13);
+  }
+
+  private stats(preview: Stats | null) {
+    const { health, mana, progression: p, classDef, stats } = this.player;
+    const delta = (y: number, n: number, unit = '') => {
+      if (n) this.label(123, y, (n > 0 ? '+' : '') + n + unit, n > 0 ? GOOD : BAD, 1);
+    };
+    const bar = (
+      y: number,
+      name: string,
+      icon: 'heart' | 'star' | 'drop',
+      colour: number,
+      ratio: number,
+      value: string,
+      change = 0,
+    ) => {
+      glyph(this.art, icon, 19, y - 4, colour);
+      this.label(33, y, name);
+      this.label(change ? 103 : 123, y, value, TEXT_COLOUR, 1);
+      delta(y, change);
+      this.art
+        .fillStyle(0x070912)
+        .fillRect(19, y + 8, 105, 7)
+        .fillStyle(0x333249)
+        .fillRect(20, y + 9, 103, 5);
+      const width = Math.round(103 * ratio);
+      if (width)
+        this.art
+          .fillStyle(colour)
+          .fillRect(20, y + 9, width, 5)
+          .fillStyle(0xffffff, 0.33)
+          .fillRect(20, y + 9, width, 1)
+          .fillStyle(0x000000, 0.2)
+          .fillRect(20, y + 13, width, 1);
+    };
+    bar(
+      48,
+      'Health',
+      'heart',
+      0xe55064,
+      health.ratio,
+      health.current + ' / ' + health.max,
+      preview ? preview.maxHp - stats.maxHp : 0,
+    );
+    bar(
+      71,
+      classDef.resource.name,
+      'drop',
+      classDef.resource.colour,
+      mana.ratio,
+      mana.current + ' / ' + mana.max,
+      preview ? preview.maxResource - stats.maxResource : 0,
+    );
+    bar(94, 'XP', 'star', 0xe8ae51, p.ratio, p.isMaxLevel ? 'MAX' : p.xp + ' / ' + p.xpToNext);
+    this.art.fillStyle(LINE).fillRect(19, 116, 105, 1);
+    const lines = [
+      ['Attack', 'attack', 'blade', 0xffbc71],
+      ['Defence', 'defense', 'shield', 0x91cdef],
+      ['Critical', 'critChance', 'crit', 0xf08c9f],
+      ['Speed', 'moveSpeed', 'speed', 0x83dfb8],
+    ] as const;
+    lines.forEach(([label, key, icon, tint], i) => {
+      const y = 126 + 15 * i,
+        pct = key === 'critChance';
+      const read = (s: Stats) => Math.round(s[key] * (pct ? 100 : 1));
+      const change = preview ? read(preview) - read(stats) : 0;
+      glyph(this.art, icon, 19, y - 4, tint);
+      this.label(34, y, label, MUTED);
+      this.label(change ? 96 : 123, y, read(stats) + (pct ? '%' : ''), TEXT_COLOUR, 1);
+      delta(y, change, pct ? '%' : '');
     });
-    if (this.player.inventory.items.length === 0) {
-      this.text(LEFT + 4, BAG_TOP, 'Empty - defeat enemies and open chests', MUTED);
-    }
-
-    this.drawDetails(rows[this.selected]);
   }
 
-  /** Screen y for a row, or null when a bag row is scrolled out of view. */
-  private rowY(row: Row, index: number): number | null {
-    if (row.kind === 'equipped') return EQUIPPED_TOP + index * ROW_HEIGHT;
-    const bagIndex = index - EQUIP_SLOTS.length - this.bagScroll;
-    if (bagIndex < 0 || bagIndex >= BAG_VISIBLE_ROWS) return null;
-    return BAG_TOP + bagIndex * ROW_HEIGHT;
+  private box(x: number, y: number, size: number, focus: boolean, linked = false) {
+    const g = this.art;
+    const l = x - size / 2,
+      t = y - size / 2;
+    g.fillStyle(focus ? 0x363044 : linked ? 0x173130 : 0x181b2a)
+      .fillRect(l, t, size, size)
+      .lineStyle(1, focus ? 0xe8c46a : linked ? 0x87e8b5 : 0x504963)
+      .strokeRect(l + 0.5, t + 0.5, size - 1, size - 1);
+  }
+  private icon(item: ItemDef, x: number, y: number, small = false) {
+    const { texture, tint } = iconForItem(item, small ? 'ground' : 'full');
+    const image = this.add.image(x, y, texture).setTint(tint);
+    this.content.add(image);
+    return image;
   }
 
-  private keepSelectionVisible(): void {
-    const bagIndex = this.selected - EQUIP_SLOTS.length;
-    if (bagIndex < 0) return;
-    if (bagIndex < this.bagScroll) this.bagScroll = bagIndex;
-    if (bagIndex >= this.bagScroll + BAG_VISIBLE_ROWS) {
-      this.bagScroll = bagIndex - BAG_VISIBLE_ROWS + 1;
-    }
-  }
-
-  private drawRow(row: Row, index: number, y: number): void {
-    const active = index === this.selected;
-    const item = row.kind === 'bag' ? getItem(row.id) : row.item;
-
-    const hitArea = this.add
-      .rectangle(
-        LEFT - 4,
-        y - 2,
-        LIST_WIDTH,
-        ROW_HEIGHT,
-        active ? 0x3a3050 : 0x000000,
-        active ? 1 : 0.001,
-      )
-      .setOrigin(0)
-      .setInteractive({ useHandCursor: row.kind === 'bag' });
-    hitArea.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OVER, () => this.select(index));
-    hitArea.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
-      this.select(index);
-      this.equipSelected();
+  private equipment(linked: EquipSlot | null) {
+    EQUIP_SLOTS.forEach((slot, i) => {
+      const { x, y, label } = sockets[slot];
+      const item = this.player.inventory.equippedIn(slot);
+      this.box(x, y, 23, i === this.selected, slot === linked);
+      if (item) this.icon(item, x, y, true);
+      else diamond(this.art, x, y, 2, 0x736981);
+      this.label(
+        x,
+        y + 16,
+        label,
+        slot === linked ? GOOD : i === this.selected ? GOLD : MUTED,
+        0.5,
+      );
+      if (this.groups.has(slot)) diamond(this.art, x + 16, y, 1, BRASS);
     });
-    this.content.add(hitArea);
-
-    let x = LEFT;
-    if (row.kind === 'equipped') {
-      this.text(x, y, SLOT_LABELS[row.slot], MUTED);
-      x += 76;
-    }
-    if (item) {
-      const icon = iconForItem(item, LIST_ICON);
-      this.content.add(this.add.image(x + 9, y + 7, icon.texture).setTint(icon.tint));
-      const usable = this.player.inventory.canEquip(item).ok;
-      this.text(x + 22, y, item.name, usable ? '#f2ead3' : MUTED);
-    } else {
-      this.text(x, y, '-', MUTED);
-    }
+    if (linked) this.label(240, 162, 'Preview', GOOD, 0.5);
   }
 
-  private drawDetails(row: Row | undefined): void {
-    const item = !row ? null : row.kind === 'bag' ? getItem(row.id) : row.item;
-    let y = 24;
+  private drawBag() {
+    const active = this.section === 'material' ? 1 : this.section === 'key' ? 2 : 0;
+    tabs.forEach((name, i) => {
+      const x = 371 + 37 * i;
+      this.label(x, 48, name, i === active ? GOLD : MUTED, 0.5, 9);
+      if (i === active) this.art.fillStyle(BRASS).fillRect(x - 13, 56, 26, 1);
+    });
+    this.label(362, 67, '‹', GOLD, 0.5, 14);
+    this.label(408, 68, sectionName[this.section], TEXT_COLOUR, 0.5);
+    this.label(454, 67, '›', GOLD, 0.5, 14);
+    if (!this.bag.length) {
+      this.label(408, 119, active === 0 ? 'No spare gear' : 'Nothing here yet', MUTED, 0.5);
+      return;
+    }
+    this.bag.forEach(({ id, count }, index) => {
+      const { x, y } = cell(index);
+      this.box(x, y, 28, this.selected === SLOT_COUNT + index);
+      const item = getItem(id);
+      const image = this.icon(item, x, y, true);
+      if (isEquipment(item) && !this.player.inventory.canEquip(item).ok) image.setAlpha(0.5);
+      if (count > 1) this.label(x + 12, y + 8, String(count), TEXT_COLOUR, 1, 8, false, true);
+    });
+  }
 
-    if (item) {
-      // The selected item gets its artwork at full size, which is the only place it fits.
-      const art = iconForItem(item);
-      this.content.add(this.add.image(RIGHT + 16, y + 16, art.texture).setTint(art.tint));
-      this.text(RIGHT + 38, y + 4, item.name, '#f2ead3');
-      y += 36;
-      this.text(RIGHT, y, kindLabel(item), MUTED);
-      y += 14;
-      const description = this.text(RIGHT, y, item.description, '#d8d0e8');
-      description.setWordWrapWidth(GAME_WIDTH - RIGHT - 12);
-      y += description.height + 6;
-      // A material or a key item has no stats to compare: its line says what it is for.
-      const bonuses = isEquipment(item) ? describeBonus(item.bonus) : [];
-      const fallback = isEquipment(item)
+  private details(item: ItemDef | null, slot: EquipSlot | undefined, preview: boolean) {
+    const inv = this.player.inventory;
+    if (item) this.icon(item, 35, 212);
+    else diamond(this.art, 35, 212, 4, BRASS);
+    const usable = item && isEquipment(item) && inv.canEquip(item).ok;
+    const kind = item ? slotName(item) : sockets[slot ?? 'weapon'].label;
+    const compatible =
+      item && isEquipment(item)
+        ? (item.forClass ??
+          (item.weaponType === 'bow' ? 'hunter' : item.weaponType === 'staff' ? 'arcanist' : null))
+        : null;
+    const type = kind + (compatible ? '  ·  ' + CLASSES[compatible].name : '');
+    const canSwap = slot && this.replacement(slot) >= 0;
+    const title = this.label(57, 204, item?.name ?? 'Empty slot', GOLD, 0, 12, true);
+    if (title.width > 126) title.setScale(126 / title.width);
+    this.label(57, 220, type, MUTED);
+    this.art.fillStyle(LINE).fillRect(188, 196, 1, 32);
+    const description = item?.description ?? 'Select a matching item to equip it here.';
+    this.label(199, 197, description, TEXT_COLOUR).setOrigin(0).setWordWrapWidth(166);
+    const bonuses =
+      item && isEquipment(item)
+        ? describeBonus(item.bonus)
+            .map((b) => b.replace('mana/focus', this.player.classDef.resource.name))
+            .join('   ')
+        : '';
+    const fallback = !item
+      ? ''
+      : isEquipment(item)
         ? 'No bonuses'
         : item.kind === 'key'
-          ? 'Story item - keep it'
-          : 'Proof of a kill. Worth something later.';
-      for (const line of bonuses.length > 0 ? bonuses : [fallback]) {
-        this.text(RIGHT, y, line, bonuses.length > 0 ? GOOD : MUTED);
-        y += 11;
-      }
-      const check = this.player.inventory.canEquip(item);
-      if (!check.ok) {
-        y += 2;
-        this.text(RIGHT, y, check.reason, BAD).setWordWrapWidth(GAME_WIDTH - RIGHT - 12);
-        y += 11;
-      }
+          ? 'Story item'
+          : 'Loot';
+    this.label(
+      199,
+      225,
+      this.message || bonuses || fallback,
+      this.message ? BAD : bonuses ? GOOD : MUTED,
+    );
+    let action = kind;
+    if (canSwap) action = 'Compare';
+    else if (preview) action = 'Equip';
+    else if (usable) action = 'Equipped';
+    else if (!item) action = 'Empty';
+    else if (isEquipment(item)) action = 'Class locked';
+    if (canSwap || preview) {
+      this.art
+        .fillStyle(0x544028)
+        .fillRect(374, 201, 84, 22)
+        .lineStyle(1, 0xf1ba67)
+        .strokeRect(374.5, 201.5, 83, 21);
     }
-
-    if (this.message) {
-      this.text(RIGHT, y + 4, this.message, BAD).setWordWrapWidth(GAME_WIDTH - RIGHT - 12);
-    }
-
-    // Stats, with a preview of what equipping the selected bag item would change.
-    const preview = row?.kind === 'bag' ? this.previewStats(row.id) : null;
-    this.drawStats(this.player.stats, preview, GAME_HEIGHT - 104);
+    this.label(416, 211, action, canSwap || preview ? GOLD : usable ? GOOD : MUTED, 0.5, 10);
   }
-
-  private previewStats(id: ItemId): Stats | null {
-    const inventory = this.player.inventory;
-    if (!inventory.canEquip(id).ok) return null;
-    const candidate = getItem(id);
-    if (!isEquipment(candidate)) return null;
-    const equipped = inventory.equippedItems().filter((item) => item.slot !== candidate.slot);
-    return computeStats(this.player.classDef, this.player.progression.level, [
-      ...equipped,
-      candidate,
-    ]);
+  private hints() {
+    const hint = (x: number, key: string, name: string) => {
+      const keys = this.label(x, 250, key, GOLD);
+      this.label(x + keys.width + 5, 250, name, MUTED);
+    };
+    hint(21, [keyFor('up'), keyFor('left'), keyFor('down'), keyFor('right')].join(' '), 'Select');
+    hint(140, keyFor('confirm') + ' / Click', 'Choose');
+    hint(259, keyFor('potion') + ' / ' + keyFor('ability1') + ' / Scroll', 'Section');
+    hint(386, keyFor('inventory') + ' / ' + keyFor('pause'), 'Close');
   }
-
-  private drawStats(current: Readonly<Stats>, preview: Stats | null, top: number): void {
-    const { classDef, progression } = this.player;
-    this.text(RIGHT, top, `${classDef.name} - level ${progression.level}`, MUTED);
-    const pct = (n: number) => `${Math.round(n * 100)}%`;
-    const lines: [string, (s: Stats) => number, (n: number) => string][] = [
-      ['Max HP', (s) => s.maxHp, String],
-      [`Max ${classDef.resource.name}`, (s) => s.maxResource, String],
-      ['Attack', (s) => s.attack, (n) => `+${n}`],
-      ['Defence', (s) => s.defense, String],
-      ['Crit', (s) => s.critChance, pct],
-      ['Speed', (s) => s.moveSpeed, (n) => String(Math.round(n))],
-    ];
-    lines.forEach(([label, pick, format], i) => {
-      const y = top + 14 + i * 11;
-      this.text(RIGHT, y, label, '#d8d0e8');
-      const now = pick(current);
-      this.text(RIGHT + 96, y, format(now), '#f2ead3');
-      if (preview) {
-        const next = pick(preview);
-        if (Math.abs(next - now) > 1e-6) {
-          this.text(RIGHT + 136, y, `> ${format(next)}`, next > now ? GOOD : BAD);
-        }
-      }
-    });
-  }
-
-  private text(x: number, y: number, value: string, color: string): Phaser.GameObjects.Text {
-    const text = this.add.text(x, y, value, { ...TEXT.small, color });
+  private label(
+    x: number,
+    y: number,
+    value: string,
+    colour = TEXT_COLOUR,
+    anchor = 0,
+    size = 8,
+    title = false,
+    outline = false,
+  ) {
+    const text = this.add
+      .text(x, y, value, {
+        ...(title ? TEXT.title : TEXT.small),
+        ...(outline ? OUTLINE : {}),
+        fontSize: size + 'px',
+        color: colour,
+      })
+      .setOrigin(anchor, 0.5);
     this.content.add(text);
     return text;
   }

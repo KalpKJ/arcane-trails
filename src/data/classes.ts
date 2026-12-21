@@ -1,5 +1,5 @@
 import { SoundKey, TextureKey } from '../assets';
-import type { ItemId } from './items';
+import { BASIC_CLOTHES, type ItemId } from './items';
 
 /** A projectile fired by the player. Every number here is a balancing knob. */
 export interface ProjectileDef {
@@ -82,7 +82,7 @@ export const ARCANIST: ClassDef = {
   weapon: 'staff',
   maxHp: 26,
   growth: { maxHp: 3, maxResource: 4 },
-  startingGear: ['apprentice-staff', 'travellers-tunic'],
+  startingGear: ['apprentice-staff', 'travellers-tunic', ...Object.values(BASIC_CLOTHES)],
   moveSpeed: 72,
   dodgeCooldownMs: 600,
   critChance: 0.05,
@@ -132,7 +132,7 @@ export const HUNTER: ClassDef = {
   weapon: 'bow',
   maxHp: 30,
   growth: { maxHp: 4, maxResource: 3 },
-  startingGear: ['short-bow', 'travellers-tunic'],
+  startingGear: ['short-bow', 'travellers-tunic', ...Object.values(BASIC_CLOTHES)],
   moveSpeed: 82,
   dodgeCooldownMs: 350,
   critChance: 0.2,

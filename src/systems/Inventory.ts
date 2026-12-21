@@ -35,7 +35,12 @@ export class Inventory {
   private readonly equipped: Record<EquipSlot, ItemId | null> = {
     weapon: null,
     armour: null,
-    accessory: null,
+    ring: null,
+    necklace: null,
+    head: null,
+    pants: null,
+    boots: null,
+    gloves: null,
   };
 
   constructor(private readonly classDef: ClassDef) {

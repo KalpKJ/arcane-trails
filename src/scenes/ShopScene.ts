@@ -238,8 +238,13 @@ export class ShopScene extends Phaser.Scene {
       this.text(LEFT + 14, y, `Health Potion (${carried}/${MAX_POTIONS})`, '#f2ead3');
     } else {
       const item = getItem(row.id);
-      const icon = iconForItem(item);
-      this.content.add(this.add.image(LEFT + 5, y + 4, icon.texture).setTint(icon.tint));
+      const icon = iconForItem(item, 'ground');
+      this.content.add(
+        this.add
+          .image(LEFT + 5, y + 4, icon.texture)
+          .setDisplaySize(13, 13)
+          .setTint(icon.tint),
+      );
       const usable = this.player.inventory.canEquip(item).ok;
       this.text(LEFT + 14, y, item.name, usable ? '#f2ead3' : MUTED);
     }
