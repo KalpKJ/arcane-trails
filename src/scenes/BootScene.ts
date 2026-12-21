@@ -8,6 +8,7 @@ import { GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE, TILE_SIZE } from '../config';
 import { createAnimations } from '../entities/animations';
 import { createGeneratedTextures } from './generatedTextures';
 import { SCENERY } from './world/scenery';
+import { SLOT_ICON_ART } from './HudScene';
 
 /** People (both classes and every villager) use detailed 48x48 frames. */
 const CHAR_FRAME = TILE_SIZE * 3;
@@ -66,6 +67,11 @@ export class BootScene extends Phaser.Scene {
     this.load.image(TextureKey.Tiles, 'assets/tilesets/placeholder.png');
     this.load.image(TextureKey.Barrier, 'assets/sprites/barrier.png');
     this.load.image(TextureKey.Window, 'assets/ui/window.png');
+    // Drawn symbols for the ability slots. The 20px cut fits inside the 26px socket, and
+    // the projectile textures keep their own small generated art out in the world.
+    for (const name of SLOT_ICON_ART) {
+      this.load.image(`icon-${name}`, `assets/sprites/items/${name}-small.png`);
+    }
     for (const id of ['root-crown', 'root-stump'])
       this.load.image(id, 'assets/sprites/' + id + '.png');
     this.load.image(TextureKey.WolfFallen, 'assets/sprites/wolf-fallen.png');
