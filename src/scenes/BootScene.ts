@@ -66,7 +66,6 @@ export class BootScene extends Phaser.Scene {
 
     this.load.image(TextureKey.Tiles, 'assets/tilesets/placeholder.png');
     this.load.image(TextureKey.Barrier, 'assets/sprites/barrier.png');
-    this.load.image(TextureKey.Window, 'assets/ui/window.png');
     // Drawn symbols for the ability slots. The 20px cut fits inside the 26px socket, and
     // the projectile textures keep their own small generated art out in the world.
     for (const name of SLOT_ICON_ART) {

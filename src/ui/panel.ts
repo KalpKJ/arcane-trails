@@ -1,9 +1,4 @@
 import type Phaser from 'phaser';
-import { TextureKey } from '../assets';
-
-/** Where the frame's decorated border ends and its flat interior begins, measured off the art. */
-const WINDOW_INSET = 19;
-const WINDOW_TEXTURE = TextureKey.Window;
 
 /** Inset brass corners sit on whole design pixels at every render scale. */
 export function panel(
@@ -30,12 +25,11 @@ export function panel(
 }
 
 /**
- * The drawn window frame, stretched to any size. Its border is 35 px of carved timber and
- * brass, so it suits the screens that fill the view - the inventory, the shop, the settings
- * - and not the HUD boxes or the dialogue strip, which are shorter than two borders and
- * keep the plain `panel` above.
+ * The background for a screen that fills the view: the inventory, the shop, the settings.
  *
- * Returns a Graphics on top of the frame, so callers can keep drawing their own trim.
+ * Deliberately plain. A carved frame was tried here and it fought the content for the eye
+ * on a 480x270 screen, where a border wide enough to look carved is a tenth of the width.
+ * Flat ink, one hairline rule, and the screen's own text does the work.
  */
 export function windowPanel(
   scene: Phaser.Scene,
@@ -43,22 +37,14 @@ export function windowPanel(
   y: number,
   w: number,
   h: number,
-  alpha = 1,
+  alpha = 0.97,
 ): Phaser.GameObjects.Graphics {
-  scene.add
-    .nineslice(
-      x,
-      y,
-      WINDOW_TEXTURE,
-      undefined,
-      w,
-      h,
-      WINDOW_INSET,
-      WINDOW_INSET,
-      WINDOW_INSET,
-      WINDOW_INSET,
-    )
-    .setOrigin(0)
-    .setAlpha(alpha);
+  const g = scene.add.graphics();
+  g.fillStyle(0x0b0e18, alpha)
+    .fillRect(x, y, w, h)
+    .lineStyle(1, 0x6d6185, 0.9)
+    .strokeRect(x + 1.5, y + 1.5, w - 3, h - 3)
+    .lineStyle(1, 0xe8c46a, 0.35)
+    .strokeRect(x + 3.5, y + 3.5, w - 7, h - 7);
   return scene.add.graphics();
 }
