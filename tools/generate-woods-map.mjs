@@ -155,8 +155,8 @@ for (const { x, y, enemyId } of enemies) objects.point(enemyId, 'enemy', x, y, {
 
 // Treasure chests: an item and some gold each. The first is close to the entrance.
 const chests = [
-  { near: { x: start.x + 6, y: start.y - 6 }, itemId: 'forest-cloak', gold: 15 },
-  { near: { x: pond.x - 2, y: pond.y + pond.ry + 3 }, itemId: 'ember-ring', gold: 25 },
+  { near: { x: start.x + 6, y: start.y - 6 }, itemId: 'barbed-arrowheads', gold: 15 },
+  { near: { x: pond.x - 2, y: pond.y + pond.ry + 3 }, itemId: 'sinew-string', gold: 25 },
 ];
 for (const chest of chests) {
   let placed = false;

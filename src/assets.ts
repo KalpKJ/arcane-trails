@@ -33,6 +33,8 @@ export const TextureKey = {
   Crystal: 'crystal',
   Shrine: 'shrine',
   Barrier: 'barrier',
+  /** The drawn window frame, stretched as a nine-slice behind the full-screen menus. */
+  Window: 'ui-window',
   MireHeart: 'mire-heart',
   AshenHowl: 'ashen-howl',
   WolfFallen: 'wolf-fallen',

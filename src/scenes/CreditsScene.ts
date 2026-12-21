@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { CREDITS } from '../data/credits';
 import { OUTLINE, TEXT } from '../ui/text';
-import { panel } from '../ui/panel';
+import { windowPanel } from '../ui/panel';
 
 const SCROLL_SPEED = 18;
 
@@ -15,7 +15,7 @@ export class CreditsScene extends Phaser.Scene {
   }
 
   create(): void {
-    panel(this, 1, 1, GAME_WIDTH - 2, GAME_HEIGHT - 2, 0.97);
+    windowPanel(this, 0, 0, GAME_WIDTH, GAME_HEIGHT);
 
     const parts: Phaser.GameObjects.Text[] = [];
     let y = 0;

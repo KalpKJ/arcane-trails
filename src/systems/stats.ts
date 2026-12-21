@@ -1,5 +1,5 @@
 import type { ClassDef } from '../data/classes';
-import type { ItemDef } from '../data/items';
+import type { EquipmentDef } from '../data/items';
 
 /** Final character stats after level growth and equipment. */
 export interface Stats {
@@ -13,9 +13,9 @@ export interface Stats {
 }
 
 /** Levels add one attack each and one defence every other level. */
-export function computeStats(classDef: ClassDef, level: number, equipped: ItemDef[]): Stats {
+export function computeStats(classDef: ClassDef, level: number, equipped: EquipmentDef[]): Stats {
   const levelsGained = Math.max(0, level - 1);
-  const sum = (pick: (item: ItemDef) => number | undefined) =>
+  const sum = (pick: (item: EquipmentDef) => number | undefined) =>
     equipped.reduce((total, item) => total + (pick(item) ?? 0), 0);
 
   return {
