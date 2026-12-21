@@ -25,7 +25,10 @@ export function trailLine(map) {
     mid.push(rows.length ? (rows.reduce((a, b) => a + b) / rows.length + 0.5) * 16 : mid.at(-1));
   }
   const at = (i) => mid[Math.max(0, Math.min(width - 1, i))];
+  // The painters ask for every pixel of a column in turn, and the answer is the same for all.
+  const known = new Map();
   return (px) => {
+    if (known.has(px)) return known.get(px);
     let sum = 0,
       weight = 0;
     for (let i = -5; i <= 5; i++) {
@@ -34,6 +37,7 @@ export function trailLine(map) {
       sum += at(col) * w;
       weight += w;
     }
+    known.set(px, sum / weight);
     return sum / weight;
   };
 }
@@ -118,6 +122,7 @@ export function floor(map) {
   ];
   const nearSpur = (x, y) => {
     let best = 99;
+    if (x < 740) return best;
     for (let i = 1; i < spur.length; i++) {
       const [ax, ay] = spur[i - 1],
         [bx, by] = spur[i];
