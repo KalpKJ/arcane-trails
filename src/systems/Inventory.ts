@@ -1,8 +1,10 @@
-import type { ClassDef } from '../data/classes';
+import { CLASSES, type ClassDef } from '../data/classes';
 import {
   EQUIP_SLOTS,
   getItem,
+  isEquipment,
   isItemId,
+  type EquipmentDef,
   type EquipSlot,
   type ItemDef,
   type ItemId,
@@ -58,8 +60,10 @@ export class Inventory {
     for (const slot of EQUIP_SLOTS) {
       const id = saved.equipped[slot];
       if (!isItemId(id)) continue;
-      if (getItem(id).slot === slot && inventory.canEquip(id).ok) inventory.equipped[slot] = id;
-      else inventory.bag.push(id);
+      const restored = getItem(id);
+      if (isEquipment(restored) && restored.slot === slot && inventory.canEquip(id).ok) {
+        inventory.equipped[slot] = id;
+      } else inventory.bag.push(id);
     }
     return inventory;
   }
@@ -130,12 +134,15 @@ export class Inventory {
     this.bag.push(id);
   }
 
-  equippedIn(slot: EquipSlot): ItemDef | null {
+  equippedIn(slot: EquipSlot): EquipmentDef | null {
     const id = this.equipped[slot];
-    return id ? getItem(id) : null;
+    if (!id) return null;
+    const item = getItem(id);
+    // Only equipment ever reaches a slot; the check keeps the type honest for callers.
+    return isEquipment(item) ? item : null;
   }
 
-  equippedItems(): ItemDef[] {
+  equippedItems(): EquipmentDef[] {
     return EQUIP_SLOTS.flatMap((slot) => {
       const item = this.equippedIn(slot);
       return item ? [item] : [];
@@ -145,6 +152,12 @@ export class Inventory {
   /** Accepts an id or a definition (e.g. one read from the equipped list). */
   canEquip(itemOrId: ItemId | ItemDef): EquipResult {
     const item = typeof itemOrId === 'string' ? getItem(itemOrId) : itemOrId;
+    if (!isEquipment(item)) {
+      return { ok: false, reason: `${item.name} is not something you can wear` };
+    }
+    if (item.forClass && item.forClass !== this.classDef.id) {
+      return { ok: false, reason: `Only ${CLASSES[item.forClass].name}s can use this` };
+    }
     if (item.weaponType && item.weaponType !== this.classDef.weapon) {
       const plural = item.weaponType === 'bow' ? 'Bows' : 'Staves';
       return { ok: false, reason: `${plural} can't be used by the ${this.classDef.name}` };
@@ -159,7 +172,9 @@ export class Inventory {
     const check = this.canEquip(id);
     if (!check.ok) return check;
 
-    const slot = getItem(id).slot;
+    const item = getItem(id);
+    if (!isEquipment(item)) return { ok: false, reason: 'Item cannot be equipped' };
+    const slot = item.slot;
     this.bag.splice(index, 1);
     const previous = this.equipped[slot];
     if (previous) this.bag.push(previous);

@@ -1,12 +1,14 @@
 import Phaser from 'phaser';
 import { DISPLAY_FONT, UI_FONT, SoundKey, TextureKey } from '../assets';
 import { classIdFromUrl } from '../data/classes';
+import { ITEMS } from '../data/items';
 import { INTERIORS, MAP_IDS, mapPath } from '../data/maps';
 import { GameState } from '../state/GameState';
 import { GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE, TILE_SIZE } from '../config';
 import { createAnimations } from '../entities/animations';
 import { createGeneratedTextures } from './generatedTextures';
 import { SCENERY } from './world/scenery';
+import { SLOT_ICON_ART } from './HudScene';
 
 /** People (both classes and every villager) use detailed 48x48 frames. */
 const CHAR_FRAME = TILE_SIZE * 3;
@@ -64,9 +66,23 @@ export class BootScene extends Phaser.Scene {
 
     this.load.image(TextureKey.Tiles, 'assets/tilesets/placeholder.png');
     this.load.image(TextureKey.Barrier, 'assets/sprites/barrier.png');
+    this.load.image(TextureKey.Window, 'assets/ui/window.png');
+    // Drawn symbols for the ability slots. The 20px cut fits inside the 26px socket, and
+    // the projectile textures keep their own small generated art out in the world.
+    for (const name of SLOT_ICON_ART) {
+      this.load.image(`icon-${name}`, `assets/sprites/items/${name}-small.png`);
+    }
     for (const id of ['root-crown', 'root-stump'])
       this.load.image(id, 'assets/sprites/' + id + '.png');
     this.load.image(TextureKey.WolfFallen, 'assets/sprites/wolf-fallen.png');
+    // Item artwork, in both the sizes the game draws: 32px in the inventory and 20px
+    // lying on the ground. Items with no art of their own fall back to a generated icon.
+    for (const item of Object.values(ITEMS)) {
+      if (!item.icon) continue;
+      const file = item.icon.replace(/^item-/, '');
+      this.load.image(item.icon, `assets/sprites/items/${file}.png`);
+      this.load.image(`${item.icon}-small`, `assets/sprites/items/${file}-small.png`);
+    }
     this.load.spritesheet(TextureKey.MireHeart, 'assets/sprites/mire-heart.png', {
       frameWidth: TILE_SIZE * 4,
       frameHeight: TILE_SIZE * 4,
