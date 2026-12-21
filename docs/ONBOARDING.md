@@ -98,7 +98,7 @@ voice in the prologue, and is never named.
 - Three enemies: slime, wolf, and the Mire Heart boss
 - A three-quest story chain with five named NPCs and state-gated dialogue
 - Shop, inventory, equipment, levelling, loot, chests, saving
-- Title screen, class select, pause, settings with key remapping, credits
+- Title screen, animated prologue, class select, pause, settings with key remapping, credits
 - Light Orb: a learned utility spell that wakes crystals and opens a barrier
 - Cave darkness with a real light model; contact shadows in the overworld
 - 69 tests, CI-clean typecheck/lint/format
@@ -114,7 +114,6 @@ voice in the prologue, and is never named.
 
 **Not built yet:**
 
-- The prologue cutscene (blocked on art — see §6)
 - Regions 4–7, and every enemy past the first three
 - Any ending
 
@@ -142,7 +141,8 @@ This is our weakest area and we know it. Current state:
   **This is the single biggest reason the game looks cheap.** Not the characters — the ground.
 - **Lighting**: the cave has a real light model. The overworld has contact shadows and no global
   tint (deliberately, like Pokémon FireRed). It is flat but honest.
-- **No cutscene art at all.**
+- **Prologue** uses five pixel paintings with articulated characters and procedural fire.
+  See [the animation notes](VISUAL-TASKS.md#3-animated-prologue) for timing and audio.
 
 What we need, in priority order, is in `docs/ART-BRIEF.md`. How to actually produce it — including
 what AI image tools can and cannot do — is in `docs/ART-PIPELINE.md`. **Read the pipeline doc

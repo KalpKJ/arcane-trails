@@ -37,12 +37,11 @@ project art. Run `npm run assets:inventory` to rebuild them from
 
 ## Audio
 
-All sound effects are original, synthesised by `tools/generate-sfx.mjs` in this repository.
-All music is original, composed in `src/data/music.ts` and played by the game's own sequencer.
+The game uses original sound effects from `tools/generate-sfx.mjs` and original
+music from `src/data/music.ts`, played by the game's own sequencer.
 
-| Asset      | Author | Source | Licence | Notes |
-| ---------- | ------ | ------ | ------- | ----- |
-| _none yet_ |        |        |         |       |
+The prologue has its own score, _Last Light_, and a synchronised effects track.
+Both are synthesised from scratch by [`tools/score-prologue.py`](tools/score-prologue.py).
 
 ## Title screen
 

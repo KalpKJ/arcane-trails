@@ -241,7 +241,7 @@ A **cutscene**, about half a minute, skippable. **Fifty years ago**, though noth
 It was specced as a playable scene; Kalp decided it plays as a cutscene instead. The beats
 are unchanged, but nobody holds the controller for them, so there is no vessel to steer, no
 arena to walk and no attack that does nothing. It is built in `src/scenes/CutsceneScene.ts`
-as a list of beats, each a backdrop, a line and a duration.
+with overlapping animation and sound cues in `src/scenes/prologue/`.
 
 1. **Black. One line of text:** _The last night of the world, and you are the brightest thing
    in it._
