@@ -1,3 +1,6 @@
+import { UI, css } from '../data/visuals';
+import { diamond, glyph } from '../ui/glyphs';
+import { combatHint } from '../ui/combatHint';
 import Phaser from 'phaser';
 import { TextureKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
@@ -12,16 +15,17 @@ import { panel } from '../ui/panel';
 
 /** Scenes that pause the world themselves and handle Esc on their own. */
 const MENU_SCENES = ['Inventory', 'Dialogue', 'Shop', 'Pause', 'Settings'];
-const MARGIN = 10;
-const BAR_WIDTH = 65;
+const MARGIN = UI.margin + UI.gap;
+const BAR_LEFT = MARGIN + 12;
+const BAR_WIDTH = 58;
 const HP_BAR_Y = 23;
 const HP_BAR_HEIGHT = 6;
 const RESOURCE_BAR_Y = 33;
 const RESOURCE_BAR_HEIGHT = 4;
 const XP_BAR_Y = 41;
 const XP_BAR_HEIGHT = 2;
-const XP_COLOUR = 0xe8c46a;
-const TOAST_TOP = 8;
+const XP_COLOUR = UI.gold;
+const TOAST_TOP = 40;
 const TOAST_SPACING = 11;
 const TOAST_MS = 2600;
 const SLOT_RADIUS = 13;
@@ -57,6 +61,7 @@ interface SlotView {
   group: Phaser.GameObjects.Container;
   frame: Phaser.GameObjects.Arc;
   icon: Phaser.GameObjects.Image;
+  label: Phaser.GameObjects.Text;
   shade: Phaser.GameObjects.Graphics;
   cost: Phaser.GameObjects.Text;
 }
@@ -85,6 +90,9 @@ export class HudScene extends Phaser.Scene {
   private goldText!: Phaser.GameObjects.Text;
   private questName!: Phaser.GameObjects.Text;
   private questObjective!: Phaser.GameObjects.Text;
+  private learned = false;
+  private nameplate!: Phaser.GameObjects.Container;
+  private areaTrim!: Phaser.GameObjects.Graphics;
   private areaTitle!: Phaser.GameObjects.Text;
   private toasts: Phaser.GameObjects.Text[] = [];
   private lastStatusKey = '';
@@ -95,11 +103,12 @@ export class HudScene extends Phaser.Scene {
 
   create(): void {
     this.controls = new InputMap(this);
+    this.learned = false;
     this.lastStatusKey = '';
     this.toasts = [];
 
-    panel(this, 3, 4, 119, 44);
-    panel(this, GAME_WIDTH - 68, 4, 65, 21);
+    panel(this, UI.gap, UI.gap, 122, 45);
+    panel(this, GAME_WIDTH - 69, UI.gap, 65, 21);
     const coin = this.add.graphics();
     coin.fillStyle(0xb47532).fillRect(GAME_WIDTH - 59, 11, 7, 8);
     coin
@@ -108,19 +117,19 @@ export class HudScene extends Phaser.Scene {
       .fillRect(GAME_WIDTH - 58, 10, 5, 9);
     coin.fillStyle(0xc1832f).fillRect(GAME_WIDTH - 57, 12, 3, 5);
     coin.fillStyle(0xfff2ba).fillRect(GAME_WIDTH - 58, 12, 2, 3);
-    this.className = this.add.text(MARGIN, MARGIN - 1, '', {
-      ...TEXT.small,
-      color: '#ffdf9c',
-      fontStyle: 'bold',
+    this.className = this.add.text(MARGIN, 6, '', {
+      ...TEXT.title,
+      fontSize: '12px',
+      color: css(UI.gold),
     });
     this.bars = this.add.graphics();
     const valueStyle = { ...TEXT.small, ...OUTLINE };
-    this.hpText = this.add.text(MARGIN + BAR_WIDTH + 5, HP_BAR_Y - 2, '', valueStyle);
-    this.resourceText = this.add.text(MARGIN + BAR_WIDTH + 5, RESOURCE_BAR_Y - 3, '', valueStyle);
+    this.hpText = this.add.text(BAR_LEFT + BAR_WIDTH + 5, HP_BAR_Y - 2, '', valueStyle);
+    this.resourceText = this.add.text(BAR_LEFT + BAR_WIDTH + 5, RESOURCE_BAR_Y - 3, '', valueStyle);
 
     this.hintMode = 'unstarted';
     this.wheel = this.add.container(GAME_WIDTH - 49, GAME_HEIGHT - 53);
-    const ring = this.add.circle(0, 0, 29, 0x111421, 0.68).setStrokeStyle(1, 0xa47a46);
+    const ring = this.add.circle(0, 0, 29, UI.ink, 0.76).setStrokeStyle(1, UI.trim);
     const compass = this.add
       .rectangle(0, 0, 7, 7, 0x52382b)
       .setStrokeStyle(1, 0xffdb88)
@@ -139,10 +148,14 @@ export class HudScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setVisible(false);
     this.goldText = this.add
-      .text(GAME_WIDTH - MARGIN, MARGIN, '', { ...TEXT.small, ...OUTLINE, color: '#ffd75e' })
+      .text(GAME_WIDTH - MARGIN, MARGIN - 2, '', { ...TEXT.small, ...OUTLINE, color: css(UI.gold) })
       .setOrigin(1, 0);
     this.questName = this.add
-      .text(GAME_WIDTH - MARGIN, MARGIN + 28, '', { ...TEXT.small, ...OUTLINE, color: '#ffd75e' })
+      .text(GAME_WIDTH - MARGIN, MARGIN + 28, '', {
+        ...TEXT.small,
+        ...OUTLINE,
+        color: css(UI.gold),
+      })
       .setOrigin(1, 0);
     this.questObjective = this.add
       .text(GAME_WIDTH - MARGIN, MARGIN + 39, '', {
@@ -152,9 +165,10 @@ export class HudScene extends Phaser.Scene {
         wordWrap: { width: 140 },
       })
       .setOrigin(1, 0);
-    this.areaTitle = this.add
-      .text(GAME_WIDTH / 2, 84, '', { ...TEXT.title, ...OUTLINE, color: '#f2ead3' })
-      .setOrigin(0.5)
+    this.areaTrim = this.add.graphics();
+    this.areaTitle = this.add.text(0, -1, '', { ...TEXT.title, fontSize: '14px' }).setOrigin(0.5);
+    this.nameplate = this.add
+      .container(GAME_WIDTH / 2, 20, [this.areaTrim, this.areaTitle])
       .setAlpha(0);
     this.muteIcon = this.add
       .text(GAME_WIDTH - MARGIN, MARGIN + 16, 'MUTED', { ...TEXT.small, ...OUTLINE })
@@ -214,7 +228,10 @@ export class HudScene extends Phaser.Scene {
       status.potions,
       status.spell ? `${status.spell.active}${status.spell.affordable}` : '-',
     ].join('|');
-    // The first status says where in the game we are: an empty ability slot means the trial
+    const newlyLearned = !this.learned && !status.ability.locked;
+    this.learned = !status.ability.locked;
+    if (newlyLearned) this.showFullHint();
+    // The first status says where in the game we are: a locked ability slot means the trial
     // contract has not been turned in, so this is still the opening.
     if (this.hintMode === 'unstarted' && !status.needsOutfit) {
       if (status.ability.locked) this.beginOpening(this.lastStatusKey !== '');
@@ -226,6 +243,8 @@ export class HudScene extends Phaser.Scene {
     this.className.setText(`${status.className}  Lv ${status.level}`);
     this.goldText.setText(`${status.gold} gold`);
     this.bars.clear();
+    glyph(this.bars, 'heart', MARGIN, HP_BAR_Y - 1, healthColour(status));
+    glyph(this.bars, 'drop', MARGIN, RESOURCE_BAR_Y - 2, status.resourceColour);
     this.drawBar(HP_BAR_Y, HP_BAR_HEIGHT, status.hp / status.maxHp, healthColour(status));
     this.drawBar(
       RESOURCE_BAR_Y,
@@ -290,28 +309,29 @@ export class HudScene extends Phaser.Scene {
     const width = Math.round(BAR_WIDTH * Phaser.Math.Clamp(ratio, 0, 1));
     this.bars
       .fillStyle(0x1a1420)
-      .fillRect(MARGIN - 1, y - 1, BAR_WIDTH + 2, height + 2)
+      .fillRect(BAR_LEFT - 1, y - 1, BAR_WIDTH + 2, height + 2)
       .fillStyle(0x3a3046)
-      .fillRect(MARGIN, y, BAR_WIDTH, height)
+      .fillRect(BAR_LEFT, y, BAR_WIDTH, height)
       .fillStyle(colour)
-      .fillRect(MARGIN, y, width, height);
-    if (height > 2 && width > 0) this.bars.fillStyle(0xffffff, 0.33).fillRect(MARGIN, y, width, 1);
+      .fillRect(BAR_LEFT, y, width, height);
+    if (height > 2 && width > 0)
+      this.bars.fillStyle(0xffffff, 0.33).fillRect(BAR_LEFT, y, width, 1);
   }
 
   /** A slot labelled with the key currently bound to `action` (kept up to date on remap). */
   private createSlot(x: number, y: number, action: Action): SlotView {
     const group = this.add.container(x, y);
     this.wheel.add(group);
-    const rim = this.add.circle(0, 0, SLOT_RADIUS + 2, 0x100f1d).setStrokeStyle(1, 0x97653f);
-    const frame = this.add.circle(0, 0, SLOT_RADIUS, 0x182335).setStrokeStyle(1, 0xe8c46a);
-    const icon = this.add.image(0, -1, '__DEFAULT').setScale(1.35);
+    const rim = this.add.circle(0, 0, SLOT_RADIUS + 2, 0x100f1d).setStrokeStyle(1, UI.trim);
+    const frame = this.add.circle(0, 0, SLOT_RADIUS, UI.inset).setStrokeStyle(1, UI.gold);
+    const icon = this.add.image(0, -1, '__DEFAULT');
     const shade = this.add.graphics();
     const label = this.add
       .text(0, 16, keyFor(action), {
         ...TEXT.small,
         ...OUTLINE,
-        color: '#ffe4a7',
-        backgroundColor: '#141420',
+        color: css(UI.paper),
+        backgroundColor: css(UI.ink),
         padding: { x: 2, y: 0 },
       })
       .setOrigin(0.5);
@@ -321,17 +341,26 @@ export class HudScene extends Phaser.Scene {
       .text(13, 6, '', { ...TEXT.small, ...OUTLINE, color: '#bfe7ff' })
       .setOrigin(1, 0.5);
     group.add([rim, frame, icon, shade, label, cost]);
-    return { group, frame, icon, shade, cost };
+    return { group, frame, icon, shade, cost, label };
   }
 
   private renderSlot(view: SlotView, slot: SlotStatus): void {
     const icon = slotIcon(slot.texture);
     if (view.icon.texture.key !== icon) view.icon.setTexture(icon);
-    // An unlearned power is an empty socket: the slot stays on screen so the player can see
-    // there is something to fill, but nothing about what goes in it.
+    // The socket reserves its position. Show a key only when pressing it does something.
+    view.label.setVisible(!slot.locked);
     if (slot.locked) {
       view.icon.setVisible(false);
-      view.shade.clear();
+      view.shade
+        .clear()
+        .fillStyle(UI.trim)
+        .fillRect(-3, -6, 6, 6)
+        .fillStyle(UI.inset)
+        .fillRect(-2, -5, 4, 5)
+        .fillStyle(UI.gold)
+        .fillRect(-5, -1, 10, 7)
+        .fillStyle(UI.ink)
+        .fillRect(-1, 1, 2, 3);
       view.frame.setStrokeStyle(1, 0x4a4360);
       view.cost.setText('');
       return;
@@ -349,7 +378,7 @@ export class HudScene extends Phaser.Scene {
         .fillPath();
     }
     view.icon.setAlpha(slot.affordable ? 1 : 0.35);
-    view.frame.setStrokeStyle(1, slot.cooldown === 0 && slot.affordable ? 0xe8c46a : 0x8a7fa8);
+    view.frame.setStrokeStyle(1, slot.cooldown === 0 && slot.affordable ? UI.gold : 0x8a7fa8);
     view.cost.setText(slot.cost > 0 ? String(slot.cost) : '');
   }
 
@@ -359,7 +388,7 @@ export class HudScene extends Phaser.Scene {
         ...TEXT.small,
         ...OUTLINE,
         align: 'center',
-        backgroundColor: '#111724df',
+        backgroundColor: css(UI.ink) + 'ea',
         padding: { x: 6, y: 3 },
         lineSpacing: 2,
       })
@@ -400,12 +429,8 @@ export class HudScene extends Phaser.Scene {
   /** Every control, once the player has a contract that needs them. Fades on its own. */
   private showFullHint(): void {
     this.hintMode = 'done';
-    this.hint
-      .setText(
-        `${keyFor('attack')}/Click attack   ${keyFor('ability1')}/Right-click ability   ${keyFor('dodge')} dodge   ${keyFor('potion')} potion\n` +
-          `${keyFor('interact')} talk/open   ${keyFor('inventory')} inventory   Esc menu   M mute`,
-      )
-      .setAlpha(1);
+    this.tweens.killTweensOf(this.hint);
+    this.hint.setText(combatHint(this.learned)).setAlpha(1);
     this.tweens.add({ targets: this.hint, alpha: 0, delay: HINT_VISIBLE_MS, duration: 1000 });
   }
 
@@ -438,11 +463,19 @@ export class HudScene extends Phaser.Scene {
   private showArea(name: string, map: string): void {
     // Keep the reveal and the ladder clear of the opening tutorial.
     this.hint.setVisible(map !== 'old-well');
-    this.areaTitle.setY(map === 'old-well' ? 16 : 84);
-    this.tweens.killTweensOf(this.areaTitle);
-    this.areaTitle.setText(name).setAlpha(0);
+    this.tweens.killTweensOf(this.nameplate);
+    this.areaTitle.setText(name);
+    const r = Math.ceil(this.areaTitle.width / 2) + 16;
+    const g = this.areaTrim.clear();
+    g.fillStyle(UI.ink, 0.92)
+      .fillRect(-r, -11, r * 2, 22)
+      .fillStyle(UI.trim)
+      .fillRect(-r + 4, -11, 2 * r - 8, 1)
+      .fillRect(-r + 4, 10, 2 * r - 8, 1);
+    for (const side of [-1, 1]) diamond(g, side * (r - 7), 0, 2, UI.gold);
+    this.nameplate.setAlpha(0);
     this.tweens.chain({
-      targets: this.areaTitle,
+      targets: this.nameplate,
       tweens: [
         { alpha: 1, duration: 400 },
         { alpha: 0, delay: 1400, duration: 600 },
@@ -452,7 +485,7 @@ export class HudScene extends Phaser.Scene {
 
   private showLevelUp(level: number): void {
     const message = `Level ${level}!`;
-    this.banner.setText(message).setColor('#ffd75e').setVisible(true).setScale(1.4);
+    this.banner.setText(message).setColor(css(UI.gold)).setVisible(true).setScale(1.4);
     this.tweens.add({ targets: this.banner, scale: 1, duration: 300, ease: 'Back.Out' });
     this.time.delayedCall(1600, () => {
       if (this.banner.text === message) this.hideBanner();
@@ -485,7 +518,7 @@ export class HudScene extends Phaser.Scene {
 
 function healthColour({ hp, maxHp }: PlayerStatus): number {
   const ratio = hp / maxHp;
-  if (ratio > 0.5) return 0x6cc04a;
-  if (ratio > 0.25) return 0xe8c46a;
+  if (ratio > 0.5) return 0xe55064;
+  if (ratio > 0.25) return UI.gold;
   return 0xd94f4f;
 }

@@ -1,3 +1,5 @@
+import { UI, css } from '../data/visuals';
+import { diamond } from './glyphs';
 import type Phaser from 'phaser';
 import type { ClassId } from '../data/classes';
 import type { EquipmentDef } from '../data/items';
@@ -5,21 +7,12 @@ import { TEXT } from './text';
 import { windowPanel } from './panel';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config';
 
-export const GOLD = '#e8c46a';
-export const TEXT_COLOUR = '#f2ead3';
-export const MUTED = '#b4b3cf';
-export const BRASS = 0xad804b;
-export const LINE = 0x393447;
+export const GOLD = css(UI.gold);
+export const TEXT_COLOUR = css(UI.paper);
+export const MUTED = css(UI.muted);
+export const BRASS = UI.trim;
+export const LINE = UI.line;
 const GOLD_PIXEL = 0xffd283;
-
-type Graphics = Phaser.GameObjects.Graphics;
-export function diamond(g: Graphics, x: number, y: number, size: number, colour: number) {
-  g.fillStyle(colour);
-  for (let dy = -size; dy <= size; dy++) {
-    const w = size - Math.abs(dy);
-    g.fillRect(x - w, y + dy, w * 2 + 1, 1);
-  }
-}
 
 export function frame(scene: Phaser.Scene) {
   windowPanel(scene, 0, 0, GAME_WIDTH, GAME_HEIGHT, 1);
@@ -108,95 +101,4 @@ export class PaperDoll {
       });
     }
   }
-}
-
-const GLYPHS = {
-  heart: [
-    '.xx...xx.',
-    'xhhxxxhhx',
-    'xhxxxxxxx',
-    'xxxxxxxxx',
-    '.xxxxxxx.',
-    '..xxxxx..',
-    '...xxx...',
-    '....x....',
-  ],
-  drop: [
-    '....x....',
-    '...xxx...',
-    '...xxx...',
-    '..xhxxx..',
-    '.xhxxxxx.',
-    '.xhxxxxx.',
-    '.xxxxxxx.',
-    '..xxxxx..',
-    '...xxx...',
-  ],
-  star: [
-    '....x....',
-    '...xxx...',
-    'xxxxhxxxx',
-    '.xxhhhxx.',
-    '..xxhxx..',
-    '..xxxxx..',
-    '.xxx.xxx.',
-    '.x.....x.',
-  ],
-  blade: [
-    '.......xx',
-    '......xhx',
-    '.....xhx.',
-    '....xhx..',
-    '.x.xhx...',
-    '..xhx....',
-    '..xxx....',
-    '.x...x...',
-    'x........',
-  ],
-  shield: [
-    '....x....',
-    '.xxxxxxx.',
-    '.xhhhhxx.',
-    '.xhhhxxx.',
-    '.xhhhxxx.',
-    '.xxhhxxx.',
-    '..xxhxx..',
-    '...xxx...',
-    '....x....',
-  ],
-  crit: [
-    '..xxxxx..',
-    '.x.....x.',
-    'x...x...x',
-    'x..xhx..x',
-    'x.xhhhx.x',
-    'x..xhx..x',
-    'x...x...x',
-    '.x.....x.',
-    '..xxxxx..',
-  ],
-  speed: [
-    '..xxx.xxx',
-    '.xhhxxhx.',
-    'xxhhxxx..',
-    '.xxxxxx..',
-    '..xxxxx..',
-    '....xx...',
-    '...xx....',
-    '..xx.....',
-  ],
-};
-export function glyph(
-  g: Graphics,
-  kind: keyof typeof GLYPHS,
-  x: number,
-  y: number,
-  colour: number,
-) {
-  GLYPHS[kind].forEach((row, j) =>
-    [...row].forEach((pixel, i) => {
-      if (pixel !== '.')
-        g.fillStyle(pixel === 'h' ? 0xfff7dc : colour).fillRect(x + i, y + j, 1, 1);
-    }),
-  );
 }

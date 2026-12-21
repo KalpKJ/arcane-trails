@@ -1,3 +1,4 @@
+import { BREATH, CLIPS, GRID } from '../data/visuals';
 import type Phaser from 'phaser';
 import { TextureKey } from '../assets';
 import type { Direction } from '../utils/vector';
@@ -5,13 +6,13 @@ import { WOLF_RUN_ANIM } from './enemies/Wolf';
 
 /** Row of each facing in a character sheet. Each row has 3 frames: stand, step A, step B. */
 const CHARACTER_ROWS: Record<Direction, number> = { down: 0, left: 1, right: 2, up: 3 };
-const FRAMES_PER_ROW = 3;
+const FRAMES_PER_ROW = CLIPS.walk.columns;
 /** Run sheets lay out 8 frames per direction row. */
-const RUN_FRAMES_PER_ROW = 8;
+const RUN_FRAMES_PER_ROW = CLIPS.run.columns;
 /** Attack sheets lay out 6 frames per direction row. */
-const ATTACK_FRAMES_PER_ROW = 6;
+const ATTACK_FRAMES_PER_ROW = CLIPS.attack.columns;
 /** 6 frames at 16fps is 375ms, just inside PLAYER.attackRecoveryMs, so the swing always lands. */
-const ATTACK_FRAME_RATE = 16;
+const ATTACK_FRAME_RATE = CLIPS.attack.fps;
 
 /** Base character sheet -> its optional run-cycle texture. Played while moving when present. */
 const RUN_TEXTURES: Partial<Record<string, string>> = {
@@ -59,15 +60,17 @@ export const characterAnim = {
 function breathingFrames(scene: Phaser.Scene, sheet: string): string {
   const key = sheet + '-breath';
   const source = scene.textures.get(sheet).getSourceImage();
-  const texture = scene.textures.createCanvas(key, 48, 192);
+  const size = GRID.person;
+  const texture = scene.textures.createCanvas(key, size, size * 4);
   if (!texture || !('naturalWidth' in source || 'getContext' in source))
     throw new Error('Missing character sheet: ' + sheet);
   const ctx = texture.getContext();
   for (let row = 0; row < 4; row++) {
-    const y = row * 48;
-    ctx.drawImage(source, 0, y + 1, 48, 25, 0, y, 48, 25);
-    ctx.drawImage(source, 0, y + 25, 48, 23, 0, y + 25, 48, 23);
-    texture.add(row, 0, 0, y, 48, 48);
+    const y = row * size;
+    const split = BREATH.split;
+    ctx.drawImage(source, 0, y + 1, size, split, 0, y, size, split);
+    ctx.drawImage(source, 0, y + split, size, size - split, 0, y + split, size, size - split);
+    texture.add(row, 0, 0, y, size, size);
   }
   texture.refresh();
   return key;
@@ -83,17 +86,17 @@ export function createAnimations(scene: Phaser.Scene): void {
         frames: scene.anims.generateFrameNumbers(sheet, {
           frames: [first + 1, first, first + 2, first],
         }),
-        frameRate: 8,
+        frameRate: CLIPS.walk.fps,
         repeat: -1,
       });
       scene.anims.create({
         key: characterAnim.idle(sheet, direction),
         // Stagger the villagers. A walk or turn starts the rest period again.
         frames: [
-          { key: sheet, frame: first, duration: 2700 + index * 147 },
-          { key: breath, frame: row, duration: 720 },
+          { key: sheet, frame: first, duration: BREATH.rest + index * BREATH.stagger },
+          { key: breath, frame: row, duration: BREATH.lift },
         ],
-        frameRate: 10,
+        frameRate: BREATH.fps,
         repeat: -1,
       });
     }
@@ -110,7 +113,7 @@ export function createAnimations(scene: Phaser.Scene): void {
           start: first,
           end: first + RUN_FRAMES_PER_ROW - 1,
         }),
-        frameRate: 13,
+        frameRate: CLIPS.run.fps,
         repeat: -1,
       });
     }
@@ -136,7 +139,7 @@ export function createAnimations(scene: Phaser.Scene): void {
   scene.anims.create({
     key: WOLF_RUN_ANIM,
     frames: scene.anims.generateFrameNumbers(TextureKey.Wolf, { frames: [0, 1] }),
-    frameRate: 8,
+    frameRate: CLIPS.walk.fps,
     repeat: -1,
   });
 }

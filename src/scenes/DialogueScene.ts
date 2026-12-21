@@ -1,10 +1,12 @@
+import { UI, css, GRID } from '../data/visuals';
+import { panel } from '../ui/panel';
 import Phaser from 'phaser';
 import { SoundKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { NPCS, type DialogueLine } from '../data/npcs';
 import { playSfx } from '../systems/audio';
 import { InputMap } from '../systems/InputMap';
-import { OUTLINE, TEXT } from '../ui/text';
+import { TEXT } from '../ui/text';
 import { keyFor } from '../ui/keys';
 
 export interface DialogueSceneData {
@@ -24,14 +26,14 @@ interface Spoken {
 }
 
 const BOX_HEIGHT = 74;
-const BOX_MARGIN = 8;
+const BOX_MARGIN = UI.margin;
 /** The bust plate on the left, and how much of the 48px frame counts as head and chest. */
 const BUST_PLATE = 56;
 const BUST_ROWS = 27;
-const BUST_SCALE = 1.7;
+const BUST_SCALE = 2;
+const BUST_WIDTH = BUST_PLATE / BUST_SCALE;
+const BUST_X = (GRID.person - BUST_WIDTH) / 2;
 const CHARS_PER_SECOND = 45;
-const INK = 0x0f1626;
-const TRIM = 0xe8c46a;
 
 /** A dialogue box along the bottom of the screen. Text types out; E, Enter or a click advances. */
 export class DialogueScene extends Phaser.Scene {
@@ -68,48 +70,39 @@ export class DialogueScene extends Phaser.Scene {
     const bustX = left + 8 + BUST_PLATE / 2;
     const textLeft = left + 16 + BUST_PLATE;
 
-    // A plain box: flat ink, one bright rule inside a dark edge. Nothing carved, nothing
-    // brass - the frame should disappear and leave the words and the face.
-    const box = this.add.graphics();
-    box
-      .fillStyle(0x05070e, 0.55)
-      .fillRect(left - 1, top - 1, width + 2, BOX_HEIGHT + 2)
-      .fillStyle(INK, 0.97)
-      .fillRect(left, top, width, BOX_HEIGHT)
-      .lineStyle(1, TRIM, 0.85)
-      .strokeRect(left + 1.5, top + 1.5, width - 3, BOX_HEIGHT - 3);
+    panel(this, left, top, width, BOX_HEIGHT, 0.98);
 
     // The speaker's head and chest only. A whole body standing in a circle reads as a
     // figurine; cropping to the top half reads as someone leaning into the conversation.
     this.add
-      .rectangle(bustX, top + 8 + BUST_PLATE / 2, BUST_PLATE, BUST_PLATE, 0x1b2740)
-      .setStrokeStyle(1, 0x3c4a6b);
+      .rectangle(bustX, top + 8 + BUST_PLATE / 2, BUST_PLATE, BUST_PLATE, UI.inset)
+      .setStrokeStyle(1, UI.line);
     this.portrait = this.add
-      .image(bustX, top + 10, data.portrait, 0)
+      .image(bustX, top + 9, data.portrait, 0)
       .setOrigin(0.5, 0)
       .setScale(BUST_SCALE);
-    this.portrait.setCrop(0, 0, 48, BUST_ROWS);
+    this.portrait.setCrop(BUST_X, 0, BUST_WIDTH, BUST_ROWS);
 
     // The name sits on a tab above the box, the way a name plate does.
     this.speakerName = this.add
       .text(textLeft, top - 9, data.speaker, {
         ...TEXT.small,
-        fontSize: '10px',
-        ...OUTLINE,
-        color: '#1a1420',
-        backgroundColor: '#e8c46a',
+        fontSize: UI.body + 'px',
+        fontStyle: 'bold',
+        color: css(UI.ink),
+        backgroundColor: css(UI.gold),
         padding: { x: 5, y: 2 },
       })
       .setOrigin(0, 0);
     this.body_ = this.add.text(textLeft, top + 16, '', {
       ...TEXT.small,
-      fontSize: '10px',
-      color: '#f4eede',
+      fontSize: UI.body + 'px',
+      color: css(UI.paper),
       lineSpacing: 3,
       wordWrap: { width: width - (textLeft - left) - 14 },
     });
     this.more = this.add
-      .text(left + width - 13, top + 13, '', { ...TEXT.small, color: '#f6cc85' })
+      .text(left + width - 13, top + 13, '', { ...TEXT.small, color: css(UI.gold) })
       .setOrigin(1, 0.5);
 
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.advance, this);
@@ -150,7 +143,7 @@ export class DialogueScene extends Phaser.Scene {
     if (line) {
       this.speakerName.setText(line.speaker);
       this.portrait.setTexture(line.portrait, 0);
-      this.portrait.setCrop(0, 0, 48, BUST_ROWS);
+      this.portrait.setCrop(BUST_X, 0, BUST_WIDTH, BUST_ROWS);
     }
     const last = index === this.spoken.length - 1;
     this.more

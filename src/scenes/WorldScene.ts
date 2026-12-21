@@ -1,3 +1,4 @@
+import { footing, regions } from '../data/visuals';
 import Phaser from 'phaser';
 import { SoundKey, TextureKey, TILESET_NAME } from '../assets';
 import { ABILITY_FLAG } from '../data/classes';
@@ -42,7 +43,7 @@ import { wakeAtHome } from './world/wakeAtHome';
 import { DungeonFeatures } from './world/DungeonFeatures';
 import { characterAnim } from '../entities/animations';
 import { GladeIncident } from './world/gladeIncident';
-import { dressGround, dressScenery } from './world/scenery';
+import { dressGround } from './world/scenery';
 
 export interface WorldSceneData {
   /** Map and spawn point to load. Defaults to where the saved game left off. */
@@ -92,10 +93,6 @@ const RETICLE_SVG = `<svg xmlns='http://www.w3.org/2000/svg' width='26' height='
 const CROSSHAIR_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(RETICLE_SVG)}") 13 13, crosshair`;
 /** Shadows sit just above the ground, below every character. */
 const SHADOW_DEPTH = 5;
-const SHADOW_COLOUR = 0x0a0712;
-const SHADOW_ALPHA = 0.28;
-/** Height of a contact shadow as a fraction of its width. Low and wide reads as ground. */
-const SHADOW_FLATNESS = 0.38;
 /** Entering this zone wakes the map's boss. */
 const BOSS_ARENA_ZONE = 'boss-arena';
 
@@ -171,10 +168,9 @@ export class WorldScene extends Phaser.Scene {
         this.add.image(192, 102, 'counter').setOrigin(0).setDepth(128);
       }
     } else {
-      dressGround(this, ground, obstacles);
-      dressScenery(this, obstacles);
+      dressGround(this, ground, obstacles, this.variant);
     }
-    landmarks(this, map, obstacles);
+    landmarks(this, map, obstacles, this.variant);
     this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
 
     this.spawnPoint = this.findSpawnPoint(map, spawnName);
@@ -919,30 +915,32 @@ export class WorldScene extends Phaser.Scene {
     this.shadows = this.add.graphics().setDepth(SHADOW_DEPTH);
   }
 
-  /**
-   * A contact shadow under everything that stands on the ground. Kept tight to the feet and
-   * much wider than it is tall, which is what gives Fire Red its grounded look without any
-   * lighting model behind it.
-   */
+  /** A stepped pool and a tight core anchored to the collision footprint. */
   private renderShadows(): void {
-    this.shadows.clear();
-    this.shadows.fillStyle(SHADOW_COLOUR, SHADOW_ALPHA);
-    const draw = (
-      obj: Phaser.GameObjects.Components.Visible & { body: Phaser.Physics.Arcade.Body | null },
-    ): void => {
-      const body = obj.body;
-      if (!body || !(obj as unknown as { visible: boolean }).visible) return;
-      const width = Math.max(10, body.width + 6);
-      this.shadows.fillEllipse(body.center.x, body.bottom - 1, width, width * SHADOW_FLATNESS);
+    const g = this.shadows.clear();
+    const { shade, contact } = regions[this.variant];
+    const draw = (obj: {
+      visible: boolean;
+      alpha: number;
+      body: Phaser.Physics.Arcade.Body | Phaser.Physics.Arcade.StaticBody | null;
+    }) => {
+      if (!obj.visible || !obj.body || obj.alpha <= 0) return;
+      const { x, y, width } = footing(obj.body.center.x, obj.body.bottom, obj.body.width);
+      const r = Math.floor(width / 2);
+      const h = Math.max(2, Math.round(width * 0.14));
+      g.fillStyle(shade, contact * 0.7 * obj.alpha)
+        .fillRect(x - r + 1, y - h + 1, width, 2 * h - 2)
+        .fillRect(x - r + 4, y - h, width - 6, 1)
+        .fillRect(x - r + 4, y + h - 1, width - 6, 1)
+        .fillStyle(shade, contact * 0.65 * obj.alpha)
+        .fillRect(x - r + 3, y - 1, width - 6, 2);
     };
     if (this.player.isAlive) draw(this.player);
-    for (const npc of this.npcs) draw(npc as unknown as Parameters<typeof draw>[0]);
-    for (const chest of this.chests) draw(chest as unknown as Parameters<typeof draw>[0]);
-    for (const prop of this.dungeon.interactables())
-      draw(prop as unknown as Parameters<typeof draw>[0]);
-    for (const enemy of this.enemies)
-      if (enemy.active) draw(enemy as unknown as Parameters<typeof draw>[0]);
-    if (this.boss && this.boss.active) draw(this.boss as unknown as Parameters<typeof draw>[0]);
+    for (const npc of this.npcs) draw(npc);
+    for (const chest of this.chests) draw(chest);
+    for (const prop of this.dungeon.interactables()) draw(prop);
+    for (const enemy of this.enemies) if (enemy.active) draw(enemy);
+    if (this.boss?.active) draw(this.boss);
   }
 
   private spawnPickup(x: number, y: number, contents: PickupContents): Pickup {

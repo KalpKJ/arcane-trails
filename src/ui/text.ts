@@ -1,3 +1,4 @@
+import { UI, css } from '../data/visuals';
 import type Phaser from 'phaser';
 import { DISPLAY_FONT, UI_FONT } from '../assets';
 import { RENDER_SCALE } from '../config';
@@ -10,16 +11,16 @@ import { RENDER_SCALE } from '../config';
 export const TEXT = {
   small: {
     fontFamily: UI_FONT,
-    fontSize: '8px',
+    fontSize: UI.small + 'px',
     fontStyle: '500',
-    color: '#f2ead3',
+    color: css(UI.paper),
     resolution: RENDER_SCALE,
   },
   title: {
     fontFamily: DISPLAY_FONT,
-    fontSize: '16px',
+    fontSize: UI.heading + 'px',
     fontStyle: '700',
-    color: '#f2ead3',
+    color: css(UI.paper),
     resolution: RENDER_SCALE,
   },
 } satisfies Record<string, Phaser.Types.GameObjects.Text.TextStyle>;

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { PROLOGUE_AUDIO, DISPLAY_FONT, UI_FONT, SoundKey, TextureKey } from '../assets';
+import { GRID } from '../data/visuals';
 import { classIdFromUrl } from '../data/classes';
 import { ITEMS } from '../data/items';
 import { INTERIORS, MAP_IDS, mapPath } from '../data/maps';
@@ -11,7 +12,7 @@ import { SCENERY } from './world/scenery';
 import { SLOT_ICON_ART } from './HudScene';
 
 /** People (both classes and every villager) use detailed 48x48 frames. */
-const CHAR_FRAME = TILE_SIZE * 3;
+const CHAR_FRAME = GRID.person;
 
 /** [textureKey, path, frameSize]. Characters are 48x48, enemies 32x32, props 16x16. */
 const SPRITESHEETS: readonly (readonly [string, string, number])[] = [
@@ -38,7 +39,7 @@ const SPRITESHEETS: readonly (readonly [string, string, number])[] = [
   [TextureKey.PlayerHunterAttack, 'assets/sprites/player-hunter-attack.png', CHAR_FRAME],
   [TextureKey.Crystal, 'assets/sprites/crystal.png', TILE_SIZE],
   [TextureKey.Shrine, 'assets/sprites/shrine.png', TILE_SIZE],
-  [TextureKey.Chest, 'assets/sprites/chest.png', TILE_SIZE * 2],
+  [TextureKey.Chest, 'assets/sprites/chest.png', GRID.chest],
   // Enemies are real art built from the PixelLab exports (tools/build-enemy-sheets.py).
   [TextureKey.Slime, 'assets/sprites/slime.png', TILE_SIZE * 2],
   [TextureKey.Wolf, 'assets/sprites/wolf.png', TILE_SIZE * 2],

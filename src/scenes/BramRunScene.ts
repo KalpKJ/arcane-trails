@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { SoundKey, TextureKey, TILESET_NAME } from '../assets';
 import { characterAnim } from '../entities/animations';
 import { playSfx } from '../systems/audio';
-import { dressGround, dressScenery } from './world/scenery';
+import { dressGround } from './world/scenery';
 import { landmarks } from './world/village';
 
 // A cutaway over the live guild scene. Loading Willowbrook as the playable map
@@ -16,8 +16,7 @@ export class BramRunScene extends Phaser.Scene {
     const tiles = map.addTilesetImage(TILESET_NAME, TextureKey.Tiles)!;
     const ground = map.createLayer('Ground', tiles)!;
     const walls = map.createLayer('Obstacles', tiles)!;
-    dressGround(this, ground, walls);
-    dressScenery(this, walls);
+    dressGround(this, ground, walls, 'willowbrook');
     landmarks(this, map, walls);
     const bram = this.add.sprite(144, 48, TextureKey.NpcBram).setDepth(500);
     const camera = this.cameras.main
