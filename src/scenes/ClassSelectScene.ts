@@ -28,7 +28,6 @@ export class ClassSelectScene extends Phaser.Scene {
   private controls!: InputMap;
   private cards: Card[] = [];
   private selected = 0;
-  private backKey: Phaser.Input.Keyboard.Key | undefined;
   private leaving = false;
 
   constructor() {
@@ -74,7 +73,6 @@ export class ClassSelectScene extends Phaser.Scene {
         { ...TEXT.small, color: '#b8b0c8' },
       )
       .setOrigin(0.5, 0);
-    this.backKey = this.input.keyboard?.addKey('ESC');
 
     this.highlight();
     this.cameras.main.fadeIn(300, 0, 0, 0);
@@ -83,7 +81,7 @@ export class ClassSelectScene extends Phaser.Scene {
   override update(): void {
     this.controls.update();
     if (this.leaving) return;
-    if (this.backKey && Phaser.Input.Keyboard.JustDown(this.backKey)) {
+    if (this.controls.justPressed('pause')) {
       this.leaveTo('Title');
       return;
     }

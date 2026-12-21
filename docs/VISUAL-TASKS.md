@@ -89,60 +89,23 @@ if you can see where the tiles meet, it isn't finished.
 
 ---
 
-## 3. The prologue cutscene — **the scene is built, it needs paintings**
+## 3. Animated prologue
 
-The prologue plays on New Game, between the title and class selection: seven beats, skippable
-with any key. **It already runs.** Every beat is currently coloured rectangles with labels on
-them, because the hard part of a cutscene is timing and timing can only be judged by watching
-it. The timing is done. What is missing is the art.
+Choose **New Game** on the title screen. The seven story beats run for 27.2 seconds
+before class selection. Press any key or click to skip. Esc at class selection returns
+to the title for another viewing.
 
-### The contract
-
-**Author every painting at exactly 480 x 270.** Not larger. The scene draws it at the design
-resolution and the camera magnifies the whole frame afterwards, so a 480x270 image is upscaled
-on whole pixels and stays crisp; a 960x540 one gets squeezed down to 480x270 first, which
-resamples it and throws the pixel art away. This is the single easiest way to waste a day here.
-
-Transparent background is not wanted: these are full frames, edge to edge.
-
-### The five frames
-
-| beat | file to create                                 | what is in it                               | prompt                 |
-| ---- | ---------------------------------------------- | ------------------------------------------- | ---------------------- |
-| 2    | `public/assets/cutscene/heartwood-burning.png` | the tree, split and burning, night          | `ART-PIPELINE.md` §4.2 |
-| 3    | `public/assets/cutscene/ashling.png`           | the dragon filling the sky, coming down     | §4.1                   |
-| 4    | `public/assets/cutscene/the-master.png`        | a hooded silhouette, almost nothing visible | §4.3 (the Master)      |
-| 5    | `public/assets/cutscene/the-vessel.png`        | the figure, lit from inside, **no weapon**  | §4.3 (the vessel)      |
-| 7    | `public/assets/cutscene/bedroom.png`           | a plain cottage bedroom, morning light      | §4.6                   |
-
-Beats 1 and 6 are deliberately text on black and need no art.
-
-### Wiring one in — three edits, then it is done
-
-1. **`src/assets.ts`** — add a key:
-   ```ts
-   CutHeartwood: 'cut-heartwood',
-   ```
-2. **`src/scenes/BootScene.ts`** — load it beside the other images in `preload`:
-   ```ts
-   this.load.image(TextureKey.CutHeartwood, 'assets/cutscene/heartwood-burning.png');
-   ```
-3. **`src/scenes/CutsceneScene.ts`** — on that beat in `BEATS`, add `art` and **delete its
-   `boxes`**:
-   ```ts
-   { name: 'the Heartwood, burning', ms: 4200, sky: 0x120d1c, art: TextureKey.CutHeartwood },
-   ```
-
-Nothing else changes. Do them one beat at a time and watch the cutscene after each; a frame
-that is wrong is much easier to find when it is the only one that changed.
-
-### Checking it
-
-`npm run dev`, then New Game from the title. The corner shows `[n/7] beat name` while a beat is
-still grey-boxed, so you can see at a glance which ones are left. `npm run check` must pass.
-
-**Do not retime the beats** without saying so — the durations were tuned against the grey box
-and they are the one part of this that is finished.
+- Keep the five source paintings in `public/assets/cutscene/` at **480 × 270**. The
+  joint outlines in `src/scenes/prologue/actors.ts` follow these exact coordinates.
+  If a silhouette changes, check the outlines through the full range of motion.
+- `src/scenes/prologue/film.ts` stages the actors, camera, weather and transitions.
+  `pixels.ts` draws the fire, sparks and light. All animation times are seconds.
+- `src/scenes/CutsceneScene.ts` handles captions, playback, skipping and cleanup.
+  Keep the two censored phrases the same fixed width regardless of their contents.
+- The score and effects are separate files in `public/assets/audio/`. Rebuild both
+  with `python3 tools/score-prologue.py` using NumPy, SciPy and FFmpeg. These tools
+  are only needed to change the audio. Keep the tree strike at 10.35 seconds,
+  light burst at 19.2 and hard cut to morning at 24.4 in sync across both files.
 
 ## 4. Overworld tiles: variants and edges
 

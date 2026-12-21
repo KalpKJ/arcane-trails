@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { DISPLAY_FONT, UI_FONT, SoundKey, TextureKey } from '../assets';
+import { PROLOGUE_AUDIO, DISPLAY_FONT, UI_FONT, SoundKey, TextureKey } from '../assets';
 import { classIdFromUrl } from '../data/classes';
 import { ITEMS } from '../data/items';
 import { INTERIORS, MAP_IDS, mapPath } from '../data/maps';
@@ -58,6 +58,8 @@ export class BootScene extends Phaser.Scene {
     this.load.image(TextureKey.CutMaster, 'assets/cutscene/the-master.png');
     this.load.image(TextureKey.CutVessel, 'assets/cutscene/the-vessel.png');
     this.load.image(TextureKey.CutBedroom, 'assets/cutscene/bedroom.png');
+    for (const key of Object.values(PROLOGUE_AUDIO))
+      this.load.audio(key, 'assets/audio/' + key + '.mp3');
     this.load.image('title-forest', 'assets/title.webp');
     // Boot starts before main.ts can attach its camera hook, so scale this one here:
     // the loading screen is drawn during preload and would otherwise sit unscaled.

@@ -1,5 +1,7 @@
 /** Asset keys in one place so typos are compile errors, not missing textures. */
 
+export const PROLOGUE_AUDIO = { score: 'prologue-score', effects: 'prologue-effects' } as const;
+
 export const TextureKey = {
   CutHeartwood: 'cut-heartwood-burning',
   CutAshling: 'cut-ashling',
