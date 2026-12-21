@@ -20,6 +20,7 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
     "assets:placeholder": "node tools/generate-placeholder-art.mjs && node tools/generate-woods-map.mjs && node tools/generate-village-map.mjs && node tools/generate-cave-map.mjs",
     "assets:willowbrook": "node tools/willowbrook/index.mjs",
+    "assets:woods": "node tools/woods/index.mjs",
     "assets:inventory": "node tools/generate-inventory.mjs",
     "assets:rootfall": "node tools/generate-glade.mjs && node tools/generate-rootfall.mjs",
     "assets:village": "node tools/generate-village-map.mjs && node tools/generate-landmarks.mjs && node tools/generate-glade.mjs",

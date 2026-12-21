@@ -15,14 +15,21 @@ export function seededRandom(seed) {
   };
 }
 
+/** A painted map sets millions of pixels from a few dozen colours, so each is parsed once. */
+const parsed = new Map();
+
 function parseHex(hex) {
+  const known = parsed.get(hex);
+  if (known) return known;
   const value = hex.replace('#', '');
-  return [
+  const rgba = [
     parseInt(value.slice(0, 2), 16),
     parseInt(value.slice(2, 4), 16),
     parseInt(value.slice(4, 6), 16),
     value.length === 8 ? parseInt(value.slice(6, 8), 16) : 255,
   ];
+  parsed.set(hex, rgba);
+  return rgba;
 }
 
 export class PixelCanvas {

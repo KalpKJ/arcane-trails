@@ -1,4 +1,5 @@
 import { brookStrips, elevations } from '../data/willowbrook';
+import { woodStrips } from '../data/woods';
 import Phaser from 'phaser';
 import { PROLOGUE_AUDIO, DISPLAY_FONT, UI_FONT, SoundKey, TextureKey } from '../assets';
 import { GRID } from '../data/visuals';
@@ -58,6 +59,12 @@ export class BootScene extends Phaser.Scene {
       this.load.image('brook-' + name, 'assets/willowbrook/' + name + '.png');
     for (const [name, [frameWidth, frameHeight]] of Object.entries(brookStrips))
       this.load.spritesheet('brook-' + name, 'assets/willowbrook/' + name + '.png', {
+        frameWidth,
+        frameHeight,
+      });
+    this.load.image('wood-ground', 'assets/woods/ground.png');
+    for (const [name, [frameWidth, frameHeight]] of Object.entries(woodStrips))
+      this.load.spritesheet('wood-' + name, 'assets/woods/' + name + '.png', {
         frameWidth,
         frameHeight,
       });

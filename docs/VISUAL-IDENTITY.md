@@ -14,13 +14,13 @@ edges and 16 × 16 tiles. Draw scenery at its final size. Keep movement continuo
 and round at draw time. The camera's integer 2–4× zoom gives type a sharper raster while
 preserving the same field of view.
 
-| Subject  | Art at 1×                                     | Placement and solid area                            |
-| -------- | --------------------------------------------- | --------------------------------------------------- |
-| Hero     | 48 × 48 frame, roughly 37–40 px tall standing | 14 × 12 body at (17, 30)                            |
-| Villager | Same frame, children roughly 21–24 px tall    | 14 × 8 body at (17, 34)                             |
-| Chest    | Two 32 × 32 frames side by side               | 16 × 30 body at (8, 2)                              |
-| Oak      | 56 × 72 in Willowbrook, 44 × 62 elsewhere     | 2 × 3 tiles, 2 × 2 where the road cuts the last row |
-| House    | 128, 144 or 192 px wide × 106 high            | 8, 9 or 12 tiles across, 6 deep                     |
+| Subject  | Art at 1×                                               | Placement and solid area                            |
+| -------- | ------------------------------------------------------- | --------------------------------------------------- |
+| Hero     | 48 × 48 frame, roughly 37–40 px tall standing           | 14 × 12 body at (17, 30)                            |
+| Villager | Same frame, children roughly 21–24 px tall              | 14 × 8 body at (17, 34)                             |
+| Chest    | Two 32 × 32 frames side by side                         | 16 × 30 body at (8, 2)                              |
+| Tree     | 56 × 72 in Willowbrook and the Woods, 44 × 62 elsewhere | 2 × 3 tiles, 2 × 2 where the road cuts the last row |
+| House    | 128, 144 or 192 px wide × 106 high                      | 8, 9 or 12 tiles across, 6 deep                     |
 
 Count rows from zero. On a new standing figure, place the soles on row **41** and leave the
 six rows below clear. The body ends at y = 42. Use the body bottom for ground contact even
@@ -104,6 +104,24 @@ Run `npm run assets:willowbrook` after changing the village ground, fountain pos
 or art source. It reads the Tiled map and writes only `public/assets/willowbrook/`.
 Check the hand-drawn paths in `meadow.mjs` when moving doors. Commit the rebuilt PNGs
 with their source. The map remains authoritative for collision.
+
+## Whispering Woods
+
+The same system in a colder key. Compare it with the village at `?dev=trial`.
+
+- **Ground.** Shade gathers under the crowns, so the clearings read as clearings. The trail is
+  one smooth line drawn through the map's stepped path tiles. A narrower path leaves it for
+  Elin's camp and the cave, and the road beyond that turning is nearly overgrown.
+- **Trees.** Pines close the borders. Old oaks stand in the open wood, and only they hold crows.
+- **Waystone.** A guild light beside the pond, gone out. It gutters about once every ten seconds.
+- **Crows.** The regional wrongness. Each fidgets on its own time, then every 13 seconds all of
+  them turn to look at the player and hold it for four. Walk up to one and it leaves.
+
+[The scene code](../src/scenes/world/woods.ts) and the village both extend
+[LivingMap](../src/scenes/world/living.ts), which owns the shared 12 Hz clock and the wind.
+Start there for the next region. Run `npm run assets:woods` after changing the map or
+[the painters](../tools/woods/index.mjs). It writes only `public/assets/woods/`, and
+[its tests](../tools/woods.test.mjs) check the pond and trail against the map's collision.
 
 ## Check a change
 

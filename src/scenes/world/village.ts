@@ -1,4 +1,4 @@
-import type { Willowbrook } from './willowbrook';
+import type { LivingMap } from './living';
 import { regions } from '../../data/visuals';
 import { castShadow } from './scenery';
 import Phaser from 'phaser';
@@ -15,7 +15,7 @@ export function landmarks(
   map: Phaser.Tilemaps.Tilemap,
   layer: Layer,
   id: MapVariant,
-  brook?: Willowbrook,
+  living?: LivingMap,
 ): void {
   const shadows = scene.add.graphics();
   for (const obj of map.filterObjects('Objects', (o) => o.type === 'landmark') ?? []) {
@@ -30,7 +30,7 @@ export function landmarks(
     const cx = x + width / 2,
       base = y + height;
     if (name !== 'herbs') castShadow(shadows, id, cx, base, width, true);
-    if (brook?.landmark(name, cx, base)) continue;
+    if (living?.landmark(name, cx, base)) continue;
     scene.add
       .image(cx, base, name)
       .setOrigin(0.5, 1)

@@ -106,6 +106,7 @@ Bindings live in `src/systems/InputMap.ts` (`DEFAULT_BINDINGS`).
 ## Placeholder art
 
 Run `npm run assets:village` to regenerate Willowbrook, its landmarks, the old well and [both versions of the glade](docs/GLADE.md).
+Run `npm run assets:woods` to repaint Whispering Woods from its map.
 Run `npm run assets:interiors` to regenerate the five Willowbrook room maps, their pixel art and the wake-up sprites.
 The outdoor maps use `npm run assets:placeholder`. Generate sound effects with
 `npm run assets:sfx` (see `tools/`). Projectile and particle textures are drawn in code
