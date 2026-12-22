@@ -68,8 +68,6 @@ interface Area {
 const CAMERA_LERP = 0.12;
 const HITSTOP_PLAYER_MS = 70;
 const MAX_PROJECTILES = 64;
-/** Respawned enemies wait if the player is standing near their spawn. */
-const RESPAWN_MIN_PLAYER_DISTANCE = 120;
 const DEATH_FADE_MS = 600;
 const TRANSITION_FADE_MS = 250;
 /** How close the player must be to a chest or NPC to interact. */
@@ -126,6 +124,8 @@ export class WorldScene extends Phaser.Scene {
   /** Soft contact shadows under characters, redrawn each frame. */
   private shadows!: Phaser.GameObjects.Graphics;
   private spawnPoint: Vec2 = { x: 0, y: 0 };
+  /** Where a defeat puts the player. The checkpoint, unless that is inside a boss arena. */
+  private respawnPoint: Vec2 = { x: 0, y: 0 };
   private frozenUntil = 0;
   private transitioning = false;
   /** Exit the player is standing in but cannot take, so they are only told once. */
@@ -204,6 +204,7 @@ export class WorldScene extends Phaser.Scene {
     this.wardrobe = this.areasOfType(map, 'wardrobe')[0];
     this.doors = this.areasOfType(map, 'door');
     this.zones = this.areasOfType(map, 'zone');
+    this.respawnPoint = this.findRespawnPoint(map);
     this.projectiles = this.physics.add.group({
       classType: Projectile,
       maxSize: MAX_PROJECTILES,
@@ -441,6 +442,20 @@ export class WorldScene extends Phaser.Scene {
       throw new Error(`Map ${this.mapId} has no spawn point "${name}" or "start"`);
     }
     return { x: spawn.x, y: spawn.y };
+  }
+
+  /**
+   * Where a defeat puts the player. The glade's checkpoint sits in the middle of the arena,
+   * so dying to the Ashen Howl dropped the player back on top of it, mid-fight. Fall back to
+   * any spawn outside the arena - for the glade, the trail up from the village.
+   */
+  private findRespawnPoint(map: Phaser.Tilemaps.Tilemap): Vec2 {
+    const arena = this.zones.find((zone) => zone.name === BOSS_ARENA_ZONE)?.rect;
+    if (!arena?.contains(this.spawnPoint.x, this.spawnPoint.y)) return this.spawnPoint;
+    const outside = this.objectsOfType(map, 'spawn')
+      .map((obj) => ({ x: obj.x ?? 0, y: obj.y ?? 0 }))
+      .find((point) => !arena.contains(point.x, point.y));
+    return outside ?? this.spawnPoint;
   }
 
   private createEnemies(map: Phaser.Tilemaps.Tilemap): Enemy[] {
@@ -1134,7 +1149,7 @@ export class WorldScene extends Phaser.Scene {
   private respawnPlayer(): void {
     const now = this.time.now;
     // Respawn at the entrance used to enter this map: the checkpoint.
-    this.player.respawn(now, this.spawnPoint.x, this.spawnPoint.y);
+    this.player.respawn(now, this.respawnPoint.x, this.respawnPoint.y);
     // Reset the area so the player doesn't respawn into the fight that beat them.
     // Summoned adds disappear; everything else (including an undefeated boss) resets.
     for (const enemy of this.summoned) this.removeEnemy(enemy);
@@ -1163,9 +1178,9 @@ export class WorldScene extends Phaser.Scene {
     } else if (this.summoned.has(enemy)) {
       this.summoned.delete(enemy);
       this.removeEnemy(enemy);
-    } else {
-      this.scheduleRespawn(enemy, enemy.def.respawnSeconds * 1000);
     }
+    // Anything else stays down where it fell. It comes back when the area is loaded again,
+    // on re-entry or after a defeat; a timer refilled the map while the player stood in it.
     // After the boss bookkeeping, so the quest sees the boss flag already set.
     if (isEnemyId(enemy.def.id)) this.notifyQuests({ type: 'kill', enemyId: enemy.def.id });
   }
@@ -1203,15 +1218,6 @@ export class WorldScene extends Phaser.Scene {
     this.burst(this.player.x, this.player.y, LEVEL_UP_TINTS, 24);
     this.game.events.emit(GameEvent.LevelUp, level);
     this.saveGame();
-  }
-
-  private scheduleRespawn(enemy: Enemy, delayMs: number): void {
-    this.time.delayedCall(delayMs, () => {
-      if (!enemy.isDead) return; // Already respawned, e.g. by the player dying.
-      const playerNear = distance(this.player, enemy.home) < RESPAWN_MIN_PLAYER_DISTANCE;
-      if (playerNear) this.scheduleRespawn(enemy, 2000);
-      else enemy.respawn(this.time.now);
-    });
   }
 
   // --- Effects --------------------------------------------------------------------------------

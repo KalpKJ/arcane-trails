@@ -17,8 +17,6 @@ export interface EnemyDef {
   aggroRange: number;
   /** Distance at which it gives up the chase. Larger than aggroRange to avoid flickering. */
   leashRange: number;
-  /** Seconds before a defeated enemy reappears at its spawn point. */
-  respawnSeconds: number;
   xp: number;
   loot: LootTable;
   /**
@@ -47,7 +45,6 @@ export const SLIME: SlimeDef = {
   wanderSpeed: 14,
   aggroRange: 90,
   leashRange: 150,
-  respawnSeconds: 20,
   xp: 3,
   loot: {
     gold: [1, 3],
@@ -84,7 +81,6 @@ export const WOLF: WolfDef = {
   wanderSpeed: 18,
   aggroRange: 110,
   leashRange: 180,
-  respawnSeconds: 30,
   xp: 6,
   loot: {
     gold: [3, 7],
@@ -144,7 +140,6 @@ export const MIRE_HEART: MireHeartDef = {
   wanderSpeed: 22,
   aggroRange: 0,
   leashRange: 0,
-  respawnSeconds: Infinity,
   xp: 70,
   loot: {
     gold: [50, 70],
@@ -195,7 +190,6 @@ export const ASHEN_HOWL: AshenHowlDef = {
   wanderSpeed: 40,
   aggroRange: 0,
   leashRange: 0,
-  respawnSeconds: Infinity,
   xp: 140,
   loot: {
     gold: [90, 130],

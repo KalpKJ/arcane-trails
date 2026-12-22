@@ -17,6 +17,21 @@ describe('Visual identity', () => {
       expect(regions[id].contact, id).toBeGreaterThan(0);
     }
   });
+  it('leaves every boss arena a spawn point outside it', () => {
+    for (const id of [...MAP_IDS, 'glade-aftermath']) {
+      const map = JSON.parse(readFileSync('public/assets/maps/' + id + '.tmj', 'utf8'));
+      const objects = map.layers.flatMap((layer) => layer.objects ?? []);
+      const arena = objects.find((o) => o.name === 'boss-arena');
+      if (!arena) continue;
+      const outside = (o) =>
+        o.x < arena.x ||
+        o.y < arena.y ||
+        o.x > arena.x + arena.width ||
+        o.y > arena.y + arena.height;
+      // A defeat puts the player on one of these, and landing inside drops them on the boss.
+      expect(objects.filter((o) => o.type === 'spawn').some(outside), id).toBe(true);
+    }
+  });
   it('anchors the feet at the bottom edge of both collision boxes', () => {
     for (const role of ['player', 'npc']) {
       const { width, height, x, y } = BODY[role];
