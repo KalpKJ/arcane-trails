@@ -136,16 +136,18 @@ objects.rect('to-hollow', 'exit', camp.x - 1, caveRow + 0.5, 3, 0.5, {
 });
 objects.rect('herbalist-camp', 'zone', camp.x - 4, camp.y - 3, 9, 7);
 
-// Enemy spawn points on open grass, away from the entrance.
+// Enemy spawn points on open grass, away from the entrance. The slime bounty asks for
+// five, and defeated enemies now stay down until the area is loaded again, so the wood
+// carries nine: enough to miss a few without walking out and back to reset them.
 const enemies = [];
 let attempts = 0;
-while (enemies.length < 8 && attempts++ < 5000) {
+while (enemies.length < 12 && attempts++ < 5000) {
   const x = 3 + Math.floor(rand() * (W - 6));
   const y = 3 + Math.floor(rand() * (H - 6));
   const tooClose = enemies.some((e) => Math.hypot(e.x - x, e.y - y) < 6);
   if (!canPlace(x, y) || isNear(x, y, start, 12) || tooClose) continue;
-  // Roughly one wolf for every two slimes.
-  const enemyId = enemies.length % 3 === 1 ? 'wolf' : 'slime';
+  // One wolf for every three slimes, plus the pair at the camp below.
+  const enemyId = enemies.length % 4 === 3 ? 'wolf' : 'slime';
   enemies.push({ x, y, enemyId });
 }
 // Wolves prowl around the camp - they are what drove the herbalist away.

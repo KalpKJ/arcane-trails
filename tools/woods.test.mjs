@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
+import { QUESTS } from '../src/data/quests';
 import { WAYSTONE, woodStrips } from '../src/data/woods';
 import { floor, trailLine, woodsMap } from './woods/floor.mjs';
 
@@ -53,5 +54,29 @@ describe('Whispering Woods art', () => {
   });
   it('stands the waystone on a rock that already blocks the way', () => {
     expect(layer('Obstacles').data[WAYSTONE.y * map.width + WAYSTONE.x]).toBe(6);
+  });
+});
+
+describe('Whispering Woods encounters', () => {
+  const spawned = (id) =>
+    map.layers
+      .flatMap((layer) => layer.objects ?? [])
+      .filter(
+        (o) =>
+          o.type === 'enemy' && o.properties.some((p) => p.name === 'enemyId' && p.value === id),
+      ).length;
+
+  it('carries more of each quarry than the contracts ask for', () => {
+    // Defeated enemies stay down until the area is loaded again, so a map holding exactly
+    // the number a contract wants leaves no room to miss one.
+    for (const [quest, enemyId] of [
+      ['slime-bounty', 'slime'],
+      ['missing-herbalist', 'wolf'],
+    ]) {
+      const objective = QUESTS[quest].objectives.find(
+        (o) => o.type === 'kill' && o.enemyId === enemyId,
+      );
+      expect(spawned(enemyId), enemyId).toBeGreaterThan(objective.count);
+    }
   });
 });
