@@ -15,8 +15,6 @@ export const PLAYER = {
    * equipment that raises movement raises both gaits together.
    */
   sprintFactor: 1.28,
-  /** Resource burned per second of sprinting. Outruns regeneration, so a sprint has an end. */
-  sprintCostPerSecond: 6,
   /** Resource spent per dodge. Dodging is still the escape, but no longer free. */
   dodgeCost: 6,
 

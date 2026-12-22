@@ -64,7 +64,10 @@ export abstract class Enemy<D extends EnemyDef = EnemyDef> extends Phaser.Physic
       }
       this.think(time, target);
     }
-    this.setDepth(this.y);
+    // Sort on the soles, as the player, villagers and scenery do. Sorting on the sprite's
+    // centre put every enemy 10 to 30 px higher than it stood, so a tree rooted behind the
+    // Ashen Howl was drawn over it, and a slime walking past an oak vanished into the crown.
+    this.setDepth(this.body.bottom);
   }
 
   /** Returns true if the hit landed. */

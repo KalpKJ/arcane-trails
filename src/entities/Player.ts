@@ -78,13 +78,6 @@ const POTION_MIN_HEAL = 10;
 const POTION_COOLDOWN_MS = 1000;
 /** Fired shots leave from roughly chest height, not the feet. */
 const MUZZLE_HEIGHT = -2;
-/**
- * Once sprinting drains the resource dry it stays locked until this share is back. Without the
- * gate, regeneration pays for a single frame of sprint each tick and the player flickers between
- * gaits at walking pace.
- */
-const SPRINT_RECOVER_RATIO = 0.25;
-
 export class Player extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
 
@@ -111,7 +104,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private invulnerableUntil = 0;
   private nextAfterimageAt = 0;
   private sprinting = false;
-  private sprintExhausted = false;
 
   constructor(
     scene: Phaser.Scene,
@@ -194,7 +186,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     switch (this.mode) {
       case 'normal':
       case 'attacking':
-        this.updateControl(time, delta, input);
+        this.updateControl(time, input);
         break;
       case 'dodging':
         this.setVelocity(
@@ -254,7 +246,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.mode = 'normal';
     this.facing = 'down';
     this.sprinting = false;
-    this.sprintExhausted = false;
     this.aim = vectorFromDirection('down');
     this.basicReadyAt = 0;
     this.abilityReadyAt = 0;
@@ -293,7 +284,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     };
   }
 
-  private updateControl(time: number, delta: number, input: InputMap): void {
+  private updateControl(time: number, input: InputMap): void {
     const move = input.moveVector();
     const moving = move.x !== 0 || move.y !== 0;
     if (moving) this.aim = move;
@@ -322,28 +313,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.tryAttack(time, input, 'attack');
     }
 
-    const gait = this.updateSprint(delta, moving, input);
+    // Sprinting is free: the resource it used to burn is the same one that pays for the
+    // class ability, so running from a wolf cost you the spell you would have met it with.
+    this.sprinting = moving && input.isHeld('sprint');
+    const gait = this.sprinting ? PLAYER.sprintFactor : 1;
     const speed =
       this.currentStats.moveSpeed *
       gait *
       (this.mode === 'attacking' ? PLAYER.attackMoveFactor : 1);
     this.setVelocity(move.x * speed, move.y * speed);
-  }
-
-  /** Spends the resource for a held sprint and returns the speed multiplier for this frame. */
-  private updateSprint(delta: number, moving: boolean, input: InputMap): number {
-    if (this.sprintExhausted && this.mana.ratio >= SPRINT_RECOVER_RATIO) {
-      this.sprintExhausted = false;
-    }
-    this.sprinting = false;
-    if (!moving || this.sprintExhausted || !input.isHeld('sprint')) return 1;
-
-    if (!this.mana.trySpend((PLAYER.sprintCostPerSecond * delta) / 1000)) {
-      this.sprintExhausted = true;
-      return 1;
-    }
-    this.sprinting = true;
-    return PLAYER.sprintFactor;
   }
 
   private tryAttack(time: number, input: InputMap, action: Action): void {
