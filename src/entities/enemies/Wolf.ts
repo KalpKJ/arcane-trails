@@ -1,13 +1,13 @@
 import type Phaser from 'phaser';
 import { WOLF, type WolfDef } from '../../data/enemies';
-import { distance, normalize, type Vec2 } from '../../utils/vector';
+import { distance, type Vec2 } from '../../utils/vector';
 import { Enemy } from './Enemy';
 
 /**
  * roam: drifting around its spawn point
  * chase: running at the player
  * windup: crouching and glowing red - the warning that a leap is coming
- * leap: fast lunge towards where the player was when the crouch ended
+ * leap: fast lunge along the direction locked during the crouch
  * recover: panting after the leap, the safest moment to hit it
  */
 type WolfMode = 'roam' | 'chase' | 'windup' | 'leap' | 'recover';
@@ -54,13 +54,18 @@ export class Wolf extends Enemy<WolfDef> {
         else this.moveTowards(target, this.def.chaseSpeed);
         break;
       case 'windup':
+        this.aimRush(
+          target,
+          1 - (this.modeEndsAt - time) / this.def.windupMs,
+          this.def.leapSpeed,
+          this.def.leapMs,
+        );
         if (modeOver) this.startLeap(time, target);
         break;
       case 'leap':
         if (modeOver) this.startRecover(time, this.def.recoverMs);
         break;
       case 'recover':
-        this.body.velocity.scale(0.9);
         if (modeOver) this.mode = chasing ? 'chase' : 'roam';
         break;
     }
@@ -69,7 +74,9 @@ export class Wolf extends Enemy<WolfDef> {
   }
 
   protected override onHit(): void {
-    this.clearTint();
+    this.mode = 'recover';
+    this.anims.stop();
+    this.setFrame(Frame.Crouch);
   }
 
   protected override onRecoveredFromHit(time: number): void {
@@ -97,14 +104,14 @@ export class Wolf extends Enemy<WolfDef> {
       this.startRecover(time, 300);
       return;
     }
-    // Aim locks here, so a well-timed dodge or sidestep avoids the leap.
-    const direction = normalize({ x: target.x - this.x, y: target.y - this.y });
-    this.setVelocity(direction.x * this.def.leapSpeed, direction.y * this.def.leapSpeed);
+    this.launchRush(this.def.leapSpeed);
     this.mode = 'leap';
     this.modeEndsAt = time + this.def.leapMs;
   }
 
   private startRecover(time: number, durationMs: number): void {
+    this.cancelRush();
+    this.setVelocity(0);
     this.clearTint();
     this.mode = 'recover';
     this.modeEndsAt = time + durationMs;

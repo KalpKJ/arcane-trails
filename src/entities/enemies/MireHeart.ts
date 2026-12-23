@@ -1,3 +1,4 @@
+import { arcHeight, rushLength } from '../../systems/combatMotion';
 import Phaser from 'phaser';
 import { SoundKey } from '../../assets';
 import { MIRE_HEART, type MireHeartDef } from '../../data/enemies';
@@ -23,8 +24,6 @@ const enum Frame {
   Stretch = 2,
 }
 
-const CHARGE_LENGTH = 170;
-const CHARGE_WIDTH = 26;
 const SLAM_AIR_MS = 260;
 /** From the middle of the sprite down to the middle of its body. */
 const FOOT_DROP = 18;
@@ -49,11 +48,19 @@ export class MireHeart extends Boss<MireHeartDef> {
 
   private sporeTargets: Vec2[] = [];
   private followUps = 0;
+  private chargeSpeed = 0;
+  private stunned = false;
+  private warningStart = 0;
+  private warningEnd = 0;
+  private jumpFrom: Vec2 = { x: 0, y: 0 };
+  private readonly effects: Phaser.GameObjects.Graphics;
+
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, MIRE_HEART);
     // The mound spans x5-58, base y62 in its 64px frame.
     this.body.setSize(40, 24).setOffset(12, 38);
     this.body.pushable = false;
+    this.effects = scene.add.graphics().setDepth(10);
   }
 
   /** No contact damage while in the air during a slam, on top of the shared dormant rule. */
@@ -69,6 +76,16 @@ export class MireHeart extends Boss<MireHeartDef> {
 
   protected think(time: number, target: Vec2 | null): void {
     const modeOver = time >= this.modeEndsAt;
+    this.effects.clear();
+    if (this.telegraphs.length) {
+      const p = Phaser.Math.Clamp(
+        (time - this.warningStart) / (this.warningEnd - this.warningStart),
+        0,
+        1,
+      );
+      for (const warning of this.telegraphs) warning.draw(p);
+      if (this.mode === 'spore-windup') this.drawSpores(p);
+    }
 
     switch (this.mode) {
       case 'dormant':
@@ -100,15 +117,29 @@ export class MireHeart extends Boss<MireHeartDef> {
         if (modeOver) this.startSlamJump(time);
         break;
       case 'slam-air':
-        // Movement is driven by a tween; landing is handled in its onComplete.
+        this.jump(time);
         break;
       case 'spore-windup':
         this.setVelocity(0, 0);
         if (modeOver) this.burstSpores(time);
         break;
       case 'recover':
-        this.body.velocity.scale(0.85);
-        if (modeOver) this.setMode('idle', time, this.scaled(this.def.idleMs));
+        if (this.stunned) {
+          for (let i = 0; i < 3; i++) {
+            const a = time / 185 + (i * Math.PI * 2) / 3;
+            const x = Math.round(this.x + 16 * Math.cos(a)),
+              y = Math.round(this.y - 20 + 5 * Math.sin(a));
+            this.effects
+              .fillStyle(0xffdf75)
+              .fillRect(x - 2, y, 5, 1)
+              .fillRect(x, y - 2, 1, 5);
+          }
+        }
+        if (modeOver) {
+          this.stunned = false;
+          this.setFrame(Frame.Rest);
+          this.setMode('idle', time, this.scaled(this.def.idleMs));
+        }
         break;
     }
     if (this.mode !== 'idle' && this.mode !== 'dormant') this.setScale(1);
@@ -119,6 +150,10 @@ export class MireHeart extends Boss<MireHeartDef> {
   }
 
   protected onReset(): void {
+    this.effects.clear();
+    this.stunned = false;
+    this.body.enable = true;
+    this.setScale(1);
     this.lastAttack = null;
     this.mode = 'dormant';
     this.setFrame(Frame.Rest);
@@ -143,9 +178,7 @@ export class MireHeart extends Boss<MireHeartDef> {
       case 'slam': {
         this.slamTarget = { x: target.x, y: target.y };
         const windup = this.scaled(this.def.slamWindupMs);
-        this.telegraphs.push(
-          telegraphCircle(this.scene, target.x, target.y, this.def.slamRadius, windup),
-        );
+        this.telegraphs.push(telegraphCircle(this.scene, target.x, target.y, this.def.slamRadius));
         this.setFrame(Frame.Squash);
         this.setMode('slam-windup', time, windup);
         break;
@@ -155,15 +188,17 @@ export class MireHeart extends Boss<MireHeartDef> {
         const count = this.def.sporeCount + (this.phase === 2 ? 2 : 0);
         // One spore always lands on the player; the rest scatter around them.
         this.sporeTargets = [{ x: target.x, y: target.y }];
+        const offset = Phaser.Math.FloatBetween(0, 2 * Math.PI);
         for (let i = 1; i < count; i++) {
+          const angle = offset + ((i - 1) * 2 * Math.PI) / (count - 1);
           this.sporeTargets.push({
-            x: target.x + Phaser.Math.Between(-SPORE_SPREAD, SPORE_SPREAD),
-            y: target.y + Phaser.Math.Between(-SPORE_SPREAD, SPORE_SPREAD),
+            x: target.x + Math.cos(angle) * SPORE_SPREAD,
+            y: target.y + Math.sin(angle) * SPORE_SPREAD,
           });
         }
         for (const spot of this.sporeTargets) {
           this.telegraphs.push(
-            telegraphCircle(this.scene, spot.x, spot.y, this.def.sporeRadius, windup),
+            telegraphCircle(this.scene, spot.x, spot.y, this.def.sporeRadius, 0xe395ff),
           );
         }
         this.setFrame(Frame.Stretch);
@@ -174,16 +209,25 @@ export class MireHeart extends Boss<MireHeartDef> {
   }
 
   private aimCharge(time: number, target: Vec2, windup: number): void {
-    this.chargeDirection = normalize({ x: target.x - this.x, y: target.y - this.y });
+    this.chargeDirection = normalize({ x: target.x - this.x, y: target.y - this.body.center.y });
+    this.chargeSpeed = this.def.chargeSpeed * (this.phase === 2 ? 1.15 : 1);
     const angle = Math.atan2(this.chargeDirection.y, this.chargeDirection.x);
     this.telegraphs.push(
-      telegraphLine(this.scene, this.x, this.y + 6, angle, CHARGE_LENGTH, CHARGE_WIDTH, windup),
+      telegraphLine(
+        this.scene,
+        this.x,
+        this.body.center.y,
+        angle,
+        rushLength(this.chargeSpeed, this.def.chargeMs),
+        this.body.height,
+      ),
     );
     this.setFrame(Frame.Squash);
     this.setMode('charge-windup', time, windup);
   }
 
   private stun(time: number): void {
+    this.stunned = true;
     this.followUps = 0;
     this.setVelocity(0, 0);
     this.setFrame(Frame.Squash);
@@ -195,29 +239,51 @@ export class MireHeart extends Boss<MireHeartDef> {
 
   private startCharge(time: number): void {
     this.clearTelegraphs();
-    const speed = this.def.chargeSpeed * (this.phase === 2 ? 1.15 : 1);
+    const speed = this.chargeSpeed;
     this.setVelocity(this.chargeDirection.x * speed, this.chargeDirection.y * speed);
     this.setFrame(Frame.Stretch);
     this.setMode('charging', time, this.def.chargeMs);
   }
 
   private startSlamJump(time: number): void {
-    this.mode = 'slam-air';
-    this.modeEndsAt = Infinity;
+    this.setMode('slam-air', time, SLAM_AIR_MS);
+    this.jumpFrom = { x: this.x, y: this.y };
     this.setFrame(Frame.Stretch);
     this.body.enable = false;
     this.hooks?.sound(SoundKey.Dodge, 0.4);
-    this.scene.tweens.add({
-      targets: this,
-      x: this.slamTarget.x,
-      // Land its footprint, not the middle of its picture, on the warning.
-      y: this.slamTarget.y - FOOT_DROP,
-      duration: SLAM_AIR_MS,
-      ease: 'Quad.In',
-      onComplete: () => this.landSlam(time + SLAM_AIR_MS),
-    });
-    // A hop: grow as it rises, shrink as it falls.
-    this.scene.tweens.add({ targets: this, scale: 1.35, duration: SLAM_AIR_MS / 2, yoyo: true });
+  }
+
+  /** Keep the flight, shadow and damage on the same clock. Resetting the fight
+   * cannot leave a tween behind to move a respawned boss. */
+  private jump(time: number) {
+    const p = Math.min(1, 1 - (this.modeEndsAt - time) / SLAM_AIR_MS);
+    const x = Phaser.Math.Linear(this.jumpFrom.x, this.slamTarget.x, p);
+    const y = Phaser.Math.Linear(this.jumpFrom.y, this.slamTarget.y - FOOT_DROP, p);
+    this.effects
+      .fillStyle(0x170e28, 0.56)
+      .fillEllipse(x, y + FOOT_DROP, 40 - arcHeight(p) * 0.4, 10);
+    this.setPosition(x, y - arcHeight(p));
+    if (p >= 1) this.landSlam(time);
+  }
+
+  private drawSpores(p: number) {
+    for (const target of this.sporeTargets) {
+      const x = Phaser.Math.Linear(this.x, target.x, p);
+      const y = Phaser.Math.Linear(this.y - 15, target.y, p) - arcHeight(p);
+      this.effects
+        .fillStyle(0x441d57)
+        .fillCircle(x, y, 5)
+        .fillStyle(0xdc82fb)
+        .fillCircle(x, y, 3)
+        .fillStyle(0xfff8ce)
+        .fillRect(Math.round(x) - 2, Math.round(y) - 2, 2, 2);
+    }
+  }
+
+  override destroy(fromScene?: boolean) {
+    if (!this.scene) return;
+    this.effects.destroy();
+    super.destroy(fromScene);
   }
 
   private landSlam(time: number): void {
@@ -226,6 +292,7 @@ export class MireHeart extends Boss<MireHeartDef> {
     this.clearTelegraphs();
     this.body.enable = true;
     this.body.reset(this.x, this.y);
+    this.body.updateFromGameObject();
     this.setFrame(Frame.Squash);
     const { x, y } = this.slamTarget;
     this.hooks?.damageArea(x, y, this.def.slamRadius, this.def.slamDamage);
@@ -247,7 +314,8 @@ export class MireHeart extends Boss<MireHeartDef> {
   }
 
   private startRecover(time: number): void {
-    this.setFrame(Frame.Rest);
+    this.setVelocity(0).setFrame(Frame.Squash);
+    this.effects.clear();
     this.setMode('recover', time, this.scaled(this.def.recoverMs));
   }
 
@@ -265,6 +333,10 @@ export class MireHeart extends Boss<MireHeartDef> {
   // --- Helpers --------------------------------------------------------------------------------
 
   private setMode(mode: Mode, time: number, durationMs: number): void {
+    if (mode.endsWith('-windup')) {
+      this.warningStart = time;
+      this.warningEnd = time + durationMs + (mode === 'slam-windup' ? SLAM_AIR_MS : 0);
+    }
     this.mode = mode;
     this.modeEndsAt = time + durationMs;
   }

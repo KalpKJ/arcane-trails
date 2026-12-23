@@ -286,19 +286,23 @@ export class HudScene extends Phaser.Scene {
 
   private createBossBar(): void {
     const width = 200;
-    const y = GAME_HEIGHT - 60;
+    // Reuse the area title's space so the bar never covers the lower hunt lanes.
+    const y = 21;
     this.bossName = this.add
       .text(0, -10, '', { ...TEXT.small, ...OUTLINE, color: '#e8c0ff' })
       .setOrigin(0.5, 0.5);
-    const back = this.add.rectangle(0, 0, width + 2, 6, 0x1a1420);
+    const back = this.add.rectangle(0, -5, width + 10, 24, UI.ink, 0.94).setStrokeStyle(1, UI.trim);
+    const caps = this.add.graphics();
+    for (const side of [-1, 1]) diamond(caps, side * (width / 2 - 6), -10, 2, UI.gold);
     const empty = this.add.rectangle(0, 0, width, 4, 0x3a3046);
     this.bossBarFill = this.add.rectangle(-width / 2, 0, width, 4, 0xc15cff).setOrigin(0, 0.5);
     this.bossBar = this.add
-      .container(GAME_WIDTH / 2, y, [back, empty, this.bossBarFill, this.bossName])
+      .container(GAME_WIDTH / 2, y, [back, caps, empty, this.bossBarFill, this.bossName])
       .setVisible(false);
   }
 
   private showBossBar(bar: BossBar | null): void {
+    this.nameplate.setVisible(bar === null);
     this.bossBar.setVisible(bar !== null);
     if (!bar) return;
     this.bossName.setText(bar.name);

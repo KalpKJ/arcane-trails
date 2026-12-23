@@ -9,6 +9,8 @@ export interface EnemyDef {
   name: string;
   texture: string;
   maxHp: number;
+  /** Visible torso above the ground collider that can be struck by shots, in pixels. */
+  torsoHeight: number;
   /** Damage dealt to the player on contact. */
   contactDamage: number;
   /** Walking speed while wandering, in pixels per second. */
@@ -40,6 +42,7 @@ export const SLIME: SlimeDef = {
   id: 'slime',
   name: 'Forest Slime',
   texture: 'slime',
+  torsoHeight: 7,
   maxHp: 12,
   contactDamage: 4,
   wanderSpeed: 14,
@@ -76,6 +79,7 @@ export const WOLF: WolfDef = {
   id: 'wolf',
   name: 'Forest Wolf',
   texture: 'wolf',
+  torsoHeight: 9,
   maxHp: 24,
   contactDamage: 6,
   wanderSpeed: 18,
@@ -131,6 +135,7 @@ export const MIRE_HEART: MireHeartDef = {
   id: 'mire-heart',
   name: 'The Mire Heart',
   texture: 'mire-heart',
+  torsoHeight: 22,
   // Its hitbox grew from 24x16 to 40x24 when the real art landed - two and a half times the
   // area - so the same aim lands far more shots and the fight got much shorter than designed.
   // The telegraphed slam and spores drop on the player's position, not the boss, so they are
@@ -185,6 +190,7 @@ export const ASHEN_HOWL: AshenHowlDef = {
   id: 'ashen-howl',
   name: 'The Ashen Howl',
   texture: 'ashen-howl',
+  torsoHeight: 26,
   maxHp: 760,
   contactDamage: 9,
   wanderSpeed: 40,

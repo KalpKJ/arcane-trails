@@ -1,3 +1,5 @@
+import { attackPose, releaseMs, dashFactor, stride, staggerFactor } from '../systems/combatMotion';
+import { drawCast, impact, skid } from './combatFx';
 import { BODY } from '../data/visuals';
 import Phaser from 'phaser';
 import { SoundKey, TextureKey } from '../assets';
@@ -104,6 +106,19 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private invulnerableUntil = 0;
   private nextAfterimageAt = 0;
   private sprinting = false;
+  private pace = 0;
+  private cast?: {
+    attack: AttackDef;
+    direction: Vec2;
+    start: number;
+    ability: boolean;
+    fired: boolean;
+  };
+  private bufferedAbility?: Vec2;
+  private readonly castArt: Phaser.GameObjects.Graphics;
+  private recoil: Vec2 = { x: 0, y: 0 };
+  private hurtStrength = 1;
+  private gaitKey = '';
 
   constructor(
     scene: Phaser.Scene,
@@ -131,6 +146,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (state.hp !== null) this.health.damage(this.health.max - Math.max(1, state.hp));
     if (state.mana !== null) this.mana.remove(this.mana.max - state.mana);
 
+    this.castArt = scene.add.graphics().setDepth(2000);
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
@@ -181,29 +197,40 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.mode === 'dead') return;
 
     this.mana.regenerate(this.classDef.resource.regenPerSecond, delta);
-    if (this.mode !== 'normal' && time >= this.modeEndsAt) this.mode = 'normal';
-
+    this.castArt.clear();
+    if (this.cast && !this.cast.fired && time - this.cast.start >= releaseMs(this.cast.ability))
+      this.release(time);
+    if (this.mode !== 'normal' && time >= this.modeEndsAt) {
+      if (this.mode === 'dodging') skid(this.scene, this.x, this.body.bottom, this.dodgeDirection);
+      this.mode = 'normal';
+      this.cast = undefined;
+      this.setAngle(0);
+    }
     switch (this.mode) {
       case 'normal':
       case 'attacking':
-        this.updateControl(time, input);
+        this.updateControl(time, delta, input);
         break;
-      case 'dodging':
-        this.setVelocity(
-          this.dodgeDirection.x * PLAYER.dodgeSpeed,
-          this.dodgeDirection.y * PLAYER.dodgeSpeed,
-        );
-        if (time >= this.nextAfterimageAt) {
-          this.spawnAfterimage();
-          this.nextAfterimageAt = time + AFTERIMAGE_INTERVAL_MS;
-        }
+      case 'hurt': {
+        const t = 1 - (this.modeEndsAt - time) / PLAYER.hurtMs;
+        const speed = PLAYER.hurtKnockback * this.hurtStrength * staggerFactor(t);
+        this.setVelocity(this.recoil.x * speed, this.recoil.y * speed);
+        this.setAngle((this.recoil.x || this.recoil.y) * 14 * this.hurtStrength * (1 - t));
         break;
-      case 'hurt':
-        // Knockback velocity was set when the hit landed; let it carry.
-        break;
+      }
     }
-
-    this.updateAnimation();
+    if (this.mode === 'dodging') {
+      const p = 1 - (this.modeEndsAt - time) / PLAYER.dodgeMs;
+      const speed = PLAYER.dodgeSpeed * dashFactor(p);
+      const d = this.dodgeDirection;
+      this.setVelocity(d.x * speed, d.y * speed);
+      this.setAngle((d.x || d.y) * 16 * Math.sin(Math.PI * p));
+    }
+    this.updateAnimation(time);
+    if (this.mode === 'dodging' && time >= this.nextAfterimageAt) {
+      this.spawnAfterimage();
+      this.nextAfterimageAt = time + AFTERIMAGE_INTERVAL_MS;
+    }
     this.updateInvulnerabilityFlicker(time);
     // Compare the soles with the bases of scenery, never the centre of the torso.
     this.setDepth(this.body.bottom);
@@ -218,6 +245,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     )
       return false;
 
+    this.cast = undefined;
+    this.bufferedAbility = undefined;
+    this.castArt.clear();
+    const away = normalize({ x: this.body.center.x - source.x, y: this.body.center.y - source.y });
+    this.recoil = away.x === 0 && away.y === 0 ? { x: -this.aim.x, y: -this.aim.y } : away;
+    this.hurtStrength = damage >= this.health.max * 0.2 ? 1.25 : 0.85;
+    this.facing = directionFromVector({ x: -this.recoil.x, y: -this.recoil.y }, this.facing);
+    impact(this.scene, this.x, this.y, this.recoil, 0xff8362, this.hurtStrength > 1);
     const dealt = this.health.damage(damage);
     this.emit(PlayerEvent.Hurt, dealt);
 
@@ -230,9 +265,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       return true;
     }
 
-    const away = normalize({ x: this.x - source.x, y: this.y - source.y });
-    const knock = away.x === 0 && away.y === 0 ? { x: -this.aim.x, y: -this.aim.y } : away;
-    this.setVelocity(knock.x * PLAYER.hurtKnockback, knock.y * PLAYER.hurtKnockback);
+    this.setVelocity(
+      this.recoil.x * PLAYER.hurtKnockback * this.hurtStrength,
+      this.recoil.y * PLAYER.hurtKnockback * this.hurtStrength,
+    );
     this.mode = 'hurt';
     this.modeEndsAt = time + PLAYER.hurtMs;
     this.invulnerableUntil = time + PLAYER.invulnerableMs;
@@ -244,6 +280,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.mana.reset();
     this.setPosition(x, y).setAngle(0).setAlpha(1).setVelocity(0, 0);
     this.mode = 'normal';
+    this.cast = undefined;
+    this.bufferedAbility = undefined;
+    this.castArt.clear();
+    this.pace = 0;
+    this.gaitKey = '';
     this.facing = 'down';
     this.sprinting = false;
     this.aim = vectorFromDirection('down');
@@ -284,7 +325,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     };
   }
 
-  private updateControl(time: number, input: InputMap): void {
+  private updateControl(time: number, delta: number, input: InputMap): void {
     const move = input.moveVector();
     const moving = move.x !== 0 || move.y !== 0;
     if (moving) this.aim = move;
@@ -306,7 +347,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.emit(PlayerEvent.Sound, SoundKey.NoMana);
     }
 
-    if (input.justPressed('ability1')) this.tryAttack(time, input, 'ability1');
+    // A quick ability tap during a held basic attack should survive the short draw.
+    if (this.bufferedAbility && (!this.cast || this.cast.fired)) {
+      const direction = this.bufferedAbility;
+      this.bufferedAbility = undefined;
+      this.tryAttack(time, input, 'ability1', direction);
+    } else if (input.justPressed('ability1')) this.tryAttack(time, input, 'ability1');
     // justPressed catches quick clicks that go down and up between two frames;
     // isHeld gives auto-fire while the button stays down.
     else if (input.justPressed('attack') || input.isHeld('attack')) {
@@ -315,8 +361,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     // Sprinting is free: the resource it used to burn is the same one that pays for the
     // class ability, so running from a wolf cost you the spell you would have met it with.
-    this.sprinting = moving && input.isHeld('sprint');
-    const gait = this.sprinting ? PLAYER.sprintFactor : 1;
+    const run = moving && input.isHeld('sprint');
+    this.pace = moving ? Phaser.Math.Clamp(this.pace + ((run ? 1 : -1) * delta) / 105, 0, 1) : 0;
+    this.sprinting = this.pace >= 0.5;
+    const gait = 1 + this.pace * (PLAYER.sprintFactor - 1);
     const speed =
       this.currentStats.moveSpeed *
       gait *
@@ -324,7 +372,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setVelocity(move.x * speed, move.y * speed);
   }
 
-  private tryAttack(time: number, input: InputMap, action: Action): void {
+  private tryAttack(time: number, input: InputMap, action: Action, buffered?: Vec2): void {
     const isAbility = action === 'ability1';
     if (isAbility && !this.abilityLearned) {
       this.emit(PlayerEvent.Sound, SoundKey.NoMana);
@@ -334,19 +382,36 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const readyAt = isAbility ? this.abilityReadyAt : this.basicReadyAt;
     if (time < readyAt) return;
 
-    if (!this.mana.trySpend(attack.cost)) {
+    if (this.cast && !this.cast.fired) {
+      if (isAbility && !this.cast.ability)
+        this.bufferedAbility = this.aimDirection(input.mouseAimFor(action));
+      return;
+    }
+    if (!this.mana.canAfford(attack.cost)) {
       this.emit(PlayerEvent.Sound, SoundKey.NoMana);
       return;
     }
-
-    if (isAbility) this.abilityReadyAt = time + attack.cooldownMs;
-    else this.basicReadyAt = time + attack.cooldownMs;
-
-    const direction = this.aimDirection(input.mouseAimFor(action));
+    const direction = buffered ?? this.aimDirection(input.mouseAimFor(action));
     this.facing = directionFromVector(direction, this.facing);
     this.mode = 'attacking';
     this.modeEndsAt = time + PLAYER.attackRecoveryMs;
+    this.cast = { attack, direction, start: time, ability: isAbility, fired: false };
+    this.play(characterAnim.attack(this.classDef.texture, this.facing));
+    this.anims.timeScale = 0;
+  }
 
+  /** Commit the cost only on release. A dodge or a hit can interrupt the draw. */
+  private release(time: number) {
+    if (!this.cast) return;
+    const { attack, direction, start, ability } = this.cast;
+    this.cast.fired = true;
+    if (!this.mana.trySpend(attack.cost)) {
+      this.emit(PlayerEvent.Sound, SoundKey.NoMana);
+      this.modeEndsAt = time;
+      return;
+    }
+    if (ability) this.abilityReadyAt = start + attack.cooldownMs;
+    else this.basicReadyAt = start + attack.cooldownMs;
     const crit = Math.random() < this.currentStats.critChance;
     const launch: ProjectileLaunch = {
       def: attack.projectile,
@@ -385,7 +450,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   private startDodge(time: number): void {
+    this.cast = undefined;
+    this.bufferedAbility = undefined;
     this.dodgeDirection = { ...this.aim };
+    this.facing = directionFromVector(this.aim, this.facing);
+    skid(this.scene, this.x, this.body.bottom, this.dodgeDirection);
     this.mode = 'dodging';
     this.modeEndsAt = time + PLAYER.dodgeMs;
     this.dodgeReadyAt = time + PLAYER.dodgeMs + this.classDef.dodgeCooldownMs;
@@ -394,42 +463,57 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.emit(PlayerEvent.Sound, SoundKey.Dodge);
   }
 
-  private updateAnimation(): void {
-    const moving = this.body.velocity.lengthSq() > 1;
-    // Use the class's base sheet key: playing a run cycle swaps the live texture,
-    // so this.texture.key is unreliable for building animation keys.
+  private updateAnimation(time: number): void {
     const sheet = this.playthrough.needsOutfit ? TextureKey.Morning : this.classDef.texture;
-    let key: string;
-    const attackKey = characterAnim.attack(sheet, this.facing);
-    if (this.mode === 'attacking' && this.scene.anims.exists(attackKey)) {
-      key = attackKey;
-    } else if (moving && this.sprinting) {
-      const runKey = characterAnim.run(sheet, this.facing);
-      key = this.scene.anims.exists(runKey) ? runKey : characterAnim.walk(sheet, this.facing);
-    } else if (moving) {
-      key = characterAnim.walk(sheet, this.facing);
-    } else {
-      key = characterAnim.idle(sheet, this.facing);
+    if (this.cast) {
+      const { start, direction, ability, attack } = this.cast;
+      const age = time - start;
+      const frame = this.anims.currentAnim?.frames[attackPose(age, ability)];
+      if (frame && this.anims.currentFrame !== frame) this.anims.setCurrentFrame(frame);
+      drawCast(this.castArt, this.x, this.y, direction, attack.projectile, age, releaseMs(ability));
+      this.gaitKey = '';
+      return;
     }
-    this.anims.timeScale = this.mode === 'dodging' ? 2 : 1;
-    this.play(key, true);
+    const dodging = this.mode === 'dodging';
+    this.anims.timeScale = dodging ? 1.65 : 1;
+    if (this.mode === 'hurt' || (!dodging && this.body.velocity.lengthSq() <= 1)) {
+      this.gaitKey = '';
+      this.play(characterAnim.idle(sheet, this.facing), true);
+      return;
+    }
+    const run = characterAnim.run(sheet, this.facing);
+    const key =
+      (dodging || this.sprinting) && this.scene.anims.exists(run)
+        ? run
+        : characterAnim.walk(sheet, this.facing);
+    if (key === this.gaitKey && this.anims.isPlaying) return;
+    const previous = this.anims.currentFrame;
+    const from = this.anims.currentAnim?.frames.length;
+    const next = this.scene.anims.get(key);
+    const startFrame =
+      this.gaitKey && previous && from && next
+        ? stride(previous.index - 1, from, next.frames.length)
+        : 0;
+    this.play({ key, startFrame });
+    this.gaitKey = key;
   }
 
   private updateInvulnerabilityFlicker(time: number): void {
     const flicker = this.mode !== 'dodging' && time < this.invulnerableUntil;
-    this.setAlpha(flicker && Math.floor(time / 60) % 2 === 0 ? 0.35 : 1);
+    this.setAlpha(flicker && Math.floor(time / 85) % 2 === 0 ? 0.58 : 1);
   }
 
   private spawnAfterimage(): void {
     const ghost = this.scene.add
       .image(this.x, this.y, this.texture.key, this.frame.name)
+      .setAngle(this.angle)
       .setTint(0x9fd4ff)
-      .setAlpha(0.6)
+      .setAlpha(0.42)
       .setDepth(this.depth - 1);
     this.scene.tweens.add({
       targets: ghost,
       alpha: 0,
-      duration: 180,
+      duration: 145,
       onComplete: () => ghost.destroy(),
     });
   }
