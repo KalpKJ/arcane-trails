@@ -106,7 +106,7 @@ anybody tell them this is a job, and then beat 4 below is Rowan handing them a j
 a build; it's Rowan asking what you trained as. One line of his dialogue above the cards
 does almost all of the work.
 
-**4. Home.** You wake in shorts in the northwest cottage. Walk to the wardrobe on the
+**4. Home.** You wake in pyjama trousers in the northwest cottage. Walk to the wardrobe on the
 north wall and interact to put on your class outfit before leaving. Practise dodging on the
 way to the Guild Hall. Inside, Rowan stands behind his desk
 and offers the trial contract for five slimes on the south road.
