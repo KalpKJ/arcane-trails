@@ -30,6 +30,10 @@ export abstract class LivingMap {
     });
   }
 
+  get groundKey() {
+    return this.art + 'ground';
+  }
+
   protected image(name: string, x: number, y: number, depth: number) {
     return this.scene.add.image(x, y, this.art + name, 0).setDepth(depth);
   }

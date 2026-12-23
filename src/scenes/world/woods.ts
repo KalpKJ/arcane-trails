@@ -32,8 +32,6 @@ export class WhisperingWoods extends LivingMap {
   constructor(scene: Phaser.Scene, ground: Layer, obstacles: Layer) {
     super(scene, 'wood-');
     this.size = { width: ground.width, height: ground.height };
-    ground.setVisible(false);
-    scene.add.image(0, 0, 'wood-ground').setOrigin(0).setDepth(-1);
     const contact = scene.add.graphics().setDepth(1);
     contact.fillStyle(palette.shade, 0.3);
     obstacles.forEachTile((tile) => {

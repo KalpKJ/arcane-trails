@@ -1,3 +1,4 @@
+import { TextureKey } from '../../assets';
 import type { LivingMap } from './living';
 import { WhisperrootHollow } from './hollow';
 import { Willowbrook } from './willowbrook';
@@ -72,7 +73,7 @@ function dressScenery(
 
 /** Upper-left sun. The outline grows in whole-pixel steps away from the base.
  * Drawn on the ground, so the extra reach never blocks a path or dims a character. */
-export function castShadow(
+function castShadow(
   g: Phaser.GameObjects.Graphics,
   id: MapVariant,
   cx: number,
@@ -121,19 +122,65 @@ export function dressGround(
       : id === 'whispering-woods'
         ? new WhisperingWoods(scene, ground, obstacles)
         : id === 'whisperroot-hollow'
-          ? new WhisperrootHollow(scene, ground, obstacles)
+          ? new WhisperrootHollow(scene, obstacles)
           : undefined;
   const detail = scene.add.graphics();
   caveMouth(scene, ground, obstacles);
   if (!living) scatterDetail(ground, obstacles, detail, id);
   dressScenery(scene, obstacles, detail, id, living);
-  // Bake the hundreds of small marks once instead of tessellating them every frame.
+  landmarks(scene, ground.tilemap, obstacles, id, living);
+  // Composite the painted floor, remaining static tiles and shadows once per visit.
+  // Keep the original layers alive for collisions and tile queries.
   const key = 'ground-detail-' + scene.sys.settings.key;
+  const surface = scene.textures.createCanvas(key, ground.width, ground.height)!;
+  if (living) {
+    const floor = scene.textures.get(living.groundKey).getSourceImage();
+    surface.context.drawImage(floor as HTMLImageElement, 0, 0);
+  }
+  const sheet = scene.textures.get(TextureKey.Tiles).getSourceImage() as HTMLImageElement;
+  for (const layer of living ? [obstacles] : [ground, obstacles]) {
+    layer.forEachTile((tile) => {
+      if (!tile.visible || !tile.tileset) return;
+      const uv = tile.tileset.getTileTextureCoordinates(tile.index) as { x: number; y: number };
+      const { width, height, pixelX, pixelY } = tile;
+      surface.context.drawImage(sheet, uv.x, uv.y, width, height, pixelX, pixelY, width, height);
+    });
+  }
+  ground.setVisible(false);
+  obstacles.setVisible(false);
   detail.generateTexture(key, ground.width, ground.height);
   detail.destroy();
-  scene.add.image(0, 0, key).setOrigin(0);
+  scene.add.image(0, 0, key).setOrigin(0).setDepth(-1);
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.textures.remove(key));
   return living;
+}
+
+export function landmarks(
+  scene: Phaser.Scene,
+  map: Phaser.Tilemaps.Tilemap,
+  layer: MapLayer,
+  id: MapVariant,
+  living?: LivingMap,
+): void {
+  const shadows = scene.add.graphics();
+  for (const obj of map.filterObjects('Objects', (o) => o.type === 'landmark') ?? []) {
+    const { x = 0, y = 0, width = 0, height = 0, name } = obj;
+    for (const tile of layer.getTilesWithin(
+      x / map.tileWidth,
+      y / map.tileHeight,
+      width / map.tileWidth,
+      height / map.tileHeight,
+    ))
+      tile.visible = false;
+    const cx = x + width / 2,
+      base = y + height;
+    if (name !== 'herbs') castShadow(shadows, id, cx, base, width, true);
+    if (living?.landmark(name, cx, base)) continue;
+    scene.add
+      .image(cx, base, name)
+      .setOrigin(0.5, 1)
+      .setDepth(base - 1);
+  }
 }
 
 function caveMouth(scene: Phaser.Scene, ground: MapLayer, obstacles: MapLayer) {

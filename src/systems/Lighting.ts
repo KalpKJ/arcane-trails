@@ -15,7 +15,7 @@ const DARKNESS_COLOUR = 0x05030a;
 
 /**
  * Darkness for caves: a screen-sized layer filled with near-black, with a soft hole erased
- * around every light source each frame.
+ * around each visible light. Reuse the mask until its pixels change.
  */
 export class Lighting {
   private readonly layer: Phaser.GameObjects.RenderTexture;
@@ -26,6 +26,7 @@ export class Lighting {
    */
   private readonly brushes: Phaser.GameObjects.Image[] = [];
   private readonly brushRadius: number;
+  private renderedCount = -1;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -37,12 +38,18 @@ export class Lighting {
       .setScrollFactor(0)
       .setDepth(DARKNESS_DEPTH);
     this.brushRadius = this.brush(0).width / 2;
+    // A restored WebGL context loses the pixels even if the lights haven't moved.
+    const restore = Phaser.Renderer.Events.RESTORE_WEBGL;
+    const invalidate = () => {
+      this.renderedCount = -1;
+    };
+    scene.renderer.on(restore, invalidate);
+    this.layer.once('destroy', () => scene.renderer.off(restore, invalidate));
   }
 
   update(camera: Phaser.Cameras.Scene2D.Camera, lights: LightSource[]): void {
     const view = camera.worldView;
-    this.layer.clear();
-    this.layer.fill(DARKNESS_COLOUR, this.darkness);
+    let changed = false;
     let used = 0;
     for (const light of lights) {
       // Skip lights that can't reach the screen.
@@ -54,10 +61,19 @@ export class Lighting {
       ) {
         continue;
       }
-      this.brush(used++)
-        .setPosition(Math.round(light.x - view.x), Math.round(light.y - view.y))
-        .setScale(light.radius / this.brushRadius);
+      const brush = this.brush(used++);
+      const x = Math.round(light.x - view.x);
+      const y = Math.round(light.y - view.y);
+      const scale = light.radius / this.brushRadius;
+      if (brush.x !== x || brush.y !== y || brush.scaleX !== scale) {
+        brush.setPosition(x, y).setScale(scale);
+        changed = true;
+      }
     }
+    if (!changed && used === this.renderedCount) return;
+    this.renderedCount = used;
+    this.layer.clear();
+    this.layer.fill(DARKNESS_COLOUR, this.darkness);
     if (used > 0) this.layer.erase(this.brushes.slice(0, used));
     this.layer.render();
   }

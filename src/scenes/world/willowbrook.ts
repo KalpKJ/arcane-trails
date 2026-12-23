@@ -15,8 +15,6 @@ export class Willowbrook extends LivingMap {
   constructor(scene: Phaser.Scene, ground: Layer, obstacles: Layer) {
     super(scene, 'brook-');
     this.doors = ground.tilemap.filterObjects('Objects', (o) => o.type === 'door') ?? [];
-    ground.setVisible(false);
-    scene.add.image(0, 0, 'brook-ground').setOrigin(0).setDepth(-1);
     const random = new Phaser.Math.RandomDataGenerator(['willowbrook-meadow']);
     ground.forEachTile((tile) => {
       if (
