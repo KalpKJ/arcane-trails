@@ -918,7 +918,7 @@ export class WorldScene extends Phaser.Scene {
     if (rewards.unlocksAbility && !this.state.flags.has(ABILITY_FLAG)) {
       this.state.flags.add(ABILITY_FLAG);
       this.toast(
-        `${this.player.classDef.ability.name} learned - ${keyFor('ability1')} or right-click`,
+        `${this.player.classDef.ability.name} learned - press ${keyFor('ability1')}`,
         '#9fe8ff',
       );
     }

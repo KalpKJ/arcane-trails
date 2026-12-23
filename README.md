@@ -29,19 +29,20 @@ Add `?debug` to the URL to draw physics bodies.
 
 ## Controls
 
-| Input                       | Action                                         |
-| --------------------------- | ---------------------------------------------- |
-| WASD / arrow keys           | Move                                           |
-| Left click (hold to repeat) | Basic attack towards the cursor                |
-| Right click                 | Class ability towards the cursor               |
-| J / K                       | Basic attack / ability in the facing direction |
-| Space or Shift              | Dodge (brief invulnerability)                  |
-| E                           | Talk, open chests, use shrines                 |
-| L or 1                      | Cast Light Orb (once learned)                  |
-| Q                           | Drink a health potion                          |
-| I or Tab                    | Inventory: equip items, compare stats          |
-| Esc or P                    | Pause menu (settings, save and quit)           |
-| M                           | Mute                                           |
+| Input                       | Action                                |
+| --------------------------- | ------------------------------------- |
+| WASD / arrow keys           | Move                                  |
+| Left click (hold to repeat) | Basic attack towards the cursor       |
+| Space or J                  | Basic attack in the facing direction  |
+| R or K                      | Class ability in the facing direction |
+| Hold Shift                  | Sprint                                |
+| Ctrl                        | Dodge (brief invulnerability)         |
+| E                           | Talk, open chests, use shrines        |
+| L or 1                      | Cast Light Orb (once learned)         |
+| Q                           | Drink a health potion                 |
+| I or Tab                    | Inventory: equip items, compare stats |
+| Esc or P                    | Pause menu (settings, save and quit)  |
+| M                           | Mute                                  |
 
 Gameplay keys can be remapped in **Settings** (pause menu or title screen); the defaults are
 shown above. Esc, Enter, M and P stay fixed so nobody can lock themselves out of the menus.
