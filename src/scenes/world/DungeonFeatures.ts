@@ -36,6 +36,11 @@ export class DungeonFeatures {
   readonly barriers: Barrier[];
   private readonly lighting: Lighting | null;
   private readonly staticLights: LightSource[];
+  /** Lights that stay dead until an encounter kindles them, in the order they catch. */
+  readonly kindling: LightSource[];
+  private kindled = 0;
+  /** Lights an encounter carries about, such as a boss's own. */
+  glows: LightSource[] = [];
   private orb: Phaser.GameObjects.Image | null = null;
   private orbUntil = 0;
   private crystalHintShown = false;
@@ -67,13 +72,18 @@ export class DungeonFeatures {
         obj.width ?? 0,
         obj.height ?? 0,
       );
-      return [new Barrier(scene, rect, id)];
+      const barrier = new Barrier(scene, rect, id, this.crystals.length);
+      barrier.setProgress(this.crystals.filter((crystal) => crystal.isLit).length);
+      return [barrier];
     });
-    this.staticLights = objects('light').map((obj) => ({
+    const source = (obj: Phaser.Types.Tilemaps.TiledObject): LightSource => ({
       x: obj.x ?? 0,
       y: obj.y ?? 0,
       radius: Number(property(obj, 'radius') ?? 60),
-    }));
+    });
+    const lamps = objects('light');
+    this.staticLights = lamps.filter((obj) => !property(obj, 'kindle')).map(source);
+    this.kindling = lamps.filter((obj) => property(obj, 'kindle')).map(source);
 
     const dark = mapProperty(map, 'dark') === 'true';
     this.lighting = dark ? new Lighting(scene) : null;
@@ -107,6 +117,16 @@ export class DungeonFeatures {
     if (controls.justPressed('spell1') && player.isAlive) this.castLightOrb(time, player);
     this.updateOrb(time, player);
     this.updateCrystals(player);
+    this.relight(player);
+  }
+
+  /** Light the first `count` of the kindling lights, and no more. */
+  kindle(count: number): void {
+    this.kindled = count;
+  }
+
+  /** Redraw the darkness alone, for cutscenes that move the camera while the world waits. */
+  relight(player: Player): void {
     this.lighting?.update(this.scene.cameras.main, this.lights(player));
   }
 
@@ -177,6 +197,7 @@ export class DungeonFeatures {
     this.state.flags.add(crystalFlag(crystal.crystalId));
     playSfx(this.scene, SoundKey.Crystal, 0.5);
     const lit = this.crystals.filter((c) => c.isLit).length;
+    for (const barrier of this.barriers) barrier.setProgress(lit);
     this.services.toast(`A crystal awakens (${lit}/${this.crystals.length})`, '#9fe8ff');
 
     if (lit === this.crystals.length) {
@@ -197,7 +218,14 @@ export class DungeonFeatures {
     // The learned spell lights the well passively, so the ladder stays visible even at zero mana.
     const radius =
       this.mapId === 'old-well' && this.knowsLightOrb ? LIGHT_RADIUS.withOrb : LIGHT_RADIUS.player;
-    const lights: LightSource[] = [{ x: player.x, y: player.y, radius }, ...this.staticLights];
+    const lights: LightSource[] = [
+      { x: player.x, y: player.y, radius },
+      ...this.staticLights,
+      ...this.kindling.slice(0, this.kindled),
+    ];
+    lights.push(...this.glows);
+    // A ward is seen by its own light: it is what tells the player the way on is shut.
+    for (const barrier of this.barriers) if (barrier.isShut) lights.push(barrier.light);
     if (this.orb) lights.push({ x: this.orb.x, y: this.orb.y, radius: LIGHT_RADIUS.withOrb });
     for (const crystal of this.crystals) {
       if (crystal.isLit) lights.push({ x: crystal.x, y: crystal.y, radius: CRYSTAL_LIGHT_RADIUS });

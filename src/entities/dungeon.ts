@@ -71,36 +71,83 @@ export class Shrine extends Phaser.Physics.Arcade.Sprite {
   }
 }
 
-/** A shimmering magic wall that blocks a corridor until opened. */
+/** How tall the ward is drawn, against the one-tile strip it actually blocks. */
+const BARRIER_HEIGHT = 40;
+/** Frames in the ward's weave, cycled by hand so every piece drifts together. */
+const BARRIER_FRAMES = 5;
+const BARRIER_FPS = 7;
+const BARRIER_LIGHT = 52;
+
+/**
+ * A magic wall that seals a corridor until every lumen crystal is lit. It is drawn floor to
+ * roof rather than as a strip on the ground, and carries one rune per crystal: the player
+ * should be able to read how much is left to do off the thing that is stopping them.
+ */
 export class Barrier extends Phaser.GameObjects.Zone {
   declare body: Phaser.Physics.Arcade.StaticBody;
 
   private readonly pieces: Phaser.GameObjects.Image[] = [];
+  private readonly runes: Phaser.GameObjects.Image[] = [];
+  private readonly top: number;
+  private readonly weave: Phaser.Tweens.Tween;
 
   constructor(
     scene: Phaser.Scene,
     rect: Phaser.Geom.Rectangle,
     readonly barrierId: string,
+    runes: number,
   ) {
     super(scene, rect.centerX, rect.centerY, rect.width, rect.height);
     scene.add.existing(this);
     scene.physics.add.existing(this, true);
 
+    // Hangs from above the blocked tile, so it reads as filling the passage.
+    this.top = rect.bottom - BARRIER_HEIGHT + 4;
     for (let x = rect.x; x < rect.right; x += TILE_SIZE) {
-      const piece = scene.add
-        .image(x + TILE_SIZE / 2, rect.centerY, TextureKey.Barrier)
-        .setDepth(rect.bottom)
-        .setAlpha(0.85);
-      this.pieces.push(piece);
+      this.pieces.push(
+        scene.add
+          .image(x + TILE_SIZE / 2, this.top, TextureKey.Barrier, 0)
+          .setOrigin(0.5, 0)
+          .setDepth(rect.bottom)
+          .setAlpha(0.92),
+      );
     }
-    // A slow shimmer.
-    scene.tweens.add({
-      targets: this.pieces,
-      alpha: 0.55,
-      duration: 900,
-      yoyo: true,
+    for (let i = 0; i < runes; i++) {
+      const at = rect.x + (rect.width * (i + 0.5)) / runes;
+      this.runes.push(
+        scene.add
+          .image(at, this.top + BARRIER_HEIGHT / 2, TextureKey.BarrierRune, 0)
+          .setDepth(rect.bottom + 1),
+      );
+    }
+    // The weave drifts across the frames; a plain alpha pulse read as a flicker, not a current.
+    this.weave = scene.tweens.addCounter({
+      from: 0,
+      to: BARRIER_FRAMES,
+      duration: (BARRIER_FRAMES / BARRIER_FPS) * 1000,
       repeat: -1,
-      ease: 'Sine.InOut',
+      onUpdate: (tween) => {
+        const frame = Math.floor(tween.getValue() ?? 0) % BARRIER_FRAMES;
+        for (const piece of this.pieces) piece.setFrame(frame);
+      },
+    });
+  }
+
+  get isShut(): boolean {
+    return this.active && this.body.enable;
+  }
+
+  get light() {
+    return { x: this.x, y: this.top + BARRIER_HEIGHT / 2, radius: BARRIER_LIGHT };
+  }
+
+  /** Lights one rune per woken crystal, so the wall itself counts them off. */
+  setProgress(lit: number): void {
+    this.runes.forEach((rune, i) => {
+      const on = i < lit;
+      if (String(rune.frame.name) === String(on ? 1 : 0)) return;
+      rune.setFrame(on ? 1 : 0);
+      if (on) this.scene.tweens.add({ targets: rune, scale: { from: 1.8, to: 1 }, duration: 320 });
     });
   }
 
@@ -109,16 +156,17 @@ export class Barrier extends Phaser.GameObjects.Zone {
     this.body.enable = false;
     this.scene.tweens.killTweensOf(this.pieces);
     this.scene.tweens.add({
-      targets: this.pieces,
+      targets: [...this.pieces, ...this.runes],
       alpha: 0,
-      scaleY: 0.2,
+      y: this.top - 10,
       duration: 700,
       onComplete: () => this.destroy(),
     });
   }
 
   override destroy(fromScene?: boolean): void {
-    for (const piece of this.pieces) piece.destroy();
+    this.weave.remove();
+    for (const piece of [...this.pieces, ...this.runes]) piece.destroy();
     super.destroy(fromScene);
   }
 }

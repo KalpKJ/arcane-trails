@@ -544,21 +544,10 @@ function drawShrine() {
   c.save(path.join(OUT, 'sprites/shrine.png'));
 }
 
-/** One 16x16 piece of the magic barrier; several are placed side by side. */
-function drawBarrier() {
-  const c = new PixelCanvas(T, T);
-  c.rect(0, 0, T, T, '#6a3cc880');
-  for (let y = 0; y < T; y += 3) c.rect((y * 5) % 7, y, 6, 1, '#b58cffc0');
-  c.rect(0, 0, T, 1, '#e8d8ff');
-  c.rect(0, 15, T, 1, '#e8d8ff');
-  c.save(path.join(OUT, 'sprites/barrier.png'));
-}
-
 drawTileset();
 drawChest();
 drawCrystal();
 drawShrine();
-drawBarrier();
 
 // ---------------------------------------------------------------------------
 // Favicon: a lumen crystal on a dark tile, 32x32 (served from public/).

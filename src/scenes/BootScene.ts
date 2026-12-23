@@ -1,4 +1,5 @@
 import { brookStrips, elevations } from '../data/willowbrook';
+import { hollowStrips } from '../data/hollow';
 import { woodStrips } from '../data/woods';
 import Phaser from 'phaser';
 import { PROLOGUE_AUDIO, DISPLAY_FONT, UI_FONT, SoundKey, TextureKey } from '../assets';
@@ -68,6 +69,12 @@ export class BootScene extends Phaser.Scene {
         frameWidth,
         frameHeight,
       });
+    this.load.image('hollow-ground', 'assets/hollow/ground.png');
+    for (const [name, [frameWidth, frameHeight]] of Object.entries(hollowStrips))
+      this.load.spritesheet('hollow-' + name, 'assets/hollow/' + name + '.png', {
+        frameWidth,
+        frameHeight,
+      });
     for (const key of SCENERY) this.load.image(key, 'assets/sprites/' + key + '.png');
     this.load.image(TextureKey.CutHeartwood, 'assets/cutscene/heartwood-burning.png');
     this.load.image(TextureKey.CutAshling, 'assets/cutscene/ashling.png');
@@ -83,7 +90,6 @@ export class BootScene extends Phaser.Scene {
     this.showLoadingScreen();
 
     this.load.image(TextureKey.Tiles, 'assets/tilesets/placeholder.png');
-    this.load.image(TextureKey.Barrier, 'assets/sprites/barrier.png');
     // Drawn symbols for the ability slots. The 20px cut fits inside the 26px socket, and
     // the projectile textures keep their own small generated art out in the world.
     for (const name of SLOT_ICON_ART) {

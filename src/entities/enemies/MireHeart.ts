@@ -26,6 +26,12 @@ const enum Frame {
 const CHARGE_LENGTH = 170;
 const CHARGE_WIDTH = 26;
 const SLAM_AIR_MS = 260;
+/** From the middle of the sprite down to the middle of its body. */
+const FOOT_DROP = 18;
+/** Running into the rock leaves it open for this long. Bait it, then hit it. */
+const STUN_MS = 1800;
+/** The second charge of a pair is aimed faster than the first. */
+const FOLLOW_UP = 0.65;
 const SPORE_SPREAD = 56;
 const SPORE_TINTS = [0xc15cff, 0x7a4a8a, 0xd4f5b0];
 const SLAM_TINTS = [0x3d5a3a, 0x7fa070, 0x221e28];
@@ -42,6 +48,7 @@ export class MireHeart extends Boss<MireHeartDef> {
   private slamTarget: Vec2 = { x: 0, y: 0 };
 
   private sporeTargets: Vec2[] = [];
+  private followUps = 0;
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, MIRE_HEART);
     // The mound spans x5-58, base y62 in its 64px frame.
@@ -79,9 +86,13 @@ export class MireHeart extends Boss<MireHeartDef> {
         break;
       case 'charging':
         // Stop early on hitting a wall, with a thud.
-        if (modeOver || !this.body.blocked.none) {
-          if (!this.body.blocked.none) this.hooks?.shake(150, 0.005);
-          this.startRecover(time);
+        if (!this.body.blocked.none) this.stun(time);
+        else if (modeOver) {
+          if (this.followUps > 0 && target) {
+            this.followUps--;
+            this.setVelocity(0, 0);
+            this.aimCharge(time, target, this.scaled(this.def.chargeWindupMs) * FOLLOW_UP);
+          } else this.startRecover(time);
         }
         break;
       case 'slam-windup':
@@ -124,17 +135,11 @@ export class MireHeart extends Boss<MireHeartDef> {
     this.setVelocity(0, 0);
 
     switch (attack) {
-      case 'charge': {
-        this.chargeDirection = normalize({ x: target.x - this.x, y: target.y - this.y });
-        const windup = this.scaled(this.def.chargeWindupMs);
-        const angle = Math.atan2(this.chargeDirection.y, this.chargeDirection.x);
-        this.telegraphs.push(
-          telegraphLine(this.scene, this.x, this.y + 6, angle, CHARGE_LENGTH, CHARGE_WIDTH, windup),
-        );
-        this.setFrame(Frame.Squash);
-        this.setMode('charge-windup', time, windup);
+      case 'charge':
+        // Below half health the charges come in pairs.
+        this.followUps = this.phase === 2 ? 1 : 0;
+        this.aimCharge(time, target, this.scaled(this.def.chargeWindupMs));
         break;
-      }
       case 'slam': {
         this.slamTarget = { x: target.x, y: target.y };
         const windup = this.scaled(this.def.slamWindupMs);
@@ -168,6 +173,26 @@ export class MireHeart extends Boss<MireHeartDef> {
     }
   }
 
+  private aimCharge(time: number, target: Vec2, windup: number): void {
+    this.chargeDirection = normalize({ x: target.x - this.x, y: target.y - this.y });
+    const angle = Math.atan2(this.chargeDirection.y, this.chargeDirection.x);
+    this.telegraphs.push(
+      telegraphLine(this.scene, this.x, this.y + 6, angle, CHARGE_LENGTH, CHARGE_WIDTH, windup),
+    );
+    this.setFrame(Frame.Squash);
+    this.setMode('charge-windup', time, windup);
+  }
+
+  private stun(time: number): void {
+    this.followUps = 0;
+    this.setVelocity(0, 0);
+    this.setFrame(Frame.Squash);
+    this.hooks?.shake(220, 0.008);
+    this.hooks?.sound(SoundKey.Slam, 0.5);
+    this.hooks?.burst(this.x, this.y + 16, SLAM_TINTS, 16);
+    this.setMode('recover', time, STUN_MS);
+  }
+
   private startCharge(time: number): void {
     this.clearTelegraphs();
     const speed = this.def.chargeSpeed * (this.phase === 2 ? 1.15 : 1);
@@ -185,7 +210,8 @@ export class MireHeart extends Boss<MireHeartDef> {
     this.scene.tweens.add({
       targets: this,
       x: this.slamTarget.x,
-      y: this.slamTarget.y,
+      // Land its footprint, not the middle of its picture, on the warning.
+      y: this.slamTarget.y - FOOT_DROP,
       duration: SLAM_AIR_MS,
       ease: 'Quad.In',
       onComplete: () => this.landSlam(time + SLAM_AIR_MS),
