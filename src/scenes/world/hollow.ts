@@ -23,10 +23,8 @@ const DRIP_CYCLE = 6.5;
 export class WhisperrootHollow extends LivingMap {
   private readonly random = new Phaser.Math.RandomDataGenerator(['whisperroot-hollow']);
 
-  constructor(scene: Phaser.Scene, ground: Layer, obstacles: Layer) {
+  constructor(scene: Phaser.Scene, obstacles: Layer) {
     super(scene, 'hollow-');
-    ground.setVisible(false);
-    scene.add.image(0, 0, 'hollow-ground').setOrigin(0).setDepth(-1);
 
     const contact = scene.add.graphics().setDepth(1);
     contact.fillStyle(palette.shade, 0.42);

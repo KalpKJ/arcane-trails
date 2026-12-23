@@ -3,7 +3,6 @@ import { SoundKey, TextureKey, TILESET_NAME } from '../assets';
 import { characterAnim } from '../entities/animations';
 import { playSfx } from '../systems/audio';
 import { dressGround } from './world/scenery';
-import { landmarks } from './world/village';
 
 // A cutaway over the live guild scene. Loading Willowbrook as the playable map
 // here would overwrite the player's checkpoint and move them away from Rowan.
@@ -16,8 +15,7 @@ export class BramRunScene extends Phaser.Scene {
     const tiles = map.addTilesetImage(TILESET_NAME, TextureKey.Tiles)!;
     const ground = map.createLayer('Ground', tiles)!;
     const walls = map.createLayer('Obstacles', tiles)!;
-    const brook = dressGround(this, ground, walls, 'willowbrook');
-    landmarks(this, map, walls, 'willowbrook', brook);
+    dressGround(this, ground, walls, 'willowbrook');
     const bram = this.add.sprite(144, 48, TextureKey.NpcBram).setDepth(500);
     const camera = this.cameras.main
       .setBounds(0, 0, map.widthInPixels, map.heightInPixels)

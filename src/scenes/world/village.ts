@@ -1,42 +1,10 @@
-import type { LivingMap } from './living';
 import { regions } from '../../data/visuals';
-import { castShadow } from './scenery';
 import Phaser from 'phaser';
 import { TextureKey } from '../../assets';
 import type { Npc } from '../../entities/Npc';
 import type { Player } from '../../entities/Player';
 import type { MapVariant } from '../../data/maps';
 import { GAME_WIDTH, GAME_HEIGHT, OVERLAY_ORIGIN } from '../../config';
-
-type Layer = Phaser.Tilemaps.TilemapLayer | Phaser.Tilemaps.TilemapGPULayer;
-
-export function landmarks(
-  scene: Phaser.Scene,
-  map: Phaser.Tilemaps.Tilemap,
-  layer: Layer,
-  id: MapVariant,
-  living?: LivingMap,
-): void {
-  const shadows = scene.add.graphics();
-  for (const obj of map.filterObjects('Objects', (o) => o.type === 'landmark') ?? []) {
-    const { x = 0, y = 0, width = 0, height = 0, name } = obj;
-    for (const tile of layer.getTilesWithin(
-      x / map.tileWidth,
-      y / map.tileHeight,
-      width / map.tileWidth,
-      height / map.tileHeight,
-    ))
-      tile.visible = false;
-    const cx = x + width / 2,
-      base = y + height;
-    if (name !== 'herbs') castShadow(shadows, id, cx, base, width, true);
-    if (living?.landmark(name, cx, base)) continue;
-    scene.add
-      .image(cx, base, name)
-      .setOrigin(0.5, 1)
-      .setDepth(base - 1);
-  }
-}
 
 // Follow the actual children as they wander, stopping just short of their feet.
 function playFetch(scene: Phaser.Scene, npcs: Npc[]) {

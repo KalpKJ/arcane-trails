@@ -41,13 +41,13 @@ import { keyFor } from '../ui/keys';
 import { OUTLINE, TEXT } from '../ui/text';
 import { distance, normalize, type Direction, type Vec2 } from '../utils/vector';
 import type { DialogueSceneData } from './DialogueScene';
-import { atmosphere, landmarks } from './world/village';
+import { atmosphere } from './world/village';
 import { wakeAtHome } from './world/wakeAtHome';
 import { DungeonFeatures } from './world/DungeonFeatures';
 import { HollowEncounter } from './world/hollowEncounter';
 import { characterAnim } from '../entities/animations';
 import { GladeIncident } from './world/gladeIncident';
-import { dressGround } from './world/scenery';
+import { dressGround, landmarks } from './world/scenery';
 
 export interface WorldSceneData {
   /** Map and spawn point to load. Defaults to where the saved game left off. */
@@ -174,10 +174,10 @@ export class WorldScene extends Phaser.Scene {
       if (this.mapId === 'guild-hall' || this.mapId === 'supplies') {
         this.add.image(192, 102, 'counter').setOrigin(0).setDepth(128);
       }
+      landmarks(this, map, obstacles, this.variant);
     } else {
       living = dressGround(this, ground, obstacles, this.variant);
     }
-    landmarks(this, map, obstacles, this.variant, living);
     this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
 
     this.spawnPoint = this.findSpawnPoint(map, spawnName);
