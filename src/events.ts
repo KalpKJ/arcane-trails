@@ -1,5 +1,7 @@
 /** Events sent on `game.events` so scenes (e.g. World -> HUD) can talk without importing each other. */
 export const GameEvent = {
+  /** A native menu may intercept key releases without blurring the window. */
+  InputInterrupted: 'input-interrupted',
   /** (status: PlayerStatus) - sent every frame. */
   PlayerStatus: 'player-status',
   PlayerDied: 'player-died',

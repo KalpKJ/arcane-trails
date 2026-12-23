@@ -2,6 +2,7 @@ import { EventEmitter } from 'eventemitter3';
 import type Phaser from 'phaser';
 import { describe, expect, it, vi } from 'vitest';
 import { InputMap } from './InputMap';
+import { GameEvent } from '../events';
 
 // Use Phaser's event emitter without booting a renderer in Node.
 vi.mock('phaser', () => ({
@@ -60,11 +61,38 @@ function createMap(gameEvents = new EventEmitter()) {
     events,
     down,
     up: (code: number) => keys[code].reset(),
-    click: () => input.emit('pointerdown', pointer),
+    click: (button = 0) => input.emit('pointerdown', { ...pointer, button }),
   };
 }
 
 describe('input across frames and scene changes', () => {
+  it('ignores right-clicks and keeps left-click attacks', () => {
+    const { map, events, click } = createMap();
+    click(2);
+    map.update();
+    expect(map.justPressed('ability1')).toBe(false);
+    expect(map.justPressed('attack')).toBe(false);
+    click();
+    map.update();
+    expect(map.justPressed('attack')).toBe(true);
+    events.emit('shutdown');
+  });
+
+  it('clears movement before a browser menu can swallow key releases', () => {
+    const game = new EventEmitter();
+    const { map, events, down, click } = createMap(game);
+    down({ keyCode: 68 });
+    click();
+    game.emit(GameEvent.InputInterrupted);
+    map.update();
+    expect(map.moveVector().x).toBe(0);
+    expect(map.justPressed('attack')).toBe(false);
+    down({ keyCode: 65 });
+    expect(map.moveVector().x).toBe(-1);
+    events.emit('shutdown');
+    expect(game.listenerCount(GameEvent.InputInterrupted)).toBe(0);
+  });
+
   it('delivers a quick press once even if released before the frame', () => {
     const { map, events, down, up } = createMap();
     const event = { keyCode: 32 };

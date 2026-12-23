@@ -3,6 +3,7 @@ import '@fontsource/rubik/400.css';
 import '@fontsource/rubik/500.css';
 import '@fontsource/rubik/700.css';
 import Phaser from 'phaser';
+import { GameEvent } from './events';
 import { DEBUG, GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE } from './config';
 import { bindAudioSettings } from './systems/audio';
 import { settings } from './systems/settings';
@@ -23,9 +24,10 @@ import { WorldScene } from './scenes/WorldScene';
 // Settings must load before any scene creates input bindings.
 settings.load();
 
+const root = document.getElementById('game')!;
 const game = new Phaser.Game({
   type: Phaser.AUTO,
-  parent: 'game',
+  parent: root,
   width: GAME_WIDTH * RENDER_SCALE,
   height: GAME_HEIGHT * RENDER_SCALE,
   backgroundColor: '#14121b',
@@ -54,6 +56,26 @@ const game = new Phaser.Game({
     SettingsScene,
     CreditsScene,
   ],
+});
+
+// Cover the canvas and its letterbox margins. Capture before Phaser so a
+// secondary click cannot activate a menu item or advance dialogue either.
+function onMouseDown(event: MouseEvent) {
+  if (event.button !== 2) return;
+  event.preventDefault();
+  // Firefox can open its native menu on Shift+right-click without sending
+  // contextmenu, blur or the subsequent key releases.
+  if (event.shiftKey) game.events.emit(GameEvent.InputInterrupted);
+}
+function onContextMenu(event: MouseEvent) {
+  event.preventDefault();
+  if (!event.cancelable) game.events.emit(GameEvent.InputInterrupted);
+}
+root.addEventListener('mousedown', onMouseDown, true);
+root.addEventListener('contextmenu', onContextMenu);
+game.events.once(Phaser.Core.Events.DESTROY, () => {
+  root.removeEventListener('mousedown', onMouseDown, true);
+  root.removeEventListener('contextmenu', onContextMenu);
 });
 
 /**
