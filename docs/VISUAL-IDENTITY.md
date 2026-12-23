@@ -123,6 +123,21 @@ Start there for the next region. Run `npm run assets:woods` after changing the m
 [the painters](../tools/woods/index.mjs). It writes only `public/assets/woods/`, and
 [its tests](../tools/woods.test.mjs) check the pond and trail against the map's collision.
 
+## Whisperroot Hollow
+
+Dark, close and nearly still. Compare the fight at `?dev=mire-heart`.
+
+- **Rock.** No wall runs straight. Front faces have a lit rim, side walls a thin edge, and the
+  floor falls into shadow beside both. The Heart's roots cross its arena and reach down the throat.
+- **Wards.** Floor to roof and lit by themselves, with one rune per crystal that lights as it wakes.
+- **The fight.** The arena stays dark and empty until the player is inside. Then the ward drops
+  behind them, four braziers catch in turn and the Heart rises. Losing puts it all back.
+- **Elin.** Behind her own ward in the north wall until the Heart is dead.
+- **Movement.** A few hanging roots and two drips. Keep it that sparse.
+
+[The encounter](../src/scenes/world/hollowEncounter.ts) owns the entrance and the wards. Run
+`npm run assets:hollow` after changing the map or [the painters](../tools/hollow/index.mjs).
+
 ## Check a change
 
 Run `npm run check`. [The art checks](../tools/visuals.test.mjs) read the shipped PNGs

@@ -1,4 +1,5 @@
 import type { LivingMap } from './living';
+import { WhisperrootHollow } from './hollow';
 import { Willowbrook } from './willowbrook';
 import { WhisperingWoods } from './woods';
 import Phaser from 'phaser';
@@ -119,7 +120,9 @@ export function dressGround(
       ? new Willowbrook(scene, ground, obstacles)
       : id === 'whispering-woods'
         ? new WhisperingWoods(scene, ground, obstacles)
-        : undefined;
+        : id === 'whisperroot-hollow'
+          ? new WhisperrootHollow(scene, ground, obstacles)
+          : undefined;
   const detail = scene.add.graphics();
   caveMouth(scene, ground, obstacles);
   if (!living) scatterDetail(ground, obstacles, detail, id);

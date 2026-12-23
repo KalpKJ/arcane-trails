@@ -42,6 +42,7 @@ import type { DialogueSceneData } from './DialogueScene';
 import { atmosphere, landmarks } from './world/village';
 import { wakeAtHome } from './world/wakeAtHome';
 import { DungeonFeatures } from './world/DungeonFeatures';
+import { HollowEncounter } from './world/hollowEncounter';
 import { characterAnim } from '../entities/animations';
 import { GladeIncident } from './world/gladeIncident';
 import { dressGround } from './world/scenery';
@@ -131,6 +132,7 @@ export class WorldScene extends Phaser.Scene {
   /** Exit the player is standing in but cannot take, so they are only told once. */
   private refusedExit: MapId | null = null;
   private dungeon!: DungeonFeatures;
+  private hollow!: HollowEncounter;
   private glade!: GladeIncident;
   private markers = new Map<string, Vec2>();
   private boss: Boss | null = null;
@@ -199,6 +201,16 @@ export class WorldScene extends Phaser.Scene {
     this.dungeon = new DungeonFeatures(this, map, this.mapId, this.state, {
       toast: (text, colour) => this.toast(text, colour),
       save: () => this.saveGame(),
+    });
+    this.hollow = new HollowEncounter(this, map, this.boss, this.dungeon, {
+      cinematic: (active) => this.cinematic(active),
+      block: (wall) => {
+        this.physics.add.collider(this.player, wall);
+        this.physics.add.collider(this.enemies, wall);
+      },
+      shake: (ms, intensity) => this.cameras.main.shake(ms, intensity),
+      sound: (key, volume) => playSfx(this, key, volume),
+      burst: (x, y, tints, count) => this.burst(x, y, tints, count),
     });
     this.exits = this.areasOfType(map, 'exit');
     this.wardrobe = this.areasOfType(map, 'wardrobe')[0];
@@ -320,7 +332,12 @@ export class WorldScene extends Phaser.Scene {
 
   override update(time: number, delta: number): void {
     this.ambience?.(time, delta);
-    if (this.transitioning) return;
+    if (this.transitioning) {
+      // A cutscene still needs the darkness to follow its camera.
+      this.hollow.update();
+      this.dungeon.relight(this.player);
+      return;
+    }
     if (time < this.frozenUntil) return;
     if (this.physics.world.isPaused) this.unfreeze();
 
@@ -349,6 +366,7 @@ export class WorldScene extends Phaser.Scene {
     this.updateProjectiles();
     this.updateInteraction();
     this.updateAreas(time);
+    this.hollow.update();
     this.dungeon.update(time, this.player, this.controls);
     if (this.player.isAlive) this.glade.update();
     this.updateBossBar();
@@ -369,7 +387,9 @@ export class WorldScene extends Phaser.Scene {
     // until the second wolf rises. Both boss activation and kill-all use this view.
     return this.enemies.filter(
       (enemy) =>
-        enemy.active && enemy.body.enable && !(enemy === this.boss && this.glade.controlsBoss),
+        enemy.active &&
+        enemy.body.enable &&
+        !(enemy === this.boss && (this.glade.controlsBoss || this.hollow.controlsBoss)),
     );
   }
 
@@ -610,7 +630,10 @@ export class WorldScene extends Phaser.Scene {
       const inside = zone.rect.contains(x, y);
       if (inside && !this.occupiedZones.has(zone.name)) {
         this.occupiedZones.add(zone.name);
-        if (zone.name === BOSS_ARENA_ZONE && !this.glade.controlsBoss) this.boss?.activate(time);
+        if (zone.name === BOSS_ARENA_ZONE) {
+          if (this.hollow.controlsBoss) this.hollow.enter();
+          else if (!this.glade.controlsBoss) this.boss?.activate(time);
+        }
         this.notifyQuests({ type: 'reach', zone: zone.name });
       } else if (!inside) {
         this.occupiedZones.delete(zone.name);
@@ -1157,6 +1180,7 @@ export class WorldScene extends Phaser.Scene {
     for (const enemy of this.enemies) enemy.respawn(now);
     this.occupiedZones.clear();
     this.glade.playerRespawned();
+    this.hollow.playerRespawned();
     for (const child of this.projectiles.getChildren()) (child as Projectile).stop();
     this.cameras.main.fadeIn(DEATH_FADE_MS, 0, 0, 0);
     this.game.events.emit(GameEvent.PlayerRespawned);
@@ -1173,6 +1197,7 @@ export class WorldScene extends Phaser.Scene {
     this.dropLoot(enemy.x, enemy.y, loot.gold, loot.items, loot.potions);
     this.player.gainXp(enemy.def.xp);
     this.glade.enemyDefeated(enemy);
+    this.hollow.enemyDefeated(enemy);
     if (enemy.def.boss) {
       this.defeatBoss(enemy);
     } else if (this.summoned.has(enemy)) {
