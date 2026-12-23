@@ -121,7 +121,8 @@ for (const [id, name, dark, bright] of rooms) {
   for (const x of [64, 176, 296, 408]) beam(x, 22, 8, 58);
   beam(54, 16, 372, 12);
   beam(64, 72, 352, 8);
-  for (const x of [133, 339]) {
+  // The right-hand one stands clear of the bookcase.
+  for (const x of [133, 320]) {
     box(x, 32, 28, 34, shade);
     c.rect(x + 3, 35, 22, 27, cream);
     c.rect(x + 3, 53, 22, 9, '#cecc79');
