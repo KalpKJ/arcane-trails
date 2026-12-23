@@ -3,7 +3,15 @@ import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { MAP_IDS } from '../src/data/maps';
 import { PLAYER } from '../src/data/player';
-import { GRID, CLIPS, BODY, FOOTPRINT, regions, footing } from '../src/data/visuals';
+import {
+  GRID,
+  CLIPS,
+  BODY,
+  FOOTPRINT,
+  regions,
+  footing,
+  obscuresSpeaker,
+} from '../src/data/visuals';
 
 const sprite = (name) => PNG.sync.read(readFileSync('public/assets/sprites/' + name + '.png'));
 
@@ -126,6 +134,13 @@ describe('Visual identity', () => {
     const waking = sprite('waking');
     const [from, to] = extent(waking, waking.width - 64, 64, 80);
     expect(to - from).toBe(feet - top);
+  });
+  it('only dims a player standing close in front of the speaker', () => {
+    expect(obscuresSpeaker(0, 21)).toBe(true); // Fern, from below
+    expect(obscuresSpeaker(-7, 14)).toBe(true);
+    expect(obscuresSpeaker(0, -16)).toBe(false);
+    expect(obscuresSpeaker(19, 2)).toBe(false);
+    expect(obscuresSpeaker(0, 40)).toBe(false); // across a counter
   });
   it('keeps idle and running villagers in the same frame size', () => {
     for (const file of readdirSync('public/assets/sprites').filter(

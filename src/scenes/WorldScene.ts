@@ -1,7 +1,7 @@
 import { hitsSprite } from '../systems/combatMotion';
 import { impact } from '../entities/combatFx';
 import type { LivingMap } from './world/living';
-import { footing, regions } from '../data/visuals';
+import { footing, obscuresSpeaker, regions } from '../data/visuals';
 import Phaser from 'phaser';
 import { SoundKey, TextureKey, TILESET_NAME } from '../assets';
 import { ABILITY_FLAG } from '../data/classes';
@@ -771,6 +771,13 @@ export class WorldScene extends Phaser.Scene {
   private talkTo(npc: Npc): void {
     npc.hold();
     npc.lookAt(this.player);
+    // Keep both characters in place. Restore opacity before gameplay or a cutaway resumes.
+    const player = this.player;
+    if (obscuresSpeaker(player.x - npc.x, player.y - npc.y)) {
+      const alpha = player.alpha;
+      player.setAlpha(0.25);
+      this.events.once(Phaser.Scenes.Events.RESUME, () => player.setAlpha(alpha));
+    }
     const entry = pickDialogue(npc.def, this.state.quests);
     const data: DialogueSceneData = {
       speaker: npc.def.name,

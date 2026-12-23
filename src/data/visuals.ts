@@ -19,6 +19,11 @@ export const BODY = {
   chest: centredBody(GRID.chest, GRID.chest, 16, 30),
 };
 
+/** Player offset from a speaker. Ignore transparent padding around the two sprites. */
+export function obscuresSpeaker(dx: number, dy: number): boolean {
+  return dy > 0 && dy < GRID.person / 2 && Math.abs(dx) < (BODY.player.width + BODY.npc.width) / 2;
+}
+
 export function footing(cx: number, bottom: number, width: number) {
   return {
     x: Math.round(cx),
