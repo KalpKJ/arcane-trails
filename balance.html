@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Balance lab · Arcane Trails</title>
+    <link rel="icon" href="./favicon.png" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand"><img src="./favicon.png" alt="" /> Arcane Trails</div>
+        <small>DEVELOPMENT / SIMULATOR</small>
+        <button id="reset">Reset</button>
+        <button id="export">Export CSV ↓</button>
+      </header>
+      <h1>Balance lab</h1>
+      <p>
+        Compare builds under the same conditions. Estimates use current game rules and never touch
+        your save.
+      </p>
+      <form id="settings">
+        <label
+          >Hero level
+          <select id="level"></select
+        ></label>
+        <label
+          >Rotation
+          <select id="rotation">
+            <option value="mixed">Basic + ability</option>
+            <option value="basic">Basic only</option>
+          </select>
+        </label>
+        <label
+          >Hit rate
+          <select id="accuracy"></select
+        ></label>
+        <label
+          >Incoming hit every
+          <select id="interval"></select
+        ></label>
+      </form>
+      <nav aria-label="Analysis">
+        <button data-page="combat">Combat</button>
+        <button data-page="gear">Equipment</button>
+        <button data-page="economy">Progression &amp; gold</button>
+      </nav>
+      <div id="report"></div>
+      <details>
+        <summary>How the estimates work</summary>
+        <p>
+          Single target, full starting pools, continuous attacks. Mixed assumes the class ability is
+          unlocked and casts it first whenever ready and affordable. Accuracy scales mean hit damage
+          after normal and critical rolls are rounded separately. Fireball uses its explosion once.
+          No travel time, phase delays, extra targets, movement, interruptions or hitstop.
+        </p>
+        <p>
+          Boss times stop at the first expected lethal release. Survival is separate. Contact damage
+          repeats at the chosen interval, starting after one interval. No healing, specials, dodge
+          or death interruption. Resource spending counts class abilities with passive regeneration.
+          It excludes Light Orb and dodging.
+        </p>
+        <p>
+          Progression follows required quest kills and hand-ins only. Gold uses the midpoint of each
+          loot range and assumes collection. Shopping is a cumulative budget independent of the
+          equipped kit. No chests, resale, extra kills, starting funds or death penalties.
+        </p>
+      </details>
+    </main>
+    <script type="module" src="./src/dev/balance.mjs"></script>
+  </body>
+</html>
