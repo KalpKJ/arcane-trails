@@ -21,6 +21,9 @@ const ACTIONS = Object.keys(DEFAULT_BINDINGS) as Action[];
 export class InputMap {
   private readonly keys = new Map<Action, Phaser.Input.Keyboard.Key[]>();
   private readonly pressedThisFrame = new Set<Action>();
+  private readonly pendingKeys = new Set<number>();
+  private readonly seenDowns = new WeakSet<KeyboardEvent>();
+  private readonly heldMouse = new Set<Action>();
   private readonly pendingMousePresses = new Set<Action>();
   private readonly mousePressedThisFrame = new Set<Action>();
 
@@ -31,11 +34,26 @@ export class InputMap {
     // Follow key remapping from the settings screen without restarting the scene.
     const unsubscribe = settings.subscribe((next) => this.setBindings(next.bindings));
 
+    // Phaser 4.2 can remove other scenes' shared resetKeys handler when a menu
+    // shuts down. Own the reset for the full lifetime of this input map.
+    const gameEvents = scene.game.events;
+    const keyboard = scene.input.keyboard;
+    gameEvents.on(Phaser.Core.Events.BLUR, this.reset, this);
+    gameEvents.on(Phaser.Core.Events.HIDDEN, this.reset, this);
+    scene.events.on(Phaser.Scenes.Events.PAUSE, this.reset, this);
+    scene.events.on(Phaser.Scenes.Events.SLEEP, this.reset, this);
+    keyboard.on(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, this.onKeyDown, this);
+
     // Right-click is an ability, so don't open the browser menu.
     scene.input.mouse?.disableContextMenu();
     scene.input.on(Phaser.Input.Events.POINTER_DOWN, this.onPointerDown, this);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       unsubscribe();
+      gameEvents.off(Phaser.Core.Events.BLUR, this.reset, this);
+      gameEvents.off(Phaser.Core.Events.HIDDEN, this.reset, this);
+      scene.events.off(Phaser.Scenes.Events.PAUSE, this.reset, this);
+      scene.events.off(Phaser.Scenes.Events.SLEEP, this.reset, this);
+      keyboard.off(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, this.onKeyDown, this);
       scene.input.off(Phaser.Input.Events.POINTER_DOWN, this.onPointerDown, this);
     });
   }
@@ -56,16 +74,39 @@ export class InputMap {
     }
   }
 
+  private onKeyDown(event: KeyboardEvent): void {
+    // Phaser leaves modified shortcuts to the browser. Sprint + inventory
+    // would move focus out of the game before the next update.
+    if (
+      event.keyCode === Phaser.Input.Keyboard.KeyCodes.TAB &&
+      event.shiftKey &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !event.metaKey &&
+      this.keys.get('inventory')?.some((key) => key.keyCode === event.keyCode)
+    )
+      event.preventDefault();
+
+    // For bound keys Phaser emits this only on an up-to-down transition. After a
+    // reset, OS repeats and same-frame replays must not begin a new hold.
+    if (event.repeat || this.seenDowns.has(event)) {
+      this.scene.input.keyboard?.keys[event.keyCode]?.reset();
+      return;
+    }
+    this.seenDowns.add(event);
+    // Key.onUp clears JustDown, so save the edge even for a sub-frame tap.
+    this.pendingKeys.add(event.keyCode);
+  }
+
   /** Snapshot one-shot presses for this frame. */
   update(): void {
     this.pressedThisFrame.clear();
     this.mousePressedThisFrame.clear();
 
     for (const [action, keys] of this.keys) {
-      // Check every key (no short-circuit) so each key's JustDown state is consumed.
-      const pressed = keys.map((key) => Phaser.Input.Keyboard.JustDown(key));
-      if (pressed.some(Boolean)) this.pressedThisFrame.add(action);
+      if (keys.some((key) => this.pendingKeys.has(key.keyCode))) this.pressedThisFrame.add(action);
     }
+    this.pendingKeys.clear();
 
     for (const action of this.pendingMousePresses) {
       this.pressedThisFrame.add(action);
@@ -106,6 +147,8 @@ export class InputMap {
   reset(): void {
     for (const keys of this.keys.values()) keys.forEach((key) => key.reset());
     this.pressedThisFrame.clear();
+    this.pendingKeys.clear();
+    this.heldMouse.clear();
     this.pendingMousePresses.clear();
     this.mousePressedThisFrame.clear();
   }
@@ -116,15 +159,18 @@ export class InputMap {
 
   private isMouseHeld(action: Action): boolean {
     const button = MOUSE_BUTTONS[action];
-    if (!button) return false;
+    // Phaser shares the pointer across scenes. Require a press in this scene
+    // since its last reset, even if the browser never sent a mouse-up.
+    if (!button || !this.heldMouse.has(action)) return false;
     const pointer = this.scene.input.activePointer;
     return button === 'left' ? pointer.leftButtonDown() : pointer.rightButtonDown();
   }
 
   private onPointerDown(pointer: Phaser.Input.Pointer): void {
     for (const [action, button] of Object.entries(MOUSE_BUTTONS) as [Action, string][]) {
-      const down = button === 'left' ? pointer.leftButtonDown() : pointer.rightButtonDown();
-      if (down) this.pendingMousePresses.add(action);
+      if (pointer.button !== (button === 'left' ? 0 : 2)) continue;
+      this.heldMouse.add(action);
+      this.pendingMousePresses.add(action);
     }
   }
 }
