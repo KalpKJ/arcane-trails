@@ -63,11 +63,30 @@ Sheet rows face down, left, right and up. Draw left and right separately.
 | ----------- | ---------------------------------------- | ----------------------------------------------------------------- |
 | Walk        | Stand, step A, step B                    | Play 1, 0, 2, 0 at 8 fps                                          |
 | Run         | 8                                        | 13 fps                                                            |
-| Hero attack | 6                                        | 16 fps, 375 ms within the 380 ms recovery                         |
+| Hero attack | 6                                        | 16 fps base, release at 125 or 187.5 ms, 380 ms total             |
 | Breathing   | Stand and a generated 1 px shoulder lift | 10 fps base with extra holds of 2700 ms at rest and 720 ms raised |
 
 Stagger the resting pose by 147 ms per sheet. Keep the neck and shoulders above the
 25 px split and hold the lower body still.
+
+### Combat motion
+
+Carry the planted foot through turns and ramp between walking and running over 105 ms.
+The 170 ms dodge has a quick push, a longer brake and a dust mark at each end.
+
+Use the [combat timing functions](../src/systems/combatMotion.ts) for the attack poses.
+Basic shots leave on the third pose at 125 ms. Abilities hold the draw until 187.5 ms.
+Pay on release. A dodge or hit before release cancels the shot. Draw the trail only
+behind the projectile, with sparks continuing in the direction of impact.
+
+Keep ground collisions at the feet. Extend the target for arrows and spells up the
+visible torso using `torsoHeight` in [enemy data](../src/data/enemies.ts). When
+repainting a sprite, test a horizontal arrow through the shoulders and one above the head.
+
+Slimes and wolves stop tracking at 65% of the wind-up. Keep the marked lane fixed
+after that so the player can sidestep. The Mire Heart's circle closes on landing.
+The Ashen Howl's pink arrows show the pack's travel direction. Its gold arrows point
+through the safe opening in the blue wave. Keep the boss bar above the arena.
 
 ## Interface
 

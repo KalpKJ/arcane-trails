@@ -1,3 +1,5 @@
+import { lane } from './telegraph';
+import { staggerFactor, rushLength } from '../../systems/combatMotion';
 import Phaser from 'phaser';
 import type { EnemyDef } from '../../data/enemies';
 import { Health } from '../../systems/Health';
@@ -24,6 +26,9 @@ export abstract class Enemy<D extends EnemyDef = EnemyDef> extends Phaser.Physic
   readonly home: Vec2;
 
   private dead = false;
+  private warning?: Phaser.GameObjects.Graphics;
+  private lockedAim?: Vec2;
+  private recoil: Vec2 = { x: 0, y: 0 };
   private hurtUntil = 0;
   private wasHurt = false;
   private wanderUntil = 0;
@@ -56,10 +61,16 @@ export abstract class Enemy<D extends EnemyDef = EnemyDef> extends Phaser.Physic
     if (this.dead) return;
 
     if (time < this.hurtUntil) {
-      this.body.velocity.scale(0.88);
+      const t = 1 - (this.hurtUntil - time) / (this.def.staggerMs ?? HURT_MS);
+      const falloff = staggerFactor(t);
+      this.setVelocity(this.recoil.x * falloff, this.recoil.y * falloff);
+      this.setAngle(
+        Math.sign(this.recoil.x || 1) * Math.sin(Math.PI * t) * (this.def.id === 'slime' ? 21 : 12),
+      );
     } else {
       if (this.wasHurt) {
         this.wasHurt = false;
+        this.setAngle(0).setVelocity(0);
         this.onRecoveredFromHit(time);
       }
       this.think(time, target);
@@ -74,6 +85,7 @@ export abstract class Enemy<D extends EnemyDef = EnemyDef> extends Phaser.Physic
   takeHit(time: number, damage: number, source: Vec2, knockback: number): boolean {
     if (this.dead || time < this.hurtUntil) return false;
 
+    this.cancelRush();
     this.health.damage(damage);
     this.flashWhite();
 
@@ -87,7 +99,8 @@ export abstract class Enemy<D extends EnemyDef = EnemyDef> extends Phaser.Physic
     const staggerMs = this.def.staggerMs ?? HURT_MS;
     if (staggerMs > 0) {
       const away = normalize({ x: this.x - source.x, y: this.y - source.y });
-      this.setVelocity(away.x * knockback, away.y * knockback);
+      this.recoil = { x: away.x * knockback, y: away.y * knockback };
+      this.setVelocity(this.recoil.x, this.recoil.y);
       this.hurtUntil = time + staggerMs;
       this.wasHurt = true;
     }
@@ -99,6 +112,8 @@ export abstract class Enemy<D extends EnemyDef = EnemyDef> extends Phaser.Physic
 
   /** Bring the enemy back at its spawn point with full health. */
   respawn(time: number): void {
+    this.cancelRush();
+    this.setAngle(0);
     this.health.reset();
     this.dead = false;
     this.hurtUntil = 0;
@@ -109,6 +124,39 @@ export abstract class Enemy<D extends EnemyDef = EnemyDef> extends Phaser.Physic
     this.scene.tweens.add({ targets: this, alpha: 1, duration: 400 });
     this.wanderUntil = time + 800;
     this.onRespawn(time);
+  }
+
+  /** Ordinary enemies track for the first part of the wind-up, then commit.
+   * Mark the actual foot-level corridor. The final third is a sidestep window. */
+  protected aimRush(target: Vec2 | null, progress: number, speed: number, ms: number) {
+    if (!target) return;
+    if (!this.lockedAim || progress < 0.65) {
+      const direction = normalize({
+        x: target.x - this.body.center.x,
+        y: target.y - this.body.center.y,
+      });
+      if (direction.x || direction.y) this.lockedAim = direction;
+    }
+    const aim = this.lockedAim;
+    if (!aim) return;
+    this.setFlipX(aim.x < 0);
+    const g = (this.warning ??= this.scene.add.graphics().setDepth(9));
+    g.setPosition(this.body.center.x, this.body.center.y).setRotation(Math.atan2(aim.y, aim.x));
+    lane(g, rushLength(speed, ms), this.body.width, Math.max(0, Math.min(1, progress)));
+  }
+  protected launchRush(speed: number) {
+    const dir = this.lockedAim;
+    this.cancelRush();
+    if (dir) this.setVelocity(dir.x * speed, dir.y * speed);
+  }
+  protected cancelRush() {
+    this.lockedAim = undefined;
+    this.warning?.clear();
+  }
+  override destroy(fromScene?: boolean) {
+    if (!this.scene) return;
+    this.warning?.destroy();
+    super.destroy(fromScene);
   }
 
   /** AI for one frame. Not called while the enemy is dead or reeling from a hit. */

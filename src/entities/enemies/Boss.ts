@@ -1,3 +1,4 @@
+import type { Vec2 } from '../../utils/vector';
 import type { SoundKey } from '../../assets';
 import type { BossDef, EnemyId } from '../../data/enemies';
 import { Enemy } from './Enemy';
@@ -6,7 +7,7 @@ import type { Telegraph } from './telegraph';
 /** What a boss needs from the world. Keeps bosses free of WorldScene details. */
 export interface BossHooks {
   /** Damage the player if they are within `radius` of (x, y). */
-  damageArea(x: number, y: number, radius: number, damage: number): void;
+  damageArea(x: number, y: number, radius: number, damage: number, source?: Vec2): void;
   summon(enemyId: EnemyId, x: number, y: number): void;
   burst(x: number, y: number, tints: number[], count: number): void;
   sound(key: SoundKey, volume?: number): void;

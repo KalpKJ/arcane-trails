@@ -1,3 +1,5 @@
+import { hitsSprite } from '../systems/combatMotion';
+import { impact } from '../entities/combatFx';
 import type { LivingMap } from './world/living';
 import { footing, regions } from '../data/visuals';
 import Phaser from 'phaser';
@@ -37,7 +39,7 @@ import { saveStorage } from '../systems/save';
 import { showDamageNumber } from '../ui/damageNumbers';
 import { keyFor } from '../ui/keys';
 import { OUTLINE, TEXT } from '../ui/text';
-import { distance, type Direction, type Vec2 } from '../utils/vector';
+import { distance, normalize, type Direction, type Vec2 } from '../utils/vector';
 import type { DialogueSceneData } from './DialogueScene';
 import { atmosphere, landmarks } from './world/village';
 import { wakeAtHome } from './world/wakeAtHome';
@@ -121,6 +123,7 @@ export class WorldScene extends Phaser.Scene {
   private pickups!: Phaser.Physics.Arcade.Group;
   private satchel: Pickup | null = null;
   private interactPrompt!: Phaser.GameObjects.Text;
+  private streaks!: Phaser.GameObjects.Graphics;
   private trail!: Phaser.GameObjects.Particles.ParticleEmitter;
   /** Soft contact shadows under characters, redrawn each frame. */
   private shadows!: Phaser.GameObjects.Graphics;
@@ -223,6 +226,7 @@ export class WorldScene extends Phaser.Scene {
       runChildUpdate: false,
     });
     this.pickups = this.physics.add.group();
+    this.streaks = this.add.graphics().setDepth(TOP_DEPTH - 2);
     this.trail = this.add.particles(0, 0, TextureKey.Pixel, {
       lifespan: 220,
       scale: { start: 0.8, end: 0 },
@@ -439,10 +443,6 @@ export class WorldScene extends Phaser.Scene {
       const projectile = a instanceof Projectile ? a : b;
       if (projectile instanceof Projectile) this.endProjectile(projectile);
     });
-    this.physics.add.overlap(this.projectiles, this.enemies, (a, b) => {
-      const [projectile, enemy] = a instanceof Projectile ? [a, b] : [b, a];
-      this.handleProjectileHit(projectile as Projectile, enemy as Enemy);
-    });
     this.physics.add.overlap(this.player, this.enemies, (_player, enemy) => {
       this.handleContact(enemy as Enemy);
     });
@@ -499,12 +499,12 @@ export class WorldScene extends Phaser.Scene {
 
   private bossHooks(): BossHooks {
     return {
-      damageArea: (x, y, radius, damage) => {
+      damageArea: (x, y, radius, damage, source) => {
         if (!this.player.isAlive) return;
         // A little leeway so the hit matches what the telegraph showed.
         if (distance(this.player.body.center, { x, y }) > radius + 4) return;
         const dealt = calculateDamage({ power: damage, defense: this.player.stats.defense });
-        this.player.takeHit(this.time.now, dealt, { x, y });
+        this.player.takeHit(this.time.now, dealt, source ?? { x, y });
       },
       summon: (enemyId, x, y) => {
         this.spawnScripted(enemyId, x, y);
@@ -799,6 +799,7 @@ export class WorldScene extends Phaser.Scene {
       this.player.setVelocity(0);
       this.interactPrompt.setVisible(false);
       this.physics.world.pause();
+      this.streaks.clear();
       for (const projectile of this.projectiles.getChildren()) (projectile as Projectile).stop();
     } else {
       this.physics.world.resume();
@@ -965,7 +966,7 @@ export class WorldScene extends Phaser.Scene {
       alpha: number;
       body: Phaser.Physics.Arcade.Body | Phaser.Physics.Arcade.StaticBody | null;
     }) => {
-      if (!obj.visible || !obj.body || obj.alpha <= 0) return;
+      if (!obj.visible || !obj.body || !obj.body.enable || obj.alpha <= 0) return;
       const { x, y, width } = footing(obj.body.center.x, obj.body.bottom, obj.body.width);
       const r = Math.floor(width / 2);
       const h = Math.max(2, Math.round(width * 0.14));
@@ -1045,13 +1046,32 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private updateProjectiles(): void {
+    this.streaks.clear();
     for (const child of this.projectiles.getChildren()) {
       const projectile = child as Projectile;
+      if (!projectile.active) continue;
+      // Ground colliders only cover feet. Shots can also catch a visible torso.
+      // Death can remove an enemy from the live list mid-flight.
+      for (const enemy of [...this.enemies]) {
+        if (!enemy.active || !enemy.body.enable) continue;
+        if (
+          !hitsSprite(
+            projectile.body.center,
+            projectile.def.radius,
+            enemy.body,
+            enemy.def.torsoHeight,
+          )
+        )
+          continue;
+        this.handleProjectileHit(projectile, enemy);
+        if (!projectile.active) break;
+      }
       if (!projectile.active) continue;
       if (projectile.hasReachedRange) {
         this.endProjectile(projectile);
         continue;
       }
+      projectile.drawTrail(this.streaks);
       const tint = projectile.def.trailTint;
       if (tint !== undefined) {
         this.trail.particleTint = tint;
@@ -1080,7 +1100,14 @@ export class WorldScene extends Phaser.Scene {
     });
     if (enemy.takeHit(this.time.now, damage, source, def.knockback)) {
       showDamageNumber(this, enemy.x, enemy.y, damage, projectile.crit ? 'crit' : 'normal');
-      this.sparks(projectile.x, projectile.y, def.trailTint ?? 0xf2ead3);
+      impact(
+        this,
+        projectile.x,
+        projectile.y,
+        projectile.direction,
+        def.trailTint ?? 0xffdd89,
+        projectile.crit || !!def.pierce,
+      );
       playSfx(this, SoundKey.Hit, 0.3);
       this.freeze(def.hitstopMs);
     }
@@ -1093,7 +1120,14 @@ export class WorldScene extends Phaser.Scene {
     if (!projectile.active) return;
     const { def } = projectile;
     if (def.explosion) this.explode(projectile.x, projectile.y, projectile);
-    else this.sparks(projectile.x, projectile.y, def.trailTint ?? 0xd8d0b8, 4);
+    else
+      impact(
+        this,
+        projectile.x,
+        projectile.y,
+        { x: -projectile.direction.x, y: -projectile.direction.y },
+        def.trailTint ?? 0xe8bd87,
+      );
     projectile.stop();
   }
 
@@ -1116,6 +1150,14 @@ export class WorldScene extends Phaser.Scene {
       if (distance({ x, y }, enemy.body.center) > explosion.radius + enemy.body.halfWidth) continue;
       if (enemy.takeHit(this.time.now, damage, { x, y }, explosion.knockback)) {
         showDamageNumber(this, enemy.x, enemy.y, damage, projectile.crit ? 'crit' : 'normal');
+        impact(
+          this,
+          enemy.x,
+          enemy.y,
+          normalize({ x: enemy.x - x, y: enemy.y - y }),
+          0xff9555,
+          true,
+        );
         hitAny = true;
       }
     }
@@ -1130,15 +1172,16 @@ export class WorldScene extends Phaser.Scene {
       power: enemy.def.contactDamage,
       defense: this.player.stats.defense,
     });
-    this.player.takeHit(this.time.now, damage, enemy);
+    this.player.takeHit(this.time.now, damage, enemy.body.center);
   }
 
   private handlePlayerHurt(damage: number): void {
     showDamageNumber(this, this.player.x, this.player.y, damage, 'player');
     playSfx(this, SoundKey.PlayerHurt, 0.5);
     this.freeze(HITSTOP_PLAYER_MS);
-    this.cameras.main.shake(140, 0.008);
-    this.cameras.main.flash(120, 140, 30, 30);
+    const heavy = damage >= this.player.health.max * 0.2;
+    this.cameras.main.shake(heavy ? 145 : 85, heavy ? 0.008 : 0.003);
+    if (heavy) this.cameras.main.flash(100, 140, 30, 30);
   }
 
   private handlePlayerDeath(): void {
@@ -1278,10 +1321,6 @@ export class WorldScene extends Phaser.Scene {
     emitter.setDepth(y + 1);
     emitter.explode(count, x, y);
     this.time.delayedCall(600, () => emitter.destroy());
-  }
-
-  private sparks(x: number, y: number, tint: number, count = 6): void {
-    this.burst(x, y, [tint, 0xffffff], count);
   }
 
   /** Hitstop: pause physics and animations for a few frames. */

@@ -157,7 +157,36 @@ export class DungeonFeatures {
         .setDepth(Number.MAX_SAFE_INTEGER / 2);
     }
     this.orb.setAlpha(1).setVisible(true);
-    this.scene.tweens.add({ targets: this.orb, scale: { from: 2, to: 1 }, duration: 250 });
+    this.scene.tweens.killTweensOf(this.orb);
+    this.scene.tweens.chain({
+      targets: this.orb,
+      tweens: [
+        { scale: { from: 0.25, to: 1.65 }, duration: 175, ease: 'Quad.In' },
+        { scale: 1, duration: 145, ease: 'Quad.Out' },
+      ],
+    });
+    const charge = this.scene.add.graphics().setDepth(this.orb.depth);
+    this.scene.tweens.add({
+      targets: { radius: 21 },
+      radius: 1,
+      duration: 250,
+      onUpdate: (_tween: Phaser.Tweens.Tween, state: { radius: number }) => {
+        charge.clear();
+        if (!this.orb) return;
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3 + state.radius * 0.09;
+          charge
+            .fillStyle(0xfff7af)
+            .fillRect(
+              Math.round(this.orb.x + Math.cos(a) * state.radius),
+              Math.round(this.orb.y + Math.sin(a) * state.radius),
+              2,
+              2,
+            );
+        }
+      },
+      onComplete: () => charge.destroy(),
+    });
   }
 
   private updateOrb(time: number, player: Player): void {

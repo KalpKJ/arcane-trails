@@ -1,12 +1,12 @@
 import type Phaser from 'phaser';
 import { SLIME, type SlimeDef } from '../../data/enemies';
-import { normalize, type Vec2 } from '../../utils/vector';
+import type { Vec2 } from '../../utils/vector';
 import { Enemy } from './Enemy';
 
 /**
  * roam: drifting around its spawn point
  * windup: squashing down - the warning that a hop is coming
- * hop: leaping towards where the player was when the wind-up ended
+ * hop: leaping along the direction locked during the wind-up
  * recover: resting after a hop, the safest moment to hit it
  */
 type SlimeMode = 'roam' | 'windup' | 'hop' | 'recover';
@@ -41,13 +41,18 @@ export class Slime extends Enemy<SlimeDef> {
         this.setScale(1, 1 + Math.sin(time / 180) * 0.05);
         break;
       case 'windup':
+        this.aimRush(
+          target,
+          1 - (this.modeEndsAt - time) / this.def.windupMs,
+          this.def.hopSpeed,
+          this.def.hopMs,
+        );
         if (modeOver) this.startHop(time, target);
         break;
       case 'hop':
         if (modeOver) this.startRecover(time, this.def.recoverMs);
         break;
       case 'recover':
-        this.body.velocity.scale(0.85);
         if (modeOver) {
           if (chasing) this.startWindup(time);
           else this.setMode('roam', time, 0);
@@ -57,7 +62,8 @@ export class Slime extends Enemy<SlimeDef> {
   }
 
   protected override onHit(): void {
-    this.setFrame(Frame.Rest).setScale(1);
+    this.mode = 'recover';
+    this.setFrame(Frame.Squash).setScale(1);
   }
 
   protected override onRecoveredFromHit(time: number): void {
@@ -90,14 +96,14 @@ export class Slime extends Enemy<SlimeDef> {
       this.startRecover(time, 300);
       return;
     }
-    // Aim locks here, so the player can sidestep once the hop starts.
-    const direction = normalize({ x: target.x - this.x, y: target.y - this.y });
-    this.setVelocity(direction.x * this.def.hopSpeed, direction.y * this.def.hopSpeed);
+    this.launchRush(this.def.hopSpeed);
     this.setFrame(Frame.Stretch);
     this.setMode('hop', time, this.def.hopMs);
   }
 
   private startRecover(time: number, durationMs: number): void {
+    this.cancelRush();
+    this.setVelocity(0);
     this.clearTint();
     this.setFrame(Frame.Rest).setScale(1);
     this.setMode('recover', time, durationMs);
