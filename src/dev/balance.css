@@ -1,0 +1,299 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --gold: #f2cc84;
+  --ink: #10171e;
+  --border: #334049;
+  --dim: #acb9c1;
+}
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at 25% 0, #1b2932, transparent 52%), #0b1016;
+  color: #f7f1df;
+  font:
+    15px Rubik,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+main {
+  max-width: 1200px;
+  margin: auto;
+  padding: 0 36px 60px;
+}
+header,
+nav,
+form,
+.brand,
+.row,
+.boss,
+.legend,
+.card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+header {
+  height: 78px;
+  border-bottom: 1px solid var(--border);
+}
+.brand {
+  font:
+    700 26px Alegreya,
+    serif;
+  color: var(--gold);
+}
+img {
+  width: 34px;
+  image-rendering: pixelated;
+}
+header small {
+  letter-spacing: 2px;
+  font-size: 11px;
+  margin-right: auto;
+}
+small,
+p,
+.detail,
+details {
+  color: var(--dim);
+  font-size: 14px;
+}
+p {
+  line-height: 1.5;
+  margin: 4px 0 18px;
+}
+h1,
+h2 {
+  font-family: Alegreya, serif;
+  margin: 0;
+  line-height: 1.15;
+}
+h1 {
+  font-size: 46px;
+  margin-top: 28px;
+}
+h2 {
+  font-size: 26px;
+}
+h3 {
+  font-weight: 500;
+  font-size: 32px;
+  margin: 3px 0 0;
+}
+strong,
+b,
+th {
+  font-weight: 500;
+}
+form {
+  gap: 24px;
+  flex-wrap: wrap;
+  margin: 22px 0;
+}
+[hidden] {
+  display: none;
+}
+select,
+button {
+  background: #18232c;
+  color: #f5efdf;
+  font:
+    500 14px Rubik,
+    sans-serif;
+  padding: 10px 14px;
+  border: 1px solid #46545f;
+  border-radius: 5px;
+  cursor: pointer;
+}
+select {
+  padding: 8px 10px;
+  margin-left: 6px;
+}
+button:hover,
+select:hover {
+  border-color: var(--gold);
+}
+:focus-visible {
+  outline: 2px solid #ffda83;
+  outline-offset: 3px;
+}
+#export {
+  background: var(--gold);
+  color: var(--ink);
+  border-color: transparent;
+}
+nav {
+  border-bottom: 1px solid var(--border);
+  margin: 14px 0 20px;
+  gap: 24px;
+}
+nav button {
+  color: var(--dim);
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  padding: 12px 2px;
+  border-radius: 0;
+  font-size: 16px;
+}
+[aria-pressed='true'] {
+  color: var(--gold);
+  border-color: currentColor;
+}
+.pair,
+.split,
+.kit {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.split {
+  grid-template-columns: minmax(0, 1.55fr) minmax(360px, 1fr);
+}
+section,
+details {
+  background: #141d25;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 21px 24px;
+  margin-bottom: 16px;
+}
+.card {
+  border-top: 2px solid currentColor;
+  padding: 15px 22px;
+  background: linear-gradient(110deg, #1a302e, #141d25 70%);
+}
+.card.arcanist {
+  background: linear-gradient(110deg, #2a2540, #141d25 70%);
+}
+.card i {
+  image-rendering: pixelated;
+  flex: none;
+}
+.detail {
+  margin-left: auto;
+  text-align: right;
+  line-height: 1.55;
+}
+.detail b {
+  color: #fff6e5;
+}
+.hunter {
+  color: #79e2b3;
+}
+.arcanist {
+  color: #c5a7ff;
+}
+.gold {
+  color: var(--gold);
+}
+.muted {
+  color: #536777;
+}
+.bad {
+  color: #ff9786;
+}
+svg {
+  width: 100%;
+  display: block;
+  fill: #adbec9;
+  font-size: 13px;
+}
+.legend {
+  justify-content: center;
+  margin-top: 8px;
+  gap: 28px;
+}
+.boss {
+  justify-content: space-between;
+  margin: 26px 0 14px;
+}
+.row {
+  margin: 14px 0;
+  font-size: 14px;
+}
+.row b {
+  width: 55px;
+  text-align: right;
+  color: #f0f1ea;
+}
+.track {
+  flex: 1;
+  background: #27353e;
+  height: 9px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.track div {
+  height: 100%;
+  background: currentColor;
+}
+.scroll {
+  overflow: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 14px;
+}
+td,
+th {
+  padding: 12px 9px;
+  border-bottom: 1px solid #2c3842;
+}
+th {
+  color: var(--dim);
+  background: #1a252e;
+}
+td:first-child,
+th:first-child {
+  text-align: left;
+}
+.kit {
+  margin: 20px 0;
+  gap: 16px;
+}
+.kit label {
+  text-transform: capitalize;
+  color: var(--gold);
+}
+.kit select {
+  display: block;
+  margin: 6px 0;
+  width: 100%;
+}
+.kit small {
+  text-transform: none;
+  font-size: 12px;
+}
+#report > label {
+  display: block;
+  margin: 22px 0;
+}
+summary {
+  cursor: pointer;
+  color: var(--gold);
+}
+details p {
+  margin: 14px 0 0;
+}
+@media (max-width: 960px) {
+  .pair,
+  .split {
+    grid-template-columns: 100%;
+    gap: 0;
+  }
+  header small {
+    display: none;
+  }
+  .brand {
+    margin-right: auto;
+  }
+  main {
+    padding: 0 14px 22px;
+  }
+}

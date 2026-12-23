@@ -48,6 +48,7 @@ const WARP_SPAWNS: Partial<Record<MapId, string>> = {
 export class DevScene extends Phaser.Scene {
   private controls!: InputMap;
   private menu!: MenuList;
+  private balanceIndex = -1;
   private note!: Phaser.GameObjects.Text;
   private page: Page = 'story';
   private returnTo: string[] = [];
@@ -82,7 +83,9 @@ export class DevScene extends Phaser.Scene {
       .setOrigin(0.5, 0);
 
     // The story page is a long list; the usual 14px spacing runs off the panel.
-    this.menu = new MenuList(this, this.items(), GAME_WIDTH / 2, 36, 'center', 11);
+    const items = this.items();
+    this.balanceIndex = this.page === 'cheats' ? items.length - 2 : -1;
+    this.menu = new MenuList(this, items, GAME_WIDTH / 2, 36, 'center', 11);
   }
 
   override update(): void {
@@ -122,6 +125,10 @@ export class DevScene extends Phaser.Scene {
               item.onSelect?.();
             },
           })),
+          {
+            label: () => 'Open balance lab',
+            onSelect: () => window.open('./balance.html', '_blank', 'noopener'),
+          },
           back,
         ];
     }
@@ -220,6 +227,8 @@ export class DevScene extends Phaser.Scene {
       if (checkpoint) return checkpoint.note;
       return 'Left / right to change page. Checkpoints use a separate test save.';
     }
+    if (index === this.balanceIndex)
+      return 'Compare combat and progression in a new tab. No save needed.';
     if (!this.hasGame()) return 'Start a game or choose a story checkpoint first.';
     if (this.page === 'warp') return 'Keeps the current playthrough and moves it to this map.';
     return 'Changes use a separate test save. Reload without ?dev to return to normal.';

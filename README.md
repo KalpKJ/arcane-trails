@@ -27,6 +27,19 @@ npm run dev
 Then open the URL Vite prints (usually http://localhost:5173).
 Add `?debug` to the URL to draw physics bodies.
 
+## Balance lab (development only)
+
+Run `npm run dev` and open [Balance lab](http://localhost:5173/balance.html) on the
+port printed by Vite. You can also press F9, switch to Cheats and select **Open balance lab**.
+
+Compare both classes at the same level, edit the eight equipment slots, then return
+to Combat to see how the builds fare. Progression & gold models a separate route from
+level 1. Choose how many contracts to finish and enter purchases at Tobin’s shop.
+Export CSV saves all three views together. Reset returns to the default scenario.
+
+These are single-target estimates from game data. See **How the estimates work**
+for assumptions. The dashboard reads no saves and is excluded from production builds.
+
 ## Controls
 
 | Input                       | Action                                |
