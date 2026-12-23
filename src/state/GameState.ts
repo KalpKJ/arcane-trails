@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { CLASSES, type ClassDef, type ClassId } from '../data/classes';
-import { START_MAP, START_SPAWN, type MapId } from '../data/maps';
+import { bossFlag } from '../data/enemies';
+import { GLADE_RISEN_FLAG, START_MAP, START_SPAWN, type MapId } from '../data/maps';
 import { Inventory } from '../systems/Inventory';
 import { Progression } from '../systems/progression';
 import { QuestLog } from '../systems/QuestLog';
@@ -67,13 +68,23 @@ export class GameState {
     const quests = { ...save.quests };
     const glade = quests['the-ashen-glade'];
     if (!save.fallenWolves && glade?.step === 1) quests['the-ashen-glade'] = { ...glade, count: 0 };
+    // Older builds could raise the Howl at 1/2 and erase the last wolf on victory.
+    const flags = new Set(save.flags);
+    if (glade?.step === 1 && glade.count === 1 && flags.has(GLADE_RISEN_FLAG)) {
+      if (flags.has(bossFlag('ashen-howl'))) {
+        // Honour the victory. Rowan still grants the reward through the usual hand-in.
+        quests['the-ashen-glade'] = { ...glade, step: 3, count: 0 };
+      } else {
+        flags.delete(GLADE_RISEN_FLAG);
+      }
+    }
     const state = new GameState(
       classDef,
       Progression.restore(save.level, save.xp),
       Inventory.restore(classDef, save),
       QuestLog.fromJSON(quests),
       save.openedChests,
-      save.flags ?? [],
+      flags,
       save.map,
       save.spawn,
     );

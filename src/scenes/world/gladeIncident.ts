@@ -60,18 +60,11 @@ export class GladeIncident {
       .setDepth(this.roots.y);
     const risen = this.state.flags.has(GLADE_RISEN_FLAG);
     const fallen = this.state.fallenWolves;
-    // Saves from the original three-wolf encounter have no corpse coordinates.
-    if (
-      !risen &&
-      this.boss &&
-      !fallen.length &&
-      this.state.quests.progress('the-ashen-glade')?.step === 2
-    ) {
-      fallen.push({ ...this.hooks.marker('fallen') });
+    // The first kill records a position too, but only the final wolf can rise.
+    if (!risen && this.boss && this.state.quests.progress('the-ashen-glade')?.step === 2) {
+      // Legacy saves have no corpse coordinates.
+      this.layBody(fallen[fallen.length - 1] ?? this.hooks.marker('fallen'));
     }
-    // Only the last wolf down is left lying there, and it is the one that gets up, so
-    // once it has there is nothing on the ground at all.
-    if (!risen && fallen.length) this.layBody(fallen[fallen.length - 1]);
     if (!this.boss) return;
     if (risen) {
       this.stage = 'boss';
@@ -156,7 +149,7 @@ export class GladeIncident {
 
   private ambush() {
     this.stage = 'ambush';
-    // Count the kills, not the bodies: only one of the two ever leaves one.
+    if (this.bodies.length) return; // The rise is pending, including on legacy saves.
     for (let i = this.state.fallenWolves.length + 1; i <= WOLVES; i++) {
       const p = this.hooks.marker('wolf-' + i);
       this.hooks.spawnEnemy('wolf', p.x, p.y);
