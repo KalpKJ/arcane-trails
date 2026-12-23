@@ -1,20 +1,31 @@
 import Phaser from 'phaser';
 import type { Player } from '../../entities/Player';
 
-/** The mattress poses share a fixed canvas. The last pose lands on the player's feet. */
+/** How long each frame of the wake clip is held. He sleeps, stirs, then gets up briskly. */
+const HOLD_MS = [1300, 420, 260, 200, 200, 420, 200, 170, 150, 150, 180, 160, 260];
+/** The frames over which the quilt is folded back, before his legs come over the edge. */
+const FOLD = { from: 1, to: 5 };
+
+/** The wake frames share a fixed canvas over the bed. The last one lands on the player's feet. */
 export function wakeAtHome(scene: Phaser.Scene, player: Player, ready: () => void): void {
   player.disableBody(true, true);
   const sleeper = scene.add.image(108, 92, 'waking', 0).setOrigin(0);
   const quilt = scene.add.image(0, 0, 'room-home').setOrigin(0);
+  const starts = HOLD_MS.map((_, i) => HOLD_MS.slice(0, i).reduce((a, b) => a + b, 0));
+  const total = HOLD_MS.reduce((a, b) => a + b, 0);
   scene.tweens.addCounter({
     from: 0,
-    to: 63,
-    duration: 3950,
+    to: total,
+    duration: total,
     onUpdate: (tween) => {
-      const frame = Math.round(tween.getValue() ?? 0);
-      sleeper.setFrame(frame);
-      // Fold back the quilt as the knees rise, before swinging both feet out.
-      const edge = 125 + Math.round(44 * Phaser.Math.Clamp((frame - 19) / 15, 0, 1));
+      const now = tween.getValue() ?? 0;
+      sleeper.setFrame(starts.filter((start) => start <= now).length - 1);
+      const folded = Phaser.Math.Clamp(
+        (now - starts[FOLD.from]) / (starts[FOLD.to] - starts[FOLD.from]),
+        0,
+        1,
+      );
+      const edge = 125 + Math.round(46 * folded);
       quilt.setCrop(edge, 99, 171 - edge, 39);
     },
     onComplete: () => {

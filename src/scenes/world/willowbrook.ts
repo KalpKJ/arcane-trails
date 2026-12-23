@@ -175,9 +175,9 @@ export class Willowbrook extends LivingMap {
         if (a < 1.6) {
           const lift = round(5 * Math.sin((a * Math.PI) / 1.6));
           arm
-            .fillStyle(0x583329)
+            .fillStyle(0x182c3c)
             .fillRect(x + 3, y - 14 - lift, 5, 5 + lift)
-            .fillStyle(0x98ad67)
+            .fillStyle(0x2c5564)
             .fillRect(x + 4, y - 13 - lift, 3, 4 + lift)
             .fillStyle(0xf4ae78)
             .fillRect(x + 6, y - 14 - lift, 4, 3);

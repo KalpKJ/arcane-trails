@@ -17,6 +17,49 @@ describe('Visual identity', () => {
       expect(regions[id].contact, id).toBeGreaterThan(0);
     }
   });
+  it('lets the player walk from every arrival to every exit', () => {
+    for (const id of [...MAP_IDS, 'glade-aftermath']) {
+      const map = JSON.parse(readFileSync('public/assets/maps/' + id + '.tmj', 'utf8'));
+      const objects = map.layers.flatMap((layer) => layer.objects ?? []);
+      const solid = new Set(
+        map.tilesets
+          .flatMap((set) =>
+            (set.tiles ?? []).map((tile) => ({ ...tile, gid: set.firstgid + tile.id })),
+          )
+          .filter((tile) => tile.properties?.some((p) => p.name === 'collides' && p.value))
+          .map((tile) => tile.gid),
+      );
+      const layers = map.layers.filter((layer) => layer.data);
+      const open = (x, y) =>
+        x >= 0 &&
+        y >= 0 &&
+        x < map.width &&
+        y < map.height &&
+        layers.every((layer) => !solid.has(layer.data[y * map.width + x]));
+      for (const spawn of objects.filter((o) => o.type === 'spawn')) {
+        const seen = new Set();
+        const stack = [[Math.floor(spawn.x / 16), Math.floor(spawn.y / 16)]];
+        while (stack.length) {
+          const [x, y] = stack.pop();
+          if (seen.has(x + ',' + y) || !open(x, y)) continue;
+          seen.add(x + ',' + y);
+          stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+        }
+        for (const exit of objects.filter((o) => o.type === 'exit')) {
+          const reached = [...seen].some((key) => {
+            const [x, y] = key.split(',').map((n) => n * 16);
+            return (
+              x < exit.x + exit.width &&
+              x + 16 > exit.x &&
+              y < exit.y + exit.height &&
+              y + 16 > exit.y
+            );
+          });
+          expect(reached, `${id}: ${spawn.name} to ${exit.name}`).toBe(true);
+        }
+      }
+    }
+  });
   it('leaves every boss arena a spawn point outside it', () => {
     for (const id of [...MAP_IDS, 'glade-aftermath']) {
       const map = JSON.parse(readFileSync('public/assets/maps/' + id + '.tmj', 'utf8'));
@@ -56,6 +99,33 @@ describe('Visual identity', () => {
             expect(bottom, hero + ' ' + name + ' ' + x + ',' + y).toBe(GRID.feet - 1);
           }
       }
+  });
+  it('draws every grown villager at the height of the heroes', () => {
+    for (const name of ['guildmaster', 'assistant', 'merchant', 'villager', 'herbalist', 'bram']) {
+      const sheet = sprite('npc-' + name);
+      let top = GRID.person;
+      for (let y = GRID.person - 1; y >= 0; y--)
+        for (let x = 0; x < GRID.person; x++)
+          if (sheet.data[4 * (y * sheet.width + x) + 3] > 10) top = y;
+      expect(GRID.feet - top, name).toBeGreaterThanOrEqual(39);
+    }
+  });
+  it('stands the hero in his pyjamas as tall as the class he dresses into', () => {
+    const extent = (sheet, x0, width, height) => {
+      const rows = [];
+      for (let y = 0; y < height; y++)
+        for (let x = x0; x < x0 + width; x++)
+          if (sheet.data[4 * (y * sheet.width + x) + 3] > 10) rows.push(y);
+      return [Math.min(...rows), Math.max(...rows)];
+    };
+    const [top, feet] = extent(sprite('morning'), 0, GRID.person, GRID.person);
+    expect(feet).toBe(GRID.feet - 1);
+    const hunter = extent(sprite('player-hunter'), 0, GRID.person, GRID.person);
+    expect(Math.abs(top - hunter[0])).toBeLessThanOrEqual(2);
+    // The last wake frame is swapped for the walking sprite, so the two must be one size.
+    const waking = sprite('waking');
+    const [from, to] = extent(waking, waking.width - 64, 64, 80);
+    expect(to - from).toBe(feet - top);
   });
   it('keeps idle and running villagers in the same frame size', () => {
     for (const file of readdirSync('public/assets/sprites').filter(

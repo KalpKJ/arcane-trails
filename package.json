@@ -25,7 +25,7 @@
     "assets:inventory": "node tools/generate-inventory.mjs",
     "assets:rootfall": "node tools/generate-glade.mjs && node tools/generate-rootfall.mjs",
     "assets:village": "node tools/generate-village-map.mjs && node tools/generate-landmarks.mjs && node tools/generate-glade.mjs",
-    "assets:interiors": "node tools/generate-interiors.mjs && node tools/generate-morning.mjs",
+    "assets:interiors": "node tools/generate-interiors.mjs",
     "assets:sfx": "node tools/generate-sfx.mjs"
   },
   "dependencies": {

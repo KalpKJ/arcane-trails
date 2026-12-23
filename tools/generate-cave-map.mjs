@@ -33,7 +33,8 @@ const field = (x, y) =>
 const cut = (x, y, w, h) => {
   for (let yy = y; yy < y + h; yy++)
     for (let xx = x; xx < x + w; xx++)
-      if (yy > 0 && yy < H - 1 && xx > 0 && xx < W - 1) obstacles[yy][xx] = T.EMPTY;
+      // The bottom row stays open to a corridor: it is the way out.
+      if (yy > 0 && yy < H && xx > 0 && xx < W - 1) obstacles[yy][xx] = T.EMPTY;
 };
 
 /**
@@ -113,7 +114,8 @@ place(T.STALAGMITE, [
 for (let x = 17; x < 20; x++) ground[H - 1][x] = T.CAVE_MOUTH;
 
 const objects = new ObjectLayer();
-objects.point('from-woods', 'spawn', 18, 34);
+// Far enough up the hall that the HUD's hints do not cover the player on arrival.
+objects.point('from-woods', 'spawn', 18, 31);
 objects.rect('to-woods', 'exit', 17, H - 0.5, 3, 0.5, {
   targetMap: 'whispering-woods',
   targetSpawn: 'from-hollow',
@@ -142,7 +144,8 @@ for (const [x, y] of [
   [9, 24],
   [27, 24],
   [4, 26],
-  [22, 32],
+  // Nothing in the entrance hall: arriving should not cost a hit.
+  [15, 23],
 ]) {
   objects.point('slime', 'enemy', x, y, { enemyId: 'slime' });
 }
@@ -167,7 +170,7 @@ objects.point('daylight', 'light', 18.5, H - 1, { radius: 60 });
 // walk the map from the entrance and refuse to write one the player cannot finish.
 const reachable = (() => {
   const seen = new Set();
-  const stack = [[18, 34]];
+  const stack = [[18, 31]];
   while (stack.length) {
     const [x, y] = stack.pop();
     const key = y * W + x;
@@ -187,6 +190,7 @@ for (const obj of objects.objects) {
   if (obj.type === 'light') continue;
   if (!reachable.has(y * W + x)) faults.push(`${obj.name} (${obj.type}) at ${x},${y}`);
 }
+if (!reachable.has((H - 1) * W + 18)) faults.push('the way out');
 if (faults.length) {
   throw new Error('Walled in or cut off by the cave erosion:\n  ' + faults.join('\n  '));
 }

@@ -70,7 +70,7 @@ export class DialogueScene extends Phaser.Scene {
     const bustX = left + 8 + BUST_PLATE / 2;
     const textLeft = left + 16 + BUST_PLATE;
 
-    panel(this, left, top, width, BOX_HEIGHT, 0.98);
+    panel(this, left, top, width, BOX_HEIGHT, 1);
 
     // The speaker's head and chest only. A whole body standing in a circle reads as a
     // figurine; cropping to the top half reads as someone leaning into the conversation.
@@ -94,7 +94,7 @@ export class DialogueScene extends Phaser.Scene {
         padding: { x: 5, y: 2 },
       })
       .setOrigin(0, 0);
-    this.body_ = this.add.text(textLeft, top + 16, '', {
+    this.body_ = this.add.text(textLeft, top + 12, '', {
       ...TEXT.small,
       fontSize: UI.body + 'px',
       color: css(UI.paper),
@@ -102,7 +102,8 @@ export class DialogueScene extends Phaser.Scene {
       wordWrap: { width: width - (textLeft - left) - 14 },
     });
     this.more = this.add
-      .text(left + width - 13, top + 13, '', { ...TEXT.small, color: css(UI.gold) })
+      // Under the text, clear of a full first line.
+      .text(left + width - 13, top + BOX_HEIGHT - 11, '', { ...TEXT.small, color: css(UI.gold) })
       .setOrigin(1, 0.5);
 
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.advance, this);
