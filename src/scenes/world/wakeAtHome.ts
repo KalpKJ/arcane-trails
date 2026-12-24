@@ -7,16 +7,23 @@ const HOLD_MS = [1300, 420, 260, 200, 200, 420, 200, 170, 150, 150, 180, 160, 26
 const FOLD = { from: 1, to: 5 };
 
 /** The wake frames share a fixed canvas over the bed. The last one lands on the player's feet. */
-export function wakeAtHome(scene: Phaser.Scene, player: Player, ready: () => void): void {
+export function wakeAtHome(
+  scene: Phaser.Scene,
+  player: Player,
+  ready: () => void,
+  seated = false,
+): void {
   player.disableBody(true, true);
-  const sleeper = scene.add.image(108, 92, 'waking', 0).setOrigin(0);
+  const sleeper = scene.add.image(108, 92, 'waking', seated ? FOLD.to : 0).setOrigin(0);
   const quilt = scene.add.image(0, 0, 'room-home').setOrigin(0);
+  quilt.setVisible(!seated).setCrop(125, 99, 46, 39);
   const starts = HOLD_MS.map((_, i) => HOLD_MS.slice(0, i).reduce((a, b) => a + b, 0));
   const total = HOLD_MS.reduce((a, b) => a + b, 0);
+  const from = seated ? starts[FOLD.to] : 0;
   scene.tweens.addCounter({
-    from: 0,
+    from,
     to: total,
-    duration: total,
+    duration: total - from,
     onUpdate: (tween) => {
       const now = tween.getValue() ?? 0;
       sleeper.setFrame(starts.filter((start) => start <= now).length - 1);

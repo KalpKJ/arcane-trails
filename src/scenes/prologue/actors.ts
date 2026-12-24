@@ -1,3 +1,5 @@
+import { rider, spell, staff } from './magic';
+import { BLAST } from './timeline';
 import { ease, glow, pivot, random, surface, type Brush } from './pixels';
 
 // Joint outlines in the source paintings' 480 × 270 coordinates. Keep the
@@ -40,14 +42,13 @@ export class Ashling {
   }
 
   draw(c: Brush, t: number) {
-    const fall = ease(6.55, 8.9, t);
-    const dive = ease(9.42, 10.39, t);
-    const beat = (t - 7.4) * 4.25;
-    const stroke = Math.sin(beat);
-    const gape = ease(7.95, 9.52, t);
+    const fly = t < 17;
+    const beat = t * (fly ? 4.5 : 1.9);
+    const stroke = Math.sin(beat) * (fly ? 1 : 0.24);
+    const gape = fly ? ease(12.5, 13.7, t) : ease(35.4, 39, t);
+    const release = fly ? ease(13.7, 14.3, t) : ease(BLAST, BLAST + 0.35, t);
     c.save();
-    c.translate(93 * (1 - fall) - 25 * dive, 12 + stroke * 8 + 26 * dive - 50 * (1 - fall));
-    pivot(c, 254, 155, -0.065 + 0.06 * fall, 1 + fall * 0.11 + dive * 0.29);
+    c.translate(0, stroke * 8);
     for (const side of [-1, 1]) {
       c.save();
       c.translate(253, 187);
@@ -63,13 +64,13 @@ export class Ashling {
       c,
       280,
       104,
-      -0.21 * (1 - fall) + 0.14 * gape - 0.48 * dive + 0.04 * Math.sin(beat - 0.5),
+      (fly ? -0.28 + 0.18 * stroke : 0.14 * gape - 0.15 * release) + 0.03 * Math.sin(beat),
     );
     c.fillStyle = '#351636';
     c.fill(new Path2D('M249 64 L298 61 L307 138 L258 144Z'));
     c.drawImage(this.skull, 0, 0);
     c.save();
-    pivot(c, 208, 62, 0.77 * (1 - gape) - 0.13 * dive);
+    pivot(c, 208, 62, 0.77 * (1 - gape) - 0.13 * release);
     c.drawImage(this.jaw, 0, 0);
     c.restore();
     glow(c, 189, 63, 18 + 38 * gape, '#ff520e', gape * 0.75);
@@ -77,14 +78,19 @@ export class Ashling {
     glow(c, 189, 41, 6, '#ff4609', 0.65 + gape * 0.35);
     c.fillStyle = '#fff4ae';
     c.fillRect(188, 40, 4, 2);
-    if (t > 9.76) this.breath(c, t);
+    if (!fly) {
+      rider(c, t);
+      const charge = ease(36.3, BLAST, t);
+      spell(c, t, 189, 65, charge * (33 + Math.sin(t * 9) * 2), '#ff4027');
+    }
+    if (release > 0) this.breath(c, t, release);
     c.restore();
   }
 
-  private breath(c: Brush, t: number) {
+  private breath(c: Brush, t: number, release: number) {
     c.translate(191, 65);
-    c.rotate(-0.44);
-    const length = ease(9.76, 10.36, t) * 430;
+    c.rotate(t < 17 ? -0.59 : -0.28);
+    const length = release * 590;
     // Successive shells of the jet travel out from the throat.
     for (const [index, colour] of ['#ff5020', '#ff9125', '#ffe15a', '#fffbd7'].entries()) {
       c.fillStyle = colour;
@@ -113,15 +119,19 @@ export class Master {
     );
   }
   draw(c: Brush, t: number) {
-    const rise = ease(11.35, 13.7, t);
-    const retreat = ease(15.3, 17.6, t);
+    const lean = ease(25, 28, t) - ease(30, 34, t);
     c.save();
-    c.translate(0, 39 * (1 - rise) - 92 * retreat + 5);
-    pivot(c, 240, 130, 0, 0.83 + 0.17 * rise - 0.42 * retreat);
+    c.translate(-14, 17 + Math.sin(t * 2) * 2);
+    pivot(c, 240, 130, 0, 1.08 + 0.1 * ease(25, 35, t));
     c.drawImage(this.mantle, 0, 0);
-    c.translate(0, 13 * (1 - rise) + Math.sin(t * 2.5) * 2);
-    pivot(c, 240, 127, 0.11 * (1 - rise) - 0.047 * ease(13.8, 15, t));
+    c.save();
+    c.translate(0, 10 * lean + Math.sin(t * 4) * 2);
+    pivot(c, 240, 127, 0.075 * lean - 0.06 * ease(29, 32, t));
     c.drawImage(this.head, 0, 0);
+    c.restore();
+    c.translate(464, 290);
+    c.scale(5, 5);
+    staff(c, t);
     c.restore();
   }
 }
@@ -169,7 +179,7 @@ export class Vessel {
   }
 
   draw(c: Brush, t: number, power: number) {
-    const rise = ease(15.98, 18.45, t);
+    const rise = 1 - ease(39, 46.4, t);
     c.save();
     c.translate(0, 4 * Math.sin(t * 3));
     c.save();
@@ -198,6 +208,8 @@ export class Vessel {
   }
 
   private light(c: Brush, x: number, t: number, power: number) {
+    if (power <= 0) return;
+    c.globalAlpha *= power;
     const y = 132 - power * 19;
     glow(c, x, y, 20 + power * 48, '#ff992d', 0.47 + power * 0.35);
     glow(c, x, y, 9 + power * 31, '#fff9bb', 0.88);

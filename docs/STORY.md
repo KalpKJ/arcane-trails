@@ -85,22 +85,19 @@ Two rules that follow from it:
 
 ## 3. The opening, beat by beat
 
-The first ten minutes is the whole problem the player currently has. Here is the fix, in
-order. Nothing here needs a new map or a new enemy.
+**1. Title screen.** New Game starts the cinematic. Continue resumes a save.
 
-**1. Title screen.** A new scene, split out of `ClassSelectScene`. Logo over the dark
-treeline, lumen motes drifting up. Menu: _New Game · Continue · Settings · Credits_.
-Right now the game opens on a class-select grid, which reads as a settings page.
+**2. The prologue.** An unnamed capital burns. People flee as a dragon strafes the
+streets. A young adventurer tries to summon a spell. A black-hooded man lands on the
+dragon, condemns the adventurer as a failed vessel and raises his staff. As the
+dragon charges, the adventurer hopes someone else will end the misery. The blast
+engulfs the city. Red gives way to a second of silent black.
 
-**2. The prologue.** Four minutes, playable, unwinnable, and — though nothing says so —
-fifty years ago: the Heartwood burning, Ashling coming down, the glitched accusation, the
-vessel's dying thought, and a hard cut to a bedroom on an ordinary morning. Full beat list
-and the three craft notes that keep it from leaking the twist are in `WORLD.md` §7. This
-replaces the text cards an earlier draft of this document called for — a scene the player
-holds the controller for is worth more than four sentences they skip.
-
-The dying thought is the one piece of text to get right: it warns the player not to let
-anybody tell them this is a job, and then beat 4 below is Rowan handing them a job.
+Morning in Willowbrook. The recruit sits up in bed and remembers Rowan teaching
+weapon practice, meditation and a first spell. These memories grant no equipment
+or abilities. The camera returns to the cottage as the recruit gets out of bed.
+See [the cinematic notes](VISUAL-TASKS.md#3-animated-prologue) for the current
+opening, which supersedes the earlier Heartwood staging in the lore notes.
 
 **3. Home.** You wake in pyjama trousers in the northwest cottage. Walk to the wardrobe on the
 north wall and interact to put on your own clothes. You are a recruit: no class, no weapon,

@@ -1,13 +1,13 @@
 /** Asset keys in one place so typos are compile errors, not missing textures. */
 
-export const PROLOGUE_AUDIO = { score: 'prologue-score', effects: 'prologue-effects' } as const;
+export const PROLOGUE_AUDIO = 'capital-fall' as const;
 
 export const TextureKey = {
-  CutHeartwood: 'cut-heartwood-burning',
+  CutCapital: 'cut-capital',
   CutAshling: 'cut-ashling',
   CutMaster: 'cut-the-master',
   CutVessel: 'cut-the-vessel',
-  CutBedroom: 'cut-bedroom',
+  CutYard: 'cut-yard',
   Tiles: 'tiles-placeholder',
   /** Generic placeholder sheet; classes use their own palette-swapped sheets. */
   Player: 'player',
