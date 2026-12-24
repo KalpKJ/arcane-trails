@@ -1,3 +1,4 @@
+import type { ClueId } from './clues';
 import type { ClassId } from './classes';
 import type { EnemyId } from './enemies';
 import type { ItemId } from './items';
@@ -20,6 +21,8 @@ export type Objective =
   | { type: 'kill'; enemyId: EnemyId; count: number; text: string }
   /** Counted from the bag, not from kills. While it is open, `from` always drops one. */
   | { type: 'collect'; itemId: ItemId; from: EnemyId; count: number; text: string }
+  /** Things to look at, in any order. Ones read before the objective came up still count. */
+  | { type: 'find'; clues: ClueId[]; count: number; text: string }
   /** `hands` is taken out of the bag when the conversation closes. */
   | { type: 'talk'; npcId: NpcId; text: string; hands?: { itemId: ItemId; count: number } };
 
@@ -108,6 +111,33 @@ export const QUESTS = defineQuests({
       gold: 180,
       xp: 150,
       item: { arcanist: 'ashen-mantle', hunter: 'ashen-mantle' },
+    },
+  },
+  // The first contract outside Willowbrook's own ground, and the first proof that somebody
+  // stood here before. It ends at a door nobody can open yet.
+  'the-red-road': {
+    name: 'The Red Road',
+    objectives: [
+      { type: 'reach', zone: 'redwash-edge', text: 'Go north from the dead glade' },
+      {
+        type: 'find',
+        clues: ['redwash-contract', 'redwash-cloth', 'redwash-stone'],
+        count: 3,
+        text: 'Search by the three old lamps',
+      },
+      {
+        type: 'reach',
+        zone: 'drowned-steps',
+        text: 'Light the three lamps and pass the ward',
+      },
+      { type: 'kill', enemyId: 'thresher', count: 2, text: 'Clear the threshers off the Steps' },
+      { type: 'find', clues: ['steps-door'], count: 1, text: 'See where the stairs go' },
+      { type: 'talk', npcId: 'guildmaster', text: 'Tell Rowan. All of it' },
+    ],
+    rewards: {
+      gold: 220,
+      xp: 200,
+      item: { arcanist: 'fen-waders', hunter: 'fen-waders' },
     },
   },
   'elins-elixirs': {

@@ -67,6 +67,13 @@ export const regions: Record<MapVariant, Palette> = {
     contact: 0.38,
     detail: 0.18,
   },
+  redwash: {
+    shade: 0x1a0a10,
+    edge: 0x9a5a52,
+    accent: 0xe08a78,
+    contact: 0.36,
+    detail: 0,
+  },
   'old-well': { shade: 0x1a0d27, edge: 0x68818a, accent: 0xff2489, contact: 0.35, detail: 0 },
   home: hearth,
   'guild-hall': hearth,

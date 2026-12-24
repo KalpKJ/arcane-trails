@@ -20,7 +20,7 @@ type Stage = 'none' | 'waiting' | 'rising' | 'fighting';
 const SPORE = [0xc15cff, 0x7a4a8a, 0x3d5a3a];
 const HEART_GLOW = 58;
 /** Milliseconds from stepping into the arena. */
-const BEAT = { brazier: 450, apart: 230, rise: 1550, roar: 2250, release: 2950 } as const;
+const BEAT = { brazier: 450, apart: 160, rise: 1550, roar: 2250, release: 2950 } as const;
 
 /**
  * The Mire Heart's entrance. Until the player is inside, the arena is dark and the boss is not

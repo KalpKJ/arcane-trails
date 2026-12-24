@@ -51,7 +51,8 @@ export function atmosphere(scene: Phaser.Scene, id: MapVariant, player: Player, 
       .setScale(0.52);
     scene.tweens.add({ targets: glow, alpha: 0.035, duration: 1550, yoyo: true, repeat: -1 });
   }
-  const aftermath = id === 'glade-aftermath';
+  // Both dead places share the haze and the drifting ash.
+  const aftermath = id === 'glade-aftermath' || id === 'redwash';
   const clearing = id === 'ashen-glade';
   if (!aftermath && !clearing && id !== 'willowbrook' && id !== 'whispering-woods') return;
   const village = id === 'willowbrook';
@@ -83,7 +84,9 @@ export function atmosphere(scene: Phaser.Scene, id: MapVariant, player: Player, 
       .setScale(aftermath ? 3 : 2.4, aftermath ? 0.65 : 0.38)
       .setAlpha(0),
   );
-  const random = new Phaser.Math.RandomDataGenerator([aftermath ? 'ashen-glade' : id]);
+  const random = new Phaser.Math.RandomDataGenerator([
+    id === 'glade-aftermath' ? 'ashen-glade' : id,
+  ]);
   const bounds = scene.physics.world.bounds;
   for (let i = 0; i < Math.ceil((bounds.width * bounds.height) / 12000); i++) {
     const x = random.between(0, bounds.width),

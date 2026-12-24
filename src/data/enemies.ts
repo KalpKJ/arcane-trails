@@ -31,8 +31,6 @@ export interface EnemyDef {
 }
 
 export interface SlimeDef extends EnemyDef {
-  /** How long the slime squashes before hopping. This is the player's warning. */
-  windupMs: number;
   hopSpeed: number;
   hopMs: number;
   recoverMs: number;
@@ -58,18 +56,16 @@ export const SLIME: SlimeDef = {
     ],
     potionChance: 0.06,
   },
-  windupMs: 450,
   hopSpeed: 140,
   hopMs: 280,
-  recoverMs: 650,
+  // Longer than it was: this now carries the time its wind-up used to.
+  recoverMs: 1050,
 };
 
 export interface WolfDef extends EnemyDef {
   chaseSpeed: number;
-  /** Distance at which the wolf stops running and crouches to leap. */
+  /** Distance at which the run turns into a leap. */
   leapRange: number;
-  /** Crouch time before the leap. This is the player's warning. */
-  windupMs: number;
   leapSpeed: number;
   leapMs: number;
   recoverMs: number;
@@ -97,11 +93,85 @@ export const WOLF: WolfDef = {
     potionChance: 0.12,
   },
   chaseSpeed: 58,
-  leapRange: 60,
-  windupMs: 420,
+  leapRange: 54,
   leapSpeed: 240,
   leapMs: 260,
-  recoverMs: 800,
+  recoverMs: 1150,
+};
+
+export interface ThresherDef extends EnemyDef {
+  /** It sleeps in the mud, and only this close does it wake by itself. */
+  wakeRange: number;
+  chaseSpeed: number;
+  goreRange: number;
+  goreSpeed: number;
+  goreMs: number;
+  recoverMs: number;
+}
+
+/**
+ * The Thresher, a marsh boar gone savage. Nothing it is hit with slows it down, so backing
+ * away and shooting stops working. Better not to wake it.
+ */
+export const THRESHER: ThresherDef = {
+  id: 'thresher',
+  name: 'Thresher',
+  texture: 'thresher',
+  torsoHeight: 24,
+  maxHp: 74,
+  contactDamage: 11,
+  wanderSpeed: 0,
+  aggroRange: 150,
+  leashRange: 230,
+  xp: 26,
+  loot: {
+    gold: [10, 18],
+    items: [{ id: 'thresher-tusk', chance: 0.6 }],
+    potionChance: 0.22,
+  },
+  staggerMs: 0,
+  wakeRange: 46,
+  chaseSpeed: 64,
+  goreRange: 62,
+  goreSpeed: 205,
+  goreMs: 420,
+  recoverMs: 1300,
+};
+
+export interface RootlingDef extends EnemyDef {
+  /** How long it has to be left alone to finish digging. */
+  digMs: number;
+  /** Everything asleep within this distance wakes when it does. */
+  callRange: number;
+  fleeSpeed: number;
+  fleeMs: number;
+}
+
+/**
+ * The Rootling. It hardly fights. It digs, and if it is allowed to finish, whatever is asleep
+ * nearby is not asleep any more. The question is whether you can leave the bigger thing alone
+ * long enough to deal with the smaller one.
+ */
+export const ROOTLING: RootlingDef = {
+  id: 'rootling',
+  name: 'Rootling',
+  texture: 'rootling',
+  torsoHeight: 12,
+  maxHp: 20,
+  contactDamage: 3,
+  wanderSpeed: 16,
+  aggroRange: 135,
+  leashRange: 210,
+  xp: 9,
+  loot: {
+    gold: [2, 6],
+    items: [{ id: 'root-heart', chance: 0.35 }],
+    potionChance: 0.1,
+  },
+  digMs: 4200,
+  callRange: 250,
+  fleeSpeed: 82,
+  fleeMs: 1500,
 };
 
 /** What every boss needs: two phases, a rest beat between attacks and a recovery window. */
@@ -219,11 +289,13 @@ export const ASHEN_HOWL: AshenHowlDef = {
 };
 
 /** Every enemy type that can be placed in a map, by the `enemyId` property used in Tiled. */
-export type EnemyId = 'slime' | 'wolf' | 'mire-heart' | 'ashen-howl';
+export type EnemyId = 'slime' | 'wolf' | 'thresher' | 'rootling' | 'mire-heart' | 'ashen-howl';
 
 export const ENEMIES: Record<EnemyId, EnemyDef> = {
   slime: SLIME,
   wolf: WOLF,
+  thresher: THRESHER,
+  rootling: ROOTLING,
   'mire-heart': MIRE_HEART,
   'ashen-howl': ASHEN_HOWL,
 };

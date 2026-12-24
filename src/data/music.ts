@@ -231,6 +231,7 @@ export const MAP_MUSIC: Record<MapVariant, TrackId> = {
   'old-well': 'hollow',
   'ashen-glade': 'village',
   'glade-aftermath': 'glade',
+  redwash: 'glade',
 };
 
 export const TITLE_MUSIC: TrackId = 'title';

@@ -44,6 +44,7 @@ The last column is the chance of adding a tuft or chip on a free, plain tile.
 | Glade before the incident  | `#1C3733` | `#C5DF89` | `#FFEFBE` | 30%     | 24%          |
 | Glade aftermath            | `#201A30` | `#8F94AD` | `#E4E2DB` | 31%     | 0%           |
 | Whisperroot Hollow         | `#100E21` | `#8392A8` | `#60FFDB` | 38%     | 18%          |
+| The Redwash                | `#1A0A10` | `#9A5A52` | `#E08A78` | 36%     | 0%           |
 | Old Well                   | `#1A0D27` | `#68818A` | `#FF2489` | 35%     | 0%           |
 | Houses, supplies and Guild | `#301C2C` | `#B66A41` | `#FFDA89` | 27%     | 0%           |
 
@@ -83,8 +84,9 @@ Keep ground collisions at the feet. Extend the target for arrows and spells up t
 visible torso using `torsoHeight` in [enemy data](../src/data/enemies.ts). When
 repainting a sprite, test a horizontal arrow through the shoulders and one above the head.
 
-Slimes and wolves stop tracking at 65% of the wind-up. Keep the marked lane fixed
-after that so the player can sidestep. The Mire Heart's circle closes on landing.
+Slimes, wolves and threshers attack without a pose, tint or marker first. What makes them
+fair is the rest afterwards, which varies so it cannot be counted. Bosses keep their markers.
+The Mire Heart's circle closes on landing.
 The Ashen Howl's pink arrows show the pack's travel direction. Its gold arrows point
 through the safe opening in the blue wave. Keep the boss bar above the arena.
 
@@ -156,6 +158,26 @@ Dark, close and nearly still. Compare the fight at `?dev=mire-heart`.
 
 [The encounter](../src/scenes/world/hollowEncounter.ts) owns the entrance and the wards. Run
 `npm run assets:hollow` after changing the map or [the painters](../tools/hollow/index.mjs).
+
+## The great roots
+
+[build-whisperroot.py](../tools/build-whisperroot.py) makes every state from three pictures of
+the same root, so keep any new state on the same base. Alive it is gold and turquoise, with the
+light breathing and petals falling. Cut, the light drains out over a minute and the bark greys.
+The one in the Hollow has been dead long enough to be stone.
+
+## The Redwash
+
+Compare it at `?dev=red-road`. The first area of the Drowned Steps, and the only red place in the
+game so far. Firm banks are grey peat with a lit lip, silt is glossy red-brown and slows you, and
+water is near black. Reeds mark shallows. Keep the murk at 0.4: the ground should show and the way
+through should not. Run `npm run assets:redwash` after changing the map or its painter.
+
+## Class select
+
+Two painted scenes on one leaning cut. The class being considered gets the light, the colour and
+the wider half. Pips compare the two classes' real numbers. The cut is baked by
+[build-class-art.py](../tools/build-class-art.py) and drawn again by the scene, so change both.
 
 ## Check a change
 

@@ -125,6 +125,10 @@ gate opens for the first time. Act 1 ends.
 handful of herbs that refill when you have been out on the trails, and asks for four slime
 cores. That favour (`elins-elixirs`) is a side quest: it runs beside the story and never blocks it.
 
+**After the Glade.** Rowan sends you up _The Red Road_ (`the-red-road`), past the dead root and
+out of Willowbrook's region for the first time. Three lamps to light, three things to find beside
+them, and a stairway nobody can go down yet. See `WORLD.md` §4 for what it may and may not tell.
+
 ---
 
 ## 4. Act structure
@@ -143,8 +147,8 @@ Each act is the same template, which is what makes more of them affordable:
 
 Acts 1–3 are already built as quests. They need the opening, the gating, and an ending.
 
-**Act 3 has to be a real ending.** Regions 4–7 are a second arc, and the most likely way
-this project dies is reaching region four with nothing shippable. The prologue makes that
+**Act 3 has to be a real ending.** Regions 2–5 are a second arc, and the most likely way
+this project dies is reaching region two with nothing shippable. The prologue makes that
 painless: a past event promises a bigger story without owing the player one yet.
 
 ### Gating

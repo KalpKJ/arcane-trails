@@ -117,6 +117,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private nextAfterimageAt = 0;
   private sprinting = false;
   private pace = 0;
+  /** Speed multiplier for what is underfoot. The world sets it every frame. */
+  footing = 1;
   private cast?: {
     attack: AttackDef;
     direction: Vec2;
@@ -227,6 +229,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.playthrough.tonic = null;
     this.refreshStats();
     this.emit(PlayerEvent.WornOff, tonic.name);
+  }
+
+  get isSureFooted(): boolean {
+    return this.inventory.equippedItems().some((item) => item.sureFooted);
   }
 
   face(direction: Direction): void {
@@ -424,6 +430,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const speed =
       this.currentStats.moveSpeed *
       gait *
+      this.footing *
       (this.mode === 'attacking' ? PLAYER.attackMoveFactor : 1);
     this.setVelocity(move.x * speed, move.y * speed);
   }

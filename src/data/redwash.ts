@@ -1,0 +1,20 @@
+/** Everything drawn for the Redwash, by file name in public/assets/redwash. */
+export const REDWASH_ART = [
+  'ground',
+  'ribs',
+  'stag',
+  'skulls',
+  'tree',
+  'reeds',
+  'arch',
+  'lamp',
+  'stone',
+  'satchel',
+  'cloth',
+  'cart',
+  'sign',
+  'fungus',
+  'boulder',
+  'antlers',
+  'gate',
+] as const;

@@ -1,3 +1,4 @@
+import { slotIcon } from '../ui/slotIcons';
 import { UI, css } from '../data/visuals';
 import { diamond, glyph } from '../ui/glyphs';
 import { combatHint } from '../ui/combatHint';
@@ -30,31 +31,6 @@ const TOAST_SPACING = 11;
 const TOAST_MS = 2600;
 const SLOT_RADIUS = 13;
 
-/** The drawn ability symbols, by file name under assets/sprites/items. */
-export const SLOT_ICON_ART = [
-  'arcane-bolt',
-  'fireball',
-  'arrow',
-  'piercing-arrow',
-  'light-orb',
-  'potion',
-] as const;
-
-/**
- * A slot shows the projectile it fires, and a projectile's texture is a few pixels of
- * generated art meant to be seen in flight. These are the drawn symbols that stand in
- * for them in the HUD; anything without one keeps the texture it asked for.
- */
-const SLOT_ICONS: Record<string, string> = {
-  [TextureKey.ArcaneBolt]: 'icon-arcane-bolt',
-  [TextureKey.Fireball]: 'icon-fireball',
-  [TextureKey.Arrow]: 'icon-arrow',
-  [TextureKey.PiercingArrow]: 'icon-piercing-arrow',
-  [TextureKey.LightOrb]: 'icon-light-orb',
-  [TextureKey.Potion]: 'icon-potion',
-};
-
-const slotIcon = (texture: string): string => SLOT_ICONS[texture] ?? texture;
 const HINT_VISIBLE_MS = 10000;
 
 interface SlotView {
@@ -94,6 +70,7 @@ export class HudScene extends Phaser.Scene {
   private nameplate!: Phaser.GameObjects.Container;
   private areaTrim!: Phaser.GameObjects.Graphics;
   private areaTitle!: Phaser.GameObjects.Text;
+  private regionTitle!: Phaser.GameObjects.Text;
   private toasts: Phaser.GameObjects.Text[] = [];
   private lastStatusKey = '';
 
@@ -167,8 +144,11 @@ export class HudScene extends Phaser.Scene {
       .setOrigin(1, 0);
     this.areaTrim = this.add.graphics();
     this.areaTitle = this.add.text(0, -1, '', { ...TEXT.title, fontSize: '14px' }).setOrigin(0.5);
+    this.regionTitle = this.add
+      .text(0, 19, '', { ...TEXT.small, ...OUTLINE, color: css(UI.gold) })
+      .setOrigin(0.5);
     this.nameplate = this.add
-      .container(GAME_WIDTH / 2, 20, [this.areaTrim, this.areaTitle])
+      .container(GAME_WIDTH / 2, 20, [this.areaTrim, this.areaTitle, this.regionTitle])
       .setAlpha(0);
     this.muteIcon = this.add
       .text(GAME_WIDTH - MARGIN, MARGIN + 16, 'MUTED', { ...TEXT.small, ...OUTLINE })
@@ -471,11 +451,12 @@ export class HudScene extends Phaser.Scene {
   }
 
   /** Fades the area's name in and out when entering a map. */
-  private showArea(name: string, map: string): void {
+  private showArea(name: string, map: string, region: string | null = null): void {
     // Keep the reveal and the ladder clear of the opening tutorial.
     this.hint.setVisible(map !== 'old-well');
     this.tweens.killTweensOf(this.nameplate);
     this.areaTitle.setText(name);
+    this.regionTitle.setText(region ?? '').setVisible(region !== null);
     const r = Math.ceil(this.areaTitle.width / 2) + 16;
     const g = this.areaTrim.clear();
     g.fillStyle(UI.ink, 0.92)
@@ -489,7 +470,7 @@ export class HudScene extends Phaser.Scene {
       targets: this.nameplate,
       tweens: [
         { alpha: 1, duration: 400 },
-        { alpha: 0, delay: 1400, duration: 600 },
+        { alpha: 0, delay: region ? 3200 : 1400, duration: 600 },
       ],
     });
   }

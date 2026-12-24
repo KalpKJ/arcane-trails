@@ -15,6 +15,7 @@ export const MAP_IDS = [
   'whisperroot-hollow',
   'old-well',
   'ashen-glade',
+  'redwash',
   ...INTERIORS,
 ] as const;
 
@@ -68,6 +69,11 @@ export const MAP_REQUIRES: Partial<Record<MapId, MapGate>> = {
     quest: 'the-ashen-glade',
     need: 'started',
     refusal: 'Bram is planted across the trail. He has been waiting since spring; let him have it.',
+  },
+  redwash: {
+    quest: 'the-red-road',
+    need: 'started',
+    refusal: 'The old road is red the whole way up. Rowan should hear about the glade first.',
   },
 };
 

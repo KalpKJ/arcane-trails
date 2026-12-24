@@ -19,8 +19,11 @@ import {
 } from '../data/npcs';
 import { QUESTS } from '../data/quests';
 import { Chest } from '../entities/Chest';
+import { Clue } from '../entities/Clue';
+import { CLUES, clueFlag, isClueId, type ClueId } from '../data/clues';
+import { REGIONS, regionOf } from '../data/regions';
 import { Shrine } from '../entities/dungeon';
-import { bossFlag, type EnemyId } from '../data/enemies';
+import { bossFlag, ROOTLING, type EnemyId } from '../data/enemies';
 import { createEnemy, isEnemyId } from '../entities/enemies';
 import { isBoss, type Boss, type BossHooks } from '../entities/enemies/Boss';
 import { EnemyEvent, type Enemy } from '../entities/enemies/Enemy';
@@ -101,6 +104,8 @@ const RETICLE_SVG = `<svg xmlns='http://www.w3.org/2000/svg' width='26' height='
 const CROSSHAIR_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(RETICLE_SVG)}") 13 13, crosshair`;
 /** Shadows sit just above the ground, below every character. */
 const SHADOW_DEPTH = 5;
+/** How much of the player's speed is left in silt. */
+const SILT_DRAG = 0.52;
 /** Entering this zone wakes the map's boss. */
 const BOSS_ARENA_ZONE = 'boss-arena';
 
@@ -117,6 +122,8 @@ export class WorldScene extends Phaser.Scene {
   private enemies: Enemy[] = [];
   private chests: Chest[] = [];
   private npcs: Npc[] = [];
+  private clues: Clue[] = [];
+  private underfoot: () => number = () => 1;
   private exits: Area[] = [];
   private ambience?: (time: number, delta: number) => void;
   private darkWell = false;
@@ -156,6 +163,9 @@ export class WorldScene extends Phaser.Scene {
   create(data: WorldSceneData): void {
     this.state = GameState.get(this.game);
     this.mapId = data.map ?? this.state.map;
+    // Named under the area's own title, but only on crossing from one region into another.
+    const region = regionOf(this.mapId);
+    const crossed = region !== regionOf(this.state.map) ? REGIONS[region].name : null;
     const spawnName = data.spawn ?? this.state.spawn;
     // Entering a map makes its entrance the checkpoint you return to after a defeat.
     this.state.map = this.mapId;
@@ -197,6 +207,25 @@ export class WorldScene extends Phaser.Scene {
     this.enemies = this.createEnemies(map);
     this.chests = this.createChests(map);
     this.npcs = this.createNpcs(map);
+    this.clues = this.objectsOfType(map, 'clue').flatMap((obj) =>
+      isClueId(obj.name)
+        ? [
+            new Clue(
+              this,
+              obj.x ?? 0,
+              obj.y ?? 0,
+              obj.name,
+              this.state.flags.has(clueFlag(obj.name)),
+            ),
+          ]
+        : [],
+    );
+    const silt = Number(mapProperty(map, 'silt') ?? 0);
+    this.underfoot = () => {
+      const { x, bottom } = this.player.body;
+      const at = ground.getTileAtWorldXY(x + this.player.body.halfWidth, bottom - 2);
+      return silt && at?.index === silt && !this.player.isSureFooted ? SILT_DRAG : 1;
+    };
     living?.daily(this.npcs, this.player);
     this.markers = new Map(
       this.objectsOfType(map, 'marker').map((obj) => [obj.name, { x: obj.x ?? 0, y: obj.y ?? 0 }]),
@@ -327,7 +356,12 @@ export class WorldScene extends Phaser.Scene {
       this.refreshQuestMarkers();
       // Defer one frame so the HUD has finished setting up its listeners.
       this.time.delayedCall(0, () => {
-        this.game.events.emit(GameEvent.AreaEntered, mapDisplayName(map, this.mapId), this.mapId);
+        this.game.events.emit(
+          GameEvent.AreaEntered,
+          mapDisplayName(map, this.mapId),
+          this.mapId,
+          crossed,
+        );
         this.syncCollections();
         this.broadcastQuestTracker();
         this.glade.start();
@@ -407,6 +441,7 @@ export class WorldScene extends Phaser.Scene {
         this.changeMap('willowbrook', 'from-old-well');
       return;
     }
+    this.player.footing = this.underfoot();
     this.player.update(time, delta, this.controls);
     const target = this.player.isAlive ? this.player.body.center : null;
     for (const enemy of this.enemies) enemy.update(time, target);
@@ -541,6 +576,7 @@ export class WorldScene extends Phaser.Scene {
       if (this.state.flags.has(bossFlag(id))) return [];
       const enemy = createEnemy(id, this, obj.x ?? 0, obj.y ?? 0);
       enemy.on(EnemyEvent.Died, this.handleEnemyDeath, this);
+      enemy.on(EnemyEvent.Called, this.handleCall, this);
       if (isBoss(enemy)) {
         this.boss = enemy;
         enemy.setHooks(this.bossHooks());
@@ -575,6 +611,7 @@ export class WorldScene extends Phaser.Scene {
   private spawnScripted(enemyId: EnemyId, x: number, y: number): Enemy {
     const enemy = createEnemy(enemyId, this, x, y);
     enemy.on(EnemyEvent.Died, this.handleEnemyDeath, this);
+    enemy.on(EnemyEvent.Called, this.handleCall, this);
     this.summoned.add(enemy);
     // The colliders hold this same array, so new members collide straight away.
     this.enemies.push(enemy);
@@ -759,16 +796,19 @@ export class WorldScene extends Phaser.Scene {
     if (!this.controls.justPressed('interact')) return;
     if (target instanceof Npc) this.talkTo(target);
     else if (target instanceof Shrine) this.dungeon.useShrine(target);
+    else if (target instanceof Clue) this.read(target);
     else this.openChest(target);
   }
 
-  private nearestInteractable(): Chest | Npc | Shrine | null {
+  private nearestInteractable(): Chest | Npc | Shrine | Clue | null {
     const feet = this.player.body.center;
-    let best: Chest | Npc | Shrine | null = null;
+    let best: Chest | Npc | Shrine | Clue | null = null;
     let bestDistance = INTERACT_RANGE;
     const candidates = [
       ...this.chests.filter((c) => !c.isOpen),
       ...this.npcs.filter((npc) => this.canReach(npc)),
+      // Nobody stops to look at the scenery with a boss in the room.
+      ...(this.boss?.isActive ? [] : this.clues),
       ...this.dungeon.interactables(),
     ];
     for (const candidate of candidates) {
@@ -802,6 +842,36 @@ export class WorldScene extends Phaser.Scene {
   private canReach(npc: Npc): boolean {
     const boss = npc.def.unreachableUntilBoss;
     return !boss || this.state.flags.has(bossFlag(boss));
+  }
+
+  /** The hero says what they see. The first time, it goes in the bag and the quest hears of it. */
+  private read(clue: Clue): void {
+    const { lines, item } = CLUES[clue.clueId];
+    this.openOverlay('Dialogue', {
+      speaker: 'You',
+      portrait: this.player.classDef.texture,
+      lines,
+      onClose: () => {
+        const flag = clueFlag(clue.clueId);
+        if (this.state.flags.has(flag)) return;
+        this.state.flags.add(flag);
+        clue.read();
+        if (item) this.receiveItem(item);
+        this.syncCollections();
+        this.saveGame();
+      },
+    } satisfies DialogueSceneData);
+  }
+
+  /** A rootling has finished its hole. Whatever was asleep in reach of it is not any more. */
+  private handleCall(caller: Enemy): void {
+    const { x, y } = caller;
+    const range = ROOTLING.callRange;
+    playSfx(this, SoundKey.BossRoar, 0.35);
+    this.ring(x, y, 0x60ffdb, range, 900);
+    this.cameras.main.shake(220, 0.004);
+    for (const enemy of this.enemies)
+      if (enemy !== caller && distance(enemy, caller) < range) enemy.rouse(this.time.now);
   }
 
   private openChest(chest: Chest): void {
@@ -954,6 +1024,10 @@ export class WorldScene extends Phaser.Scene {
 
   /** Tells the quests what is in the bag, for objectives that ask for items. */
   private syncCollections(): void {
+    const read = new Set(
+      (Object.keys(CLUES) as ClueId[]).filter((id) => this.state.flags.has(clueFlag(id))),
+    );
+    this.notifyQuests({ type: 'find', read });
     for (const { itemId } of this.state.quests.collecting())
       this.notifyQuests({ type: 'collect', itemId, have: this.player.inventory.count(itemId) });
   }
@@ -986,8 +1060,7 @@ export class WorldScene extends Phaser.Scene {
     for (const { questId, kind } of updates) {
       const progress = this.state.quests.progress(questId);
       const objective = this.state.quests.currentObjective(questId);
-      const counted = objective?.type === 'kill' || objective?.type === 'collect';
-      if (kind === 'progress' && counted && progress) {
+      if (kind === 'progress' && objective && 'count' in objective && progress) {
         this.toast(`${objective.text}: ${progress.count}/${objective.count}`);
       } else if (kind === 'step' && objective) {
         playSfx(this, SoundKey.UiConfirm, 0.35);
@@ -999,6 +1072,8 @@ export class WorldScene extends Phaser.Scene {
     this.refreshQuestMarkers();
     this.broadcastQuestTracker();
     this.saveGame();
+    // What the next objective asks for may already be in the bag, or already read.
+    if (updates.some(({ kind }) => kind === 'step')) this.syncCollections();
   }
 
   private completeQuest(questId: keyof typeof QUESTS): void {

@@ -35,6 +35,8 @@ describe('the Ashen Glade incident', () => {
       if (!objective) break;
       if (objective.type === 'reach') quests.notify({ type: 'reach', zone: objective.zone });
       else if (objective.type === 'talk') quests.notify({ type: 'talk', npcId: objective.npcId });
+      else if (objective.type === 'find')
+        quests.notify({ type: 'find', read: new Set(objective.clues) });
       else if (objective.type === 'collect')
         quests.notify({
           type: 'collect',

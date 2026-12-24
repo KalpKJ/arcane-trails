@@ -1,6 +1,7 @@
 import { TextureKey } from '../../assets';
 import type { LivingMap } from './living';
 import { WhisperrootHollow } from './hollow';
+import { Redwash } from './redwash';
 import { Willowbrook } from './willowbrook';
 import { WhisperingWoods } from './woods';
 import Phaser from 'phaser';
@@ -123,7 +124,9 @@ export function dressGround(
         ? new WhisperingWoods(scene, ground, obstacles)
         : id === 'whisperroot-hollow'
           ? new WhisperrootHollow(scene, obstacles)
-          : undefined;
+          : id === 'redwash'
+            ? new Redwash(scene, ground, obstacles)
+            : undefined;
   const detail = scene.add.graphics();
   caveMouth(scene, ground, obstacles);
   if (!living) scatterDetail(ground, obstacles, detail, id);

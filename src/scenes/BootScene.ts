@@ -1,4 +1,5 @@
 import { brookStrips, elevations } from '../data/willowbrook';
+import { REDWASH_ART } from '../data/redwash';
 import { hollowStrips } from '../data/hollow';
 import { woodStrips } from '../data/woods';
 import Phaser from 'phaser';
@@ -12,7 +13,7 @@ import { GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE, TILE_SIZE } from '../config';
 import { createAnimations } from '../entities/animations';
 import { createGeneratedTextures } from './generatedTextures';
 import { SCENERY } from './world/scenery';
-import { SLOT_ICON_ART } from './HudScene';
+import { SLOT_ICON_ART } from '../ui/slotIcons';
 
 /** People (both classes and every villager) use detailed 48x48 frames. */
 const CHAR_FRAME = GRID.person;
@@ -75,6 +76,8 @@ export class BootScene extends Phaser.Scene {
         frameWidth,
         frameHeight,
       });
+    for (const name of REDWASH_ART)
+      this.load.image('redwash-' + name, 'assets/redwash/' + name + '.png');
     for (const key of SCENERY) this.load.image(key, 'assets/sprites/' + key + '.png');
     this.load.image(TextureKey.CutHeartwood, 'assets/cutscene/heartwood-burning.png');
     this.load.image(TextureKey.CutAshling, 'assets/cutscene/ashling.png');
@@ -83,6 +86,8 @@ export class BootScene extends Phaser.Scene {
     this.load.image(TextureKey.CutBedroom, 'assets/cutscene/bedroom.png');
     for (const key of Object.values(PROLOGUE_AUDIO))
       this.load.audio(key, 'assets/audio/' + key + '.mp3');
+    for (const id of ['arcanist', 'hunter'])
+      this.load.image('class-' + id, 'assets/class/' + id + '.png');
     this.load.image('title-forest', 'assets/title.webp');
     // Boot starts before main.ts can attach its camera hook, so scale this one here:
     // the loading screen is drawn during preload and would otherwise sit unscaled.
@@ -95,7 +100,7 @@ export class BootScene extends Phaser.Scene {
     for (const name of SLOT_ICON_ART) {
       this.load.image(`icon-${name}`, `assets/sprites/items/${name}-small.png`);
     }
-    for (const id of ['root-crown', 'root-stump'])
+    for (const id of ['root-living', 'root-living-light', 'root-cut', 'root-spent', 'root-dead'])
       this.load.image(id, 'assets/sprites/' + id + '.png');
     this.load.atlas(
       'inventory-gear',
@@ -112,6 +117,14 @@ export class BootScene extends Phaser.Scene {
       this.load.image(item.icon, `assets/sprites/items/${file}.png`);
       this.load.image(`${item.icon}-small`, `assets/sprites/items/${file}-small.png`);
     }
+    this.load.spritesheet(TextureKey.Thresher, 'assets/sprites/thresher.png', {
+      frameWidth: 64,
+      frameHeight: 48,
+    });
+    this.load.spritesheet(TextureKey.Rootling, 'assets/sprites/rootling.png', {
+      frameWidth: 32,
+      frameHeight: 32,
+    });
     this.load.spritesheet(TextureKey.MireHeart, 'assets/sprites/mire-heart.png', {
       frameWidth: TILE_SIZE * 4,
       frameHeight: TILE_SIZE * 4,

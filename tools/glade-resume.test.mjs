@@ -5,7 +5,7 @@ import { GameState } from '../src/state/GameState';
 import { parseSave } from '../src/systems/save';
 
 // Only the start of the encounter is under test. No renderer or animation clock is needed.
-vi.mock('phaser', () => ({ default: {} }));
+vi.mock('phaser', () => ({ default: { BlendModes: {} } }));
 vi.mock('../src/entities/animations', () => ({ characterAnim: {} }));
 
 function resumeAmbush(count, legacy = false) {
@@ -31,9 +31,19 @@ function resumeAmbush(count, legacy = false) {
     setFlipX() {
       return this;
     },
+    setAlpha() {
+      return this;
+    },
+    setTint() {
+      return this;
+    },
+    setBlendMode() {
+      return this;
+    },
   };
   const scene = {
     add: { image: () => image },
+    tweens: { add: vi.fn() },
     time: { delayedCall: (_delay, callback) => callback() },
   };
   const hooks = {
