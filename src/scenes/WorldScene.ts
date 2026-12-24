@@ -58,6 +58,7 @@ export interface WorldSceneData {
   map?: MapId;
   spawn?: string;
   wakeUp?: boolean;
+  seated?: boolean;
   /** Colour to fade in from. Defaults to black; the glade fades in from ash. */
   fade?: number;
   /** Just back from choosing a class: Rowan speaks first. */
@@ -316,7 +317,7 @@ export class WorldScene extends Phaser.Scene {
       .setBounds(0, 0, map.widthInPixels, map.heightInPixels)
       .startFollow(this.player, true, CAMERA_LERP, CAMERA_LERP)
       .fadeIn(
-        TRANSITION_FADE_MS * 2,
+        data.seated ? 0 : TRANSITION_FADE_MS * 2,
         (data.fade ?? 0) >> 16,
         ((data.fade ?? 0) >> 8) & 0xff,
         (data.fade ?? 0) & 0xff,
@@ -371,7 +372,7 @@ export class WorldScene extends Phaser.Scene {
     };
     if (data.wakeUp && this.mapId === 'home') {
       this.transitioning = true;
-      wakeAtHome(this, this.player, ready);
+      wakeAtHome(this, this.player, ready, data.seated);
     } else ready();
   }
 

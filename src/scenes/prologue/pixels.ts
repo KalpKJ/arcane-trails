@@ -101,7 +101,7 @@ export class Fire {
           roll * 0.23;
         let colour = v < 0 ? 0 : this.colours[Math.min(8, Math.floor(v * 8))];
         if (w < W && colour) {
-          // Taper local fires where they meet the bark.
+          // Taper local fires at the roof edges.
           const edge =
             clamp((Math.min(i, w - 1 - i) / w) * 4) * clamp((Math.min(j, h - 1 - j) / h) * 3.8);
           colour = (colour & 0xffffff) | (Math.round(edge * 255) << 24);

@@ -79,13 +79,12 @@ export class BootScene extends Phaser.Scene {
     for (const name of REDWASH_ART)
       this.load.image('redwash-' + name, 'assets/redwash/' + name + '.png');
     for (const key of SCENERY) this.load.image(key, 'assets/sprites/' + key + '.png');
-    this.load.image(TextureKey.CutHeartwood, 'assets/cutscene/heartwood-burning.png');
+    this.load.image(TextureKey.CutCapital, 'assets/cutscene/capital.png');
     this.load.image(TextureKey.CutAshling, 'assets/cutscene/ashling.png');
     this.load.image(TextureKey.CutMaster, 'assets/cutscene/the-master.png');
     this.load.image(TextureKey.CutVessel, 'assets/cutscene/the-vessel.png');
-    this.load.image(TextureKey.CutBedroom, 'assets/cutscene/bedroom.png');
-    for (const key of Object.values(PROLOGUE_AUDIO))
-      this.load.audio(key, 'assets/audio/' + key + '.mp3');
+    this.load.image(TextureKey.CutYard, 'assets/cutscene/yard.png');
+    this.load.audio(PROLOGUE_AUDIO, 'assets/audio/' + PROLOGUE_AUDIO + '.mp3');
     for (const id of ['arcanist', 'hunter'])
       this.load.image('class-' + id, 'assets/class/' + id + '.png');
     this.load.image('title-forest', 'assets/title.webp');

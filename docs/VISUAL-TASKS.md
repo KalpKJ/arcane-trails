@@ -84,21 +84,21 @@ if you can see where the tiles meet, it isn't finished.
 
 ## 3. Animated prologue
 
-Choose **New Game** on the title screen. The seven story beats run for 27.2 seconds
-before class selection. Press any key or click to skip. Esc at class selection returns
-to the title for another viewing.
+Choose **New Game** to watch the 73-second opening. Any key or click skips to
+the cottage. Continue loads the current save without playing the opening.
 
-- Keep the five source paintings in `public/assets/cutscene/` at **480 × 270**. The
-  joint outlines in `src/scenes/prologue/actors.ts` follow these exact coordinates.
-  If a silhouette changes, check the outlines through the full range of motion.
-- `src/scenes/prologue/film.ts` stages the actors, camera, weather and transitions.
-  `pixels.ts` draws the fire, sparks and light. All animation times are seconds.
-- `src/scenes/CutsceneScene.ts` handles captions, playback, skipping and cleanup.
-  Keep the two censored phrases the same fixed width regardless of their contents.
-- The score and effects are separate files in `public/assets/audio/`. Rebuild both
-  with `python3 tools/score-prologue.py` using NumPy, SciPy and FFmpeg. These tools
-  are only needed to change the audio. Keep the tree strike at 10.35 seconds,
-  light burst at 19.2 and hard cut to morning at 24.4 in sync across both files.
+- Keep the canvas at **480 × 270**. The top half of `capital.png` is the city.
+  The bottom half is the adventurer. The three jointed actors in `actors.ts`
+  use the original 480 × 270 paintings. The yard uses the actual Rowan and child sprites.
+- The edit and caption times in `src/scenes/prologue/timeline.ts` are seconds from
+  the start of `public/assets/audio/capital-fall.mp3`. Dialogue and effects share
+  the effects volume setting. With audio unavailable the game clock takes over.
+- Check the dragon pass at 12s, the staff landing at 24.45s, the attack at 46.6s,
+  solid red by 48.5s and silent black from 49s until 50s. No text during the blackout.
+- Morning uses the real room and waking frames. The three lessons start at
+  59s, 62.6s and 66.4s. At 71.5s the shot pulls back to the bedroom. Keep the
+  final seated pose aligned with frame 5 in `world/wakeAtHome.ts` so the player
+  gets up once and can walk to the wardrobe. Test both early and late skips.
 
 ## 4. Overworld tiles: variants and edges
 
