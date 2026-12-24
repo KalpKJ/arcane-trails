@@ -110,6 +110,8 @@ place(T.STALAGMITE, [
   [30, 22],
   [6, 23],
 ]);
+// A great root, dead for longer than anyone remembers. The arena is what grew up around it.
+for (let x = 16; x < 20; x++) obstacles[7][x] = T.WALL;
 // The way out: the cave mouth at the bottom edge.
 for (let x = 17; x < 20; x++) ground[H - 1][x] = T.CAVE_MOUTH;
 
@@ -133,6 +135,8 @@ objects.rect('hollow-barrier', 'barrier', 17, 16, 3, 1);
 // Shuts Elin in, and the fight out, until the Mire Heart is dead.
 objects.rect('alcove-ward', 'ward', 10, 5, 2, 1);
 
+objects.rect('root-dead', 'landmark', 16, 7, 4, 1);
+objects.point('dead-root', 'clue', 17.5, 8);
 objects.point('mire-heart', 'enemy', 18, 11, { enemyId: 'mire-heart' });
 objects.point('Elin', 'npc', 11, 3, {
   npcId: 'herbalist',
@@ -154,6 +158,9 @@ objects.point('chest-hollow-deep', 'chest', 7, 31, { itemId: 'root-fletching', g
 // The arena's torches are dead until the fight starts: `kindle` names the zone that lights
 // them. Without this the boss sits in its own torchlight, in plain view from down the throat.
 for (const [x, y] of [
+  // Two to show what is standing at the back of the room, then the four corners.
+  [12, 7],
+  [23, 7],
   [10, 10],
   [25, 10],
   [10, 14],

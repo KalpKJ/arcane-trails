@@ -15,7 +15,7 @@ switches the scenery, lighting and music when the roots break.
    the conversation. Closing it sets `glade:called`, moves Bram into the guild and
    starts [The Ashen Glade](../src/data/quests.ts).
 3. Enter the Glade. [GladeIncident](../src/scenes/world/gladeIncident.ts) pans north to the
-   hooded figure, already charging a spell at the great roots. He throws two sparks behind him
+   hooded figure, already charging a spell at the great root, which is alive and in flower. He throws two sparks behind him
    without looking round, and they become wolves. He is only buying time.
 4. Defeat both wolves in the living forest. The spell swells as each one falls, and neither the
    player nor a shot can reach him. Then he finishes it, the roots burst and he vanishes. The
@@ -40,7 +40,10 @@ switches the scenery, lighting and music when the roots break.
 - Run `npm run assets:rootfall` to regenerate both maps and the new sprites.
   [The map generator](../tools/generate-glade.mjs) places the `roots` marker,
   its collision footprint and both wolf markers. [The sprite generator](../tools/generate-rootfall.mjs)
-  draws the crown and stump and adds the curse to the original Howl poses.
+  adds the curse to the original Howl poses. The root itself comes from
+  [build-whisperroot.py](../tools/build-whisperroot.py).
+- The road to [the Redwash](WORLD.md) leaves the north of the dead glade once Rowan has given
+  out _The Red Road_. The living glade is overgrown there.
 - The [aftermath background](../public/assets/maps/glade-aftermath.png),
   [Tiled map](../public/assets/maps/glade-aftermath.tmj) and three snag sprites
   preserve the dead wood from PR #34. Keep the original seeded sequence intact.

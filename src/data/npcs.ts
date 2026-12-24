@@ -138,11 +138,41 @@ export const NPCS: Record<NpcId, NpcDef> = {
     counter: DESK,
     dialogue: [
       {
+        when: { quest: 'the-red-road', status: 'complete' },
+        lines: [
+          'I am reading about water. It is slower than walking, and I am out of practice at both.',
+          'Leave the Steps alone until I have it worked out. I mean that kindly.',
+        ],
+      },
+      {
+        when: { quest: 'the-red-road', status: 'waiting-on-me' },
+        lines: [
+          'You lit all three. I saw it from the window. I had forgotten what that road looks like with a light on it.',
+          'And you found the Steps.',
+          'What is that you are holding? Ah. Give that here a moment.',
+          'It is only old paper. The guild has always needed people. Of course the wording is the same.',
+          'The one it was written for was very good. Better than I was. That is all I am going to say about it.',
+          'Nobody can go down those stairs through that water. When I have found out how, you will be the first to know.',
+          'These were made for that road. Somebody should wear them.',
+        ],
+      },
+      {
+        when: { quest: 'the-red-road', status: 'active' },
+        lines: [
+          'North, past what is left of the roots. Your orb will wake the lamps, if anything will.',
+          'Keep off the red ground where you can. It holds on. And if something is asleep out there, let it sleep.',
+        ],
+      },
+      {
         when: { quest: 'the-ashen-glade', status: 'complete' },
+        actions: [{ type: 'startQuest', quest: 'the-red-road' }],
         lines: [
           'Sit down. You are shaking and pretending you are not.',
-          'A man in grey shattered the roots. A whole wood died in the time it took him to vanish.',
-          'I have no name to give you. I wish I had.',
+          'A man in grey broke one of the great roots, and a whole wood died in the time it took him to vanish.',
+          'I have no name to give you. I wish I had. But there is only one road out of that glade, and it goes north.',
+          'It is not Willowbrook up there. It is the Drowned Steps, and we have not kept a light on it in fifty years.',
+          'There are three guild lamps in a place called the Redwash. My own teacher had them put out.',
+          'Light them again, and see what a man like that wanted up there. Then come back and tell me. All of it.',
         ],
       },
       {
@@ -329,7 +359,8 @@ export const NPCS: Record<NpcId, NpcDef> = {
         when: { quest: 'into-the-hollow', status: 'waiting-on-me' },
         lines: [
           "You beat it? The Mire Heart... I've never seen a creature like that.",
-          'It was feeding on the old magic down here. The crystals, the shrine - all of it waking up.',
+          'It grew up out of that root behind it. The big grey one. That has been dead since before I was born.',
+          'Things go wrong around a dead root. The slimes, the wolves. I think that is all that has been happening to us.',
           "Something is stirring the land's magic, and it isn't only here.",
           "Please tell Mira I'm safe. I left something with her for whoever found me.",
         ],
@@ -402,6 +433,14 @@ export const NPCS: Record<NpcId, NpcDef> = {
     name: 'Old Hessa',
     texture: TextureKey.NpcVillager,
     dialogue: [
+      {
+        when: { quest: 'the-red-road', status: 'complete' },
+        lines: [
+          'You have been up the red road. I can smell it on your boots.',
+          'There was a boy who used to go up there, when I was small. Lovely manners. The guild sent him.',
+          'He had a sort of glow to him, by the end. We all said how well he was looking.',
+        ],
+      },
       {
         // Once Rowan has put something in them. She is the only one uneasy about it, and she
         // never says why, because she does not know - she has only watched it happen before.

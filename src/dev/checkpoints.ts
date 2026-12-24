@@ -1,4 +1,5 @@
 import { ABILITY_FLAG, CLASSES, RECRUIT_FLAG, type ClassDef, type ClassId } from '../data/classes';
+import { clueFlag } from '../data/clues';
 import { bossFlag, ENEMIES } from '../data/enemies';
 import { GLADE_AFTERMATH_FLAG, GLADE_RISEN_FLAG, type MapId } from '../data/maps';
 import { ELIN_HOME, GLADE_CALLED } from '../data/npcs';
@@ -220,13 +221,30 @@ export const CHECKPOINTS: readonly Checkpoint[] = [
     flags: [LIGHT, ELIN_HOME, GLADE_CALLED, GLADE_AFTERMATH_FLAG],
   },
   {
-    id: 'done',
-    name: '18. Everything so far, finished',
-    note: 'Both bosses dead, every contract closed. The end of the written story.',
-    map: 'willowbrook',
-    spawn: 'start',
+    id: 'red-road',
+    name: '18. The Redwash',
+    note: 'Over the edge of a new region, with the first contract outside Willowbrook in hand.',
+    map: 'redwash',
+    spawn: 'from-glade',
     level: 10,
     done: ['slime-bounty', 'missing-herbalist', 'into-the-hollow', 'the-ashen-glade'],
+    active: { quest: 'the-red-road', step: 0 },
+    flags: [LIGHT, ELIN_HOME, GLADE_CALLED, GLADE_AFTERMATH_FLAG, GLADE_RISEN_FLAG],
+  },
+  {
+    id: 'done',
+    name: '19. Everything so far, finished',
+    note: 'Every contract closed, as far as the door of the Drowned Steps. The end of the written story.',
+    map: 'willowbrook',
+    spawn: 'start',
+    level: 11,
+    done: [
+      'slime-bounty',
+      'missing-herbalist',
+      'into-the-hollow',
+      'the-ashen-glade',
+      'the-red-road',
+    ],
     flags: [LIGHT, ELIN_HOME, GLADE_CALLED, GLADE_AFTERMATH_FLAG, GLADE_RISEN_FLAG],
   },
 ];
@@ -237,6 +255,7 @@ function flagsFromObjectives(quest: QuestId, upTo: number, into: Set<string>): v
     if (objective.type === 'kill' && ENEMIES[objective.enemyId].boss) {
       into.add(bossFlag(objective.enemyId));
     }
+    if (objective.type === 'find') for (const id of objective.clues) into.add(clueFlag(id));
   }
 }
 

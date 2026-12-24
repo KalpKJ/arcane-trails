@@ -1,15 +1,14 @@
 import type Phaser from 'phaser';
 import { SLIME, type SlimeDef } from '../../data/enemies';
 import type { Vec2 } from '../../utils/vector';
-import { Enemy } from './Enemy';
+import { Enemy, uneven } from './Enemy';
 
 /**
  * roam: drifting around its spawn point
- * windup: squashing down - the warning that a hop is coming
- * hop: leaping along the direction locked during the wind-up
+ * hop: leaping at where the player was standing, with no warning
  * recover: resting after a hop, the safest moment to hit it
  */
-type SlimeMode = 'roam' | 'windup' | 'hop' | 'recover';
+type SlimeMode = 'roam' | 'hop' | 'recover';
 
 const enum Frame {
   Rest = 0,
@@ -17,9 +16,7 @@ const enum Frame {
   Stretch = 2,
 }
 
-const WINDUP_TINT = 0xffd27f;
-
-/** Forest Slime: slow, hops at the player after a clear wind-up. */
+/** Forest Slime: slow, hops at the player, then has to gather itself. */
 export class Slime extends Enemy<SlimeDef> {
   private mode: SlimeMode = 'roam';
   private modeEndsAt = 0;
@@ -36,25 +33,16 @@ export class Slime extends Enemy<SlimeDef> {
 
     switch (this.mode) {
       case 'roam':
-        if (chasing) this.startWindup(time);
+        if (chasing && target) this.startHop(time, target);
         else this.wander(time);
         this.setScale(1, 1 + Math.sin(time / 180) * 0.05);
         break;
-      case 'windup':
-        this.aimRush(
-          target,
-          1 - (this.modeEndsAt - time) / this.def.windupMs,
-          this.def.hopSpeed,
-          this.def.hopMs,
-        );
-        if (modeOver) this.startHop(time, target);
-        break;
       case 'hop':
-        if (modeOver) this.startRecover(time, this.def.recoverMs);
+        if (modeOver) this.startRecover(time, uneven(this.def.recoverMs));
         break;
       case 'recover':
         if (modeOver) {
-          if (chasing) this.startWindup(time);
+          if (chasing && target) this.startHop(time, target);
           else this.setMode('roam', time, 0);
         }
         break;
@@ -75,36 +63,19 @@ export class Slime extends Enemy<SlimeDef> {
     this.setMode('roam', time, 0);
   }
 
-  protected override onFlashEnded(): void {
-    if (this.mode === 'windup' && !this.isDead) this.setTint(WINDUP_TINT);
-  }
-
   private setMode(mode: SlimeMode, time: number, durationMs: number): void {
     this.mode = mode;
     this.modeEndsAt = time + durationMs;
   }
 
-  private startWindup(time: number): void {
-    this.setVelocity(0, 0);
-    this.setFrame(Frame.Squash).setScale(1).setTint(WINDUP_TINT);
-    this.setMode('windup', time, this.def.windupMs);
-  }
-
-  private startHop(time: number, target: Vec2 | null): void {
-    this.clearTint();
-    if (!target) {
-      this.startRecover(time, 300);
-      return;
-    }
-    this.launchRush(this.def.hopSpeed);
-    this.setFrame(Frame.Stretch);
+  private startHop(time: number, target: Vec2): void {
+    this.rush(target, this.def.hopSpeed);
+    this.setFrame(Frame.Stretch).setScale(1);
     this.setMode('hop', time, this.def.hopMs);
   }
 
   private startRecover(time: number, durationMs: number): void {
-    this.cancelRush();
     this.setVelocity(0);
-    this.clearTint();
     this.setFrame(Frame.Rest).setScale(1);
     this.setMode('recover', time, durationMs);
   }

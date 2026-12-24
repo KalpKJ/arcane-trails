@@ -1,4 +1,5 @@
 import type { EnemyId } from '../data/enemies';
+import type { ClueId } from '../data/clues';
 import type { ItemId } from '../data/items';
 import { isQuestId, QUESTS, type NpcId, type Objective, type QuestId } from '../data/quests';
 
@@ -8,6 +9,8 @@ export type QuestEvent =
   | { type: 'reach'; zone: string }
   /** How many of an item the bag holds now, rather than how many were just picked up. */
   | { type: 'collect'; itemId: ItemId; have: number }
+  /** Every clue read so far. */
+  | { type: 'find'; read: ReadonlySet<ClueId> }
   | { type: 'talk'; npcId: NpcId };
 
 export interface QuestProgress {
@@ -99,8 +102,14 @@ export class QuestLog {
       if (!objective || !matches(objective, event)) continue;
 
       const needed = 'count' in objective ? objective.count : 1;
-      if (event.type === 'collect') {
-        const have = Math.min(event.have, needed);
+      const total =
+        event.type === 'collect'
+          ? event.have
+          : event.type === 'find' && objective.type === 'find'
+            ? objective.clues.filter((id) => event.read.has(id)).length
+            : null;
+      if (total !== null) {
+        const have = Math.min(total, needed);
         if (have === progress.count) continue;
         progress.count = have;
       } else progress.count++;
@@ -147,6 +156,8 @@ function matches(objective: Objective, event: QuestEvent): boolean {
       return event.type === 'kill' && event.enemyId === objective.enemyId;
     case 'collect':
       return event.type === 'collect' && event.itemId === objective.itemId;
+    case 'find':
+      return event.type === 'find';
     case 'reach':
       return event.type === 'reach' && event.zone === objective.zone;
     case 'talk':

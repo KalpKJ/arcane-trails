@@ -1,3 +1,4 @@
+import type { ClueId } from '../data/clues';
 import { describe, expect, it } from 'vitest';
 import { RECRUIT_FLAG } from '../data/classes';
 import { ELIN_HOME, NPCS, pickDialogue, placementVisible } from '../data/npcs';
@@ -203,6 +204,22 @@ describe('favours', () => {
     expect(log.status('elins-elixirs')).toBe('complete');
     expect(log.promised('slime-core')).toBe(0);
     expect(pickDialogue(NPCS.herbalist, log).actions).toEqual([shop]);
+  });
+});
+
+describe('finding things', () => {
+  it('counts clues in any order, including ones read early', () => {
+    const log = new QuestLog();
+    log.start('the-red-road');
+    const read = new Set<ClueId>(['redwash-stone', 'dead-root']);
+    expect(log.notify({ type: 'find', read })).toEqual([]);
+    log.notify({ type: 'reach', zone: 'redwash-edge' });
+    expect(log.notify({ type: 'find', read })).toEqual([
+      { questId: 'the-red-road', kind: 'progress' },
+    ]);
+    expect(log.progress('the-red-road')?.count).toBe(1);
+    read.add('redwash-cloth').add('redwash-contract');
+    expect(log.notify({ type: 'find', read })).toEqual([{ questId: 'the-red-road', kind: 'step' }]);
   });
 });
 

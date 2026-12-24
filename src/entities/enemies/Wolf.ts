@@ -1,16 +1,15 @@
 import type Phaser from 'phaser';
 import { WOLF, type WolfDef } from '../../data/enemies';
 import { distance, type Vec2 } from '../../utils/vector';
-import { Enemy } from './Enemy';
+import { Enemy, uneven } from './Enemy';
 
 /**
  * roam: drifting around its spawn point
  * chase: running at the player
- * windup: crouching and glowing red - the warning that a leap is coming
- * leap: fast lunge along the direction locked during the crouch
+ * leap: fast lunge at where the player was standing, straight out of the run
  * recover: panting after the leap, the safest moment to hit it
  */
-type WolfMode = 'roam' | 'chase' | 'windup' | 'leap' | 'recover';
+type WolfMode = 'roam' | 'chase' | 'leap' | 'recover';
 
 const enum Frame {
   RunA = 0,
@@ -20,11 +19,10 @@ const enum Frame {
 }
 
 export const WOLF_RUN_ANIM = 'wolf-run';
-const WINDUP_TINT = 0xff8a7a;
 
 /**
  * Forest Wolf: closes distance quickly, which pressures ranged players to keep moving
- * and to dodge the telegraphed leap.
+ * and to keep out of its reach. It gives no warning; the safe moment is after the leap.
  */
 export class Wolf extends Enemy<WolfDef> {
   private mode: WolfMode = 'roam';
@@ -50,20 +48,11 @@ export class Wolf extends Enemy<WolfDef> {
           this.mode = 'roam';
           break;
         }
-        if (distance(this, target) < this.def.leapRange) this.startWindup(time);
+        if (distance(this, target) < this.def.leapRange) this.startLeap(time, target);
         else this.moveTowards(target, this.def.chaseSpeed);
         break;
-      case 'windup':
-        this.aimRush(
-          target,
-          1 - (this.modeEndsAt - time) / this.def.windupMs,
-          this.def.leapSpeed,
-          this.def.leapMs,
-        );
-        if (modeOver) this.startLeap(time, target);
-        break;
       case 'leap':
-        if (modeOver) this.startRecover(time, this.def.recoverMs);
+        if (modeOver) this.startRecover(time, uneven(this.def.recoverMs));
         break;
       case 'recover':
         if (modeOver) this.mode = chasing ? 'chase' : 'roam';
@@ -87,32 +76,14 @@ export class Wolf extends Enemy<WolfDef> {
     this.mode = 'roam';
   }
 
-  protected override onFlashEnded(): void {
-    if (this.mode === 'windup' && !this.isDead) this.setTint(WINDUP_TINT);
-  }
-
-  private startWindup(time: number): void {
-    this.setVelocity(0, 0);
-    this.setTint(WINDUP_TINT);
-    this.mode = 'windup';
-    this.modeEndsAt = time + this.def.windupMs;
-  }
-
-  private startLeap(time: number, target: Vec2 | null): void {
-    this.clearTint();
-    if (!target) {
-      this.startRecover(time, 300);
-      return;
-    }
-    this.launchRush(this.def.leapSpeed);
+  private startLeap(time: number, target: Vec2): void {
+    this.rush(target, this.def.leapSpeed);
     this.mode = 'leap';
     this.modeEndsAt = time + this.def.leapMs;
   }
 
   private startRecover(time: number, durationMs: number): void {
-    this.cancelRush();
     this.setVelocity(0);
-    this.clearTint();
     this.mode = 'recover';
     this.modeEndsAt = time + durationMs;
   }
@@ -123,10 +94,6 @@ export class Wolf extends Enemy<WolfDef> {
 
     const moving = this.body.velocity.lengthSq() > 25;
     switch (this.mode) {
-      case 'windup':
-        this.anims.stop();
-        this.setFrame(Frame.Crouch);
-        break;
       case 'leap':
         this.anims.stop();
         this.setFrame(Frame.Leap);

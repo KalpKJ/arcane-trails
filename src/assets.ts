@@ -42,6 +42,8 @@ export const TextureKey = {
   Chest: 'chest',
   Slime: 'slime',
   Wolf: 'wolf',
+  Thresher: 'thresher',
+  Rootling: 'rootling',
   // Generated at runtime in generatedTextures.ts.
   Pixel: 'pixel',
   Ring: 'ring',

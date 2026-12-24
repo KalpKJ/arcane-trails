@@ -2,6 +2,8 @@ import { BREATH, CLIPS, GRID } from '../data/visuals';
 import type Phaser from 'phaser';
 import { TextureKey } from '../assets';
 import type { Direction } from '../utils/vector';
+import { ROOTLING_DIG_ANIM, ROOTLING_RUN_ANIM } from './enemies/Rootling';
+import { THRESHER_RUN_ANIM } from './enemies/Thresher';
 import { WOLF_RUN_ANIM } from './enemies/Wolf';
 
 /** Row of each facing in a character sheet. Each row has 3 frames: stand, step A, step B. */
@@ -143,6 +145,18 @@ export function createAnimations(scene: Phaser.Scene): void {
     frameRate: 9,
     repeat: -1,
   });
+
+  for (const [key, texture, start, end, frameRate] of [
+    [THRESHER_RUN_ANIM, TextureKey.Thresher, 2, 5, 9],
+    [ROOTLING_RUN_ANIM, TextureKey.Rootling, 1, 4, 11],
+    [ROOTLING_DIG_ANIM, TextureKey.Rootling, 5, 8, 12],
+  ] as const)
+    scene.anims.create({
+      key,
+      frames: scene.anims.generateFrameNumbers(texture, { start, end }),
+      frameRate,
+      repeat: -1,
+    });
 
   scene.anims.create({
     key: WOLF_RUN_ANIM,

@@ -72,7 +72,7 @@ The Kindlers kept it. It eats light — which is exactly why it was useful to th
 exactly why it comes for a full vessel.
 
 The records call it **Ashling**. A thing the size of a village, and its keepers gave it a pet
-name. Use that. Find the name carved somewhere in Region 5 long before the player learns
+name. Use that. Find the name carved somewhere in Region 3 long before the player learns
 what it belongs to.
 
 ---
@@ -99,7 +99,7 @@ A mote is always **two things at once**:
 - **A tool.** It changes how you fight or move.
 - **A key.** It opens a kind of obstacle — and that obstacle gets retrofitted into regions
   the player already walked through, so the old world reopens every time they grow. This is
-  Pokémon's badge-and-HM loop and it is the cheapest way to make seven regions feel like
+  Pokémon's badge-and-HM loop and it is the cheapest way to make five regions feel like
   fifteen.
 
 The mote list **is** the badge case. It is the collection hook, the progress bar, and the
@@ -132,20 +132,36 @@ good and let levels be a floor check instead.
 
 ## 4. Regions
 
-Seven, escalating from pastoral to mythic. Each is a place the Whisperroot surfaces, and each
-is more wrong than the last. Three exist.
+Five, each a **main place with several areas around it**, escalating from pastoral to mythic.
+Each is somewhere the Whisperroot surfaces, and each is more wrong than the last. The first is
+built. The second has its first area. [regions.ts](../src/data/regions.ts) holds the grouping.
 
-| #   | Region                    | Feel                                                                                                                                                                             | Mote                                                 | Status |
-| --- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------ |
-| 1   | **Willowbrook**           | Pastoral. Home. Nothing is wrong here yet.                                                                                                                                       | —                                                    | Built  |
-| 2   | **Whispering Woods**      | First wrongness. Animals behaving like they're being told to.                                                                                                                    | —                                                    | Built  |
-| 3   | **Whisperroot Hollow**    | Underground. You see the roots for the first time, and they are breathing.                                                                                                       | **Light Orb**                                        | Built  |
-| 4   | **The Drowned Steps**     | A flooded stone stairway going down further than it should. The roots run _through_ the masonry — which means somebody built here on purpose. First proof you are not the first. | Something that parts or stills water                 | —      |
-| 5   | **Cinderfen**             | A burned region where nothing has rotted. Everything is still standing, and all of it is black. A dragon was kept here. Its name is carved on the kennel wall.                   | Something that survives or redirects fire            | —      |
-| 6   | **The Lantern Sepulchre** | The Kindlers' buried city, lit from inside by its own dead. They greet you. They have been expecting a recruit. **This is where the player works out the twist.**                | Something taken off a thing that used to be a person | —      |
-| 7   | **The Heartwood**         | Daylight, open sky, the largest living thing in the world — and the player already knows exactly how this ends, because they played it in the first five minutes.                | —                                                    | —      |
+| #   | Region                    | Main place and areas                                                                                                                                                                                | Mote                                                 | Status           |
+| --- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------- |
+| 1   | **Willowbrook**           | The village. Around it, **Whispering Woods** (animals behaving like they're being told to), **Whisperroot Hollow** under them, and the **Glade** above. Home, until you look at it properly.        | **Light Orb**                                        | Built            |
+| 2   | **The Drowned Steps**     | A flooded stone stairway going down further than it should, with the roots running _through_ the masonry. Reached through **the Redwash**, a drowned guild road. First proof you are not the first. | Something that parts or stills water                 | The Redwash only |
+| 3   | **Cinderfen**             | A burned region where nothing has rotted. Everything is still standing, and all of it is black. A dragon was kept here. Its name is carved on the kennel wall.                                      | Something that survives or redirects fire            | —                |
+| 4   | **The Lantern Sepulchre** | The Kindlers' buried city, lit from inside by its own dead. They greet you. They have been expecting a recruit. **This is where the player works out the twist.**                                   | Something taken off a thing that used to be a person | —                |
+| 5   | **The Heartwood**         | Daylight, open sky, the largest living thing in the world — and the player already knows exactly how this ends, because they watched it in the first five minutes.                                  | —                                                    | —                |
 
-The template, which is what makes region eight affordable:
+### Great roots
+
+Where a great root breaks the surface alive, the ground around it is ordinary. Where one is cut,
+it isn't. Willowbrook has had two. The one in the **Hollow** was cut so long ago that it has gone
+to stone: the slimes, the wolves and the Mire Heart are all what grew up around it. The one in the
+**Glade** is alive when the player first sees it, and they watch it broken. Its light takes about
+a minute to drain, and then the two look the same. They are roots, never trees. The Heartwood is
+the only tree.
+
+### What the Redwash tells the player
+
+In order, and never more than this: there was a contract like yours fifty years ago, word for
+word, not signed by Rowan. Something older than the guild carved a person with light running out
+of their hands. The man in grey empties lamps and shuts them carefully afterwards. The stairs were
+built around the roots, and there is a light on at the bottom. Rowan explains the contract away,
+and Hessa remembers a boy who glowed.
+
+The template, which is what makes the next region affordable:
 
 > **new area → a new enemy asking a new question → a boss → a mote that is also a key → old
 > regions reopen**
@@ -179,14 +195,16 @@ new creature communicates its own threat level before it moves.
 
 ### Starters
 
+Ordinary creatures give no warning before they attack. Bosses always do, on the ground.
+
 | Enemy               | Family        | The question it asks                                                                                                                  |
 | ------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| **Slime**           | Feral         | Can you wait? (Telegraphed lunge, punishes impatience.) — built                                                                       |
+| **Slime**           | Feral         | Can you keep your distance? (Hops without warning, then has to gather itself.) — built                                                |
 | **Wolf**            | Feral         | Can you keep moving? (Leap, punishes standing still.) — built                                                                         |
 | **Mire Heart**      | Lumen-touched | Can you fight in the dark? — built                                                                                                    |
-| **Thresher**        | Feral         | Can you fight something that doesn't flinch? Ignores knockback, so kiting stops working.                                              |
+| **Thresher**        | Feral         | Can you fight something that doesn't flinch? Ignores knockback, so kiting stops working. Asleep in the mud until woken. — built       |
 | **Wisp-hound**      | Lumen-touched | Can you fight something faster than you? Only vulnerable right after it lunges.                                                       |
-| **Rootling**        | Lumen-touched | Can you prioritise? Harmless alone; it is digging, and if you let it finish it wakes the others.                                      |
+| **Rootling**        | Lumen-touched | Can you prioritise? Harmless alone; it is digging, and if you let it finish it wakes the others. — built                              |
 | **Husk-bearer**     | Lumen-touched | Can you give up your light? Shielded until you spend a mote on it. Makes the resource a tactical choice, not a key.                   |
 | **Choirman**        | Lumen-touched | Will you kill something that talks to you politely? A walking Kindler. It greets you by the name of a recruit six hundred years dead. |
 | **Cinder-wyrmling** | Lumen-touched | Can you handle the dragon's shape at a small scale? Teaches Ashling's moveset so the final fight is read, not memorised.              |
@@ -289,17 +307,17 @@ it years before you have to build it.
 **Ashling as a real fight is the single most expensive thing in this document.** Build it last.
 What makes it affordable: an arena rather than a roaming enemy, a big mostly-static sprite with
 scripted phases over real pathfinding, reuse of the existing projectile system, and the
-wyrmlings in Region 5 doing the job of teaching its moves.
+wyrmlings in Region 3 doing the job of teaching its moves.
 
 **Code is not the bottleneck. Art is.** The map generators and the PixelLab pipeline are in
 place, so a region's _tiles and logic_ are a known quantity. Every new creature is a fresh art
 commission, and that is the thing that will actually set the pace. Budget enemies, not features.
 
-**The warning worth taking seriously:** seven regions is a long project for two people, and the
-most common way this exact project dies is at region four with nothing shippable. So:
+**The warning worth taking seriously:** five regions is a long project for two people, and the
+most common way this exact project dies is at region two with nothing shippable. So:
 
-> **Make Act 3 a real ending.** Build regions 1–3 to a complete, credits-rolling game — the
-> Hollow, the first mote, a resolution that satisfies. Then extend into regions 4–7 as a second
+> **Make Act 3 a real ending.** Build region 1 to a complete, credits-rolling game — the
+> Hollow, the first mote, a resolution that satisfies. Then extend into regions 2–5 as a second
 > arc.
 
 The prologue makes this painless. A past event promises a larger story without owing the
@@ -325,8 +343,8 @@ Still open:
 1. **Is the Weight just visual, or does it bite?** Prototype in one region before committing.
    A difficulty knob that punishes the player for playing well is easy to get wrong.
 2. **Act 4's mote.** Obstacle first, then the mote that clears it, then where that obstacle
-   gets retrofitted into regions 1–3.
+   gets retrofitted into region 1.
 3. **What the Master is like in person.** Late arrival, so it can wait — but not past the point
    where Rowan starts having to talk about him.
-4. **What is buried under the Whisperroot.** Region 3 hints, Region 6 frightens, and nothing
+4. **What is buried under the Whisperroot.** Region 1 hints, Region 4 frightens, and nothing
    answers it until we know what the second arc is for.

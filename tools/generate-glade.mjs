@@ -208,18 +208,42 @@ const trees = [
   [26, 17, 1],
   [35, 20, 2],
   [10, 21, 1],
-  [20, 10, 2],
+  // Beside the great root, not in front of it.
+  [23, 10, 2],
 ];
 for (const [x, y, id] of trees) {
   obstacles[y][x] = obstacles[y][x + 1] = T.WALL;
   objects.rect('snag-' + id, 'landmark', x, y, 2, 1);
   c.ellipse((x + 1) * 16, y * 16 + 8, 25, 10, '#464c55');
 }
+// The guild's old road north, into the Redwash. It has its own seed, so nothing above it moved.
+const north = seededRandom(77),
+  road = 28 * 16;
+for (let y = 0; y < 128; y++) {
+  const middle = road + Math.round(5 * Math.sin(y / 17)),
+    half = y < 74 ? 22 : 22 - (y - 74) * 0.42;
+  for (let dx = -30; dx <= 30; dx++) {
+    const edge = Math.abs(dx) - half + north() * 6;
+    if (edge > 0) continue;
+    // Red at the far end. Whatever is up there has been running down the ruts.
+    const red = north() * 90 > y + Math.abs(dx);
+    const worn = Math.abs(dx) < half - 7;
+    const tones = red
+      ? ['#5c3036', '#6b373a', '#4d292f']
+      : worn
+        ? ['#787572', '#827e79', '#6f6c6b']
+        : ['#626a70', '#687174', '#5b646a'];
+    c.set(middle + dx, y, tones[Math.floor(north() * 3)]);
+  }
+}
+for (let y = 0; y < 4; y++) for (const x of [27, 28]) obstacles[y][x] = T.EMPTY;
 c.save('public/assets/maps/glade-aftermath.png');
 // Everything the incident needs, in both versions, so the clearing does not move when the
 // wood dies: the ambush markers in the living glade line up with the arena in the dead one.
 function trail(objects) {
   objects.point('from-village', 'spawn', 19.5, 21.5);
+  // Back down from the Redwash. Clear of the northern trees in both versions.
+  objects.point('from-redwash', 'spawn', 27.5, 5.5);
   objects.rect('to-village', 'exit', 19, H - 1, 2, 1, {
     targetMap: 'willowbrook',
     targetSpawn: 'from-glade',
@@ -235,6 +259,11 @@ function trail(objects) {
 // The roots occupy the same ground before and after the blast.
 obstacles[7].fill(T.WALL, 16, 20);
 trail(objects);
+// The way on opens only once the wood has died. MAP_REQUIRES decides when it may be taken.
+objects.rect('to-redwash', 'exit', 27, 0, 2, 0.7, {
+  targetMap: 'redwash',
+  targetSpawn: 'from-glade',
+});
 // Only the dead wood has a boss in it. The arena is the clearing it rose in.
 objects.rect('boss-arena', 'zone', 13, 11, 14, 9);
 objects.point('The Ashen Howl', 'enemy', 19.5, 15.5, { enemyId: 'ashen-howl' });
@@ -273,6 +302,8 @@ for (let y = 5; y < H; y += 2) {
 }
 for (let x = 1; x < W - 2; x += 2) if (x !== 19) oak(x, H - 2, 2);
 trail(grove);
+// The road north is overgrown until the wood dies.
+for (let y = 0; y < 4; y++) for (const x of [27, 28]) obstacles[y][x] = T.WALL;
 writeMap('ashen-glade', {
   ground: meadow,
   obstacles,

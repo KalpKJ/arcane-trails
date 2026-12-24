@@ -44,6 +44,8 @@ interface ItemBase {
    * tinted with `tint`, which is what the items drawn before this art existed still use.
    */
   icon?: string;
+  /** Worn: silt no longer drags at the feet. */
+  sureFooted?: boolean;
   /** Icon colour for items with no artwork of their own. */
   tint: number;
 }
@@ -278,6 +280,16 @@ export const ITEMS = defineItems({
     bonus: { moveSpeed: 0.04 },
     tint: 0x65a388,
   },
+  'fen-waders': {
+    kind: 'equipment',
+    slot: 'boots',
+    name: 'Lamplighter’s Waders',
+    description: 'Waxed for the red road. Silt lets go of them.',
+    icon: 'item-fen-waders',
+    bonus: { defense: 1, moveSpeed: 0.08 },
+    sureFooted: true,
+    tint: 0x5a4632,
+  },
   'hand-wraps': {
     kind: 'equipment',
     name: 'Hand Wraps',
@@ -408,6 +420,20 @@ export const ITEMS = defineItems({
     icon: 'item-ash-claw',
     tint: 0xc2bcce,
   },
+  'thresher-tusk': {
+    kind: 'material',
+    name: 'Thresher Tusk',
+    description: 'As long as a forearm. The blood on it is not the thresher’s.',
+    icon: 'item-thresher-tusk',
+    tint: 0xe8dcc0,
+  },
+  'root-heart': {
+    kind: 'material',
+    name: 'Root Heart',
+    description: 'What a rootling has instead of one. It is still ticking.',
+    icon: 'item-root-heart',
+    tint: 0x60ffdb,
+  },
   'lumen-shard': {
     kind: 'material',
     name: 'Lumen Shard',
@@ -450,10 +476,25 @@ export const ITEMS = defineItems({
     icon: 'item-root-shard',
     tint: 0xc15cff,
   },
+  'old-contract': {
+    kind: 'key',
+    name: 'Fifty-Year-Old Contract',
+    description: 'Five slimes, east road. Somebody else’s name, and somebody else’s signature.',
+    icon: 'item-old-contract',
+    tint: 0xe0cfa0,
+  },
+  'cup-rubbing': {
+    kind: 'key',
+    name: 'Rubbing of the Stone',
+    description: 'A person with their hands held out, and light running over the edges of them.',
+    icon: 'item-cup-rubbing',
+    tint: 0xc9bfa4,
+  },
   'grey-thread': {
     kind: 'key',
     name: 'Grey Thread',
-    description: 'Caught on the stump. Good wool, and nobody in Willowbrook wears grey.',
+    description:
+      'Caught on a stake in the Redwash. Good wool, and nobody in Willowbrook wears grey.',
     icon: 'item-grey-thread',
     tint: 0x9a9088,
   },

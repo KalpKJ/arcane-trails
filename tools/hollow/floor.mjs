@@ -17,8 +17,8 @@ const MOSS = 18,
 export const hollowMap = () =>
   JSON.parse(readFileSync('public/assets/maps/whisperroot-hollow.tmj', 'utf8'));
 
-/** Where the Mire Heart sits. Its roots are painted outward from here. */
-const HEART = { x: 18 * 16 + 8, y: 11 * 16 + 8 };
+/** Where the dead root stands. What is left of it is painted outward from here. */
+const HEART = { x: 18 * 16, y: 8 * 16 };
 
 const stone = palette('1a1727 211d31 28243b 2f2b46 373152 403a5e');
 const faceRock = palette('0e0c18 151222 1c1830 241f3c 2d2748 37304f');
@@ -185,12 +185,12 @@ export function floor(map) {
     }
   }
 
-  // --- The Mire Heart's roots, reaching out across its arena --------------------------------
+  // --- The dead root, still reaching out across the arena --------------------------------
   // They say whose room this is before anything moves, and they thin out down the throat.
   const veins = 13;
   for (let i = 0; i < veins; i++) {
     const angle = (i / veins) * Math.PI * 2 + random() * 0.4;
-    vein(c, HEART.x, HEART.y, angle, 70 + n(130), random, (x, y) => !rock(x >> 4, y >> 4));
+    vein(c, HEART.x, HEART.y, angle, 90 + n(150), random, (x, y) => !rock(x >> 4, y >> 4));
   }
   for (const [x, y, a] of [
     [288, 250, Math.PI / 2],
@@ -260,7 +260,5 @@ function vein(c, x, y, angle, length, random, free) {
     const tone = root[Math.min(3, Math.floor((i / length) * 3))];
     c.rect(u, v, thick, thick, tone);
     if (random() < 0.3) c.set(u, v - 1, '#5d4452');
-    // The guild's light is still in them somewhere, very faintly.
-    if (random() < 0.045) c.set(u + 1, v, '#2f6f68');
   }
 }

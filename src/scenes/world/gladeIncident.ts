@@ -27,6 +27,8 @@ const CURSE = [0xf480da, 0x9136ad, 0x311934];
 /** How many wolves the ambush sends. The last one to fall is the one that gets up. */
 const WOLVES = 2;
 const ASH = 0xc3c9e6;
+/** How long a cut root takes to go out. */
+const FADE_MS = 60_000;
 type Stage = 'none' | 'charging' | 'ambush' | 'shattering' | 'rising' | 'boss';
 /** Feet of the figure in his 62px frame, and the height he holds the spell at. */
 const FIGURE_FEET = 52 / 62;
@@ -45,6 +47,7 @@ export class GladeIncident {
   private figure?: Phaser.GameObjects.Sprite;
   private crown?: Phaser.GameObjects.Image;
   private orb?: Phaser.GameObjects.Image;
+  private light?: Phaser.GameObjects.Image;
   /** 0 to 1: how much of the spell is ready. Rises as the wolves fall. */
   private charge = 0;
   constructor(
@@ -70,10 +73,7 @@ export class GladeIncident {
       if (this.state.quests.status('the-ashen-glade') === 'active') this.confront();
       return;
     }
-    this.scene.add
-      .image(this.roots.x, this.roots.y, 'root-stump')
-      .setOrigin(0.5, 1)
-      .setDepth(this.roots.y);
+    this.fade();
     const risen = this.state.flags.has(GLADE_RISEN_FLAG);
     const fallen = this.state.fallenWolves;
     // The first kill records a position too, but only the final wolf can rise.
@@ -96,12 +96,73 @@ export class GladeIncident {
     });
   }
 
+  private root(state: string) {
+    // A few rows of every picture are loose earth, which belongs on the ground in front.
+    const { x, y } = this.roots;
+    return this.scene.add
+      .image(x, y + 6, state)
+      .setOrigin(0.5, 1)
+      .setDepth(y);
+  }
+
+  /** What a great root is like when nothing is wrong with it. */
+  private blossom() {
+    const { x, y } = this.roots;
+    for (let i = 0; i < 16; i++) {
+      const petal = this.scene.add
+        .rectangle(0, 0, 2, 2, [0xf6d9e6, 0xffffff, 0x9ffbe6][i % 3])
+        .setDepth(y + 40);
+      const from = Phaser.Math.Between(-70, 70);
+      this.scene.tweens.add({
+        targets: petal,
+        x: { from: x + from, to: x + from + Phaser.Math.Between(14, 34) },
+        y: { from: y - Phaser.Math.Between(40, 100), to: y + Phaser.Math.Between(4, 26) },
+        alpha: { from: 1, to: 0 },
+        duration: Phaser.Math.Between(3200, 5600),
+        delay: i * 330,
+        repeat: -1,
+      });
+    }
+  }
+
+  /**
+   * The root after it was broken. The light left in it drains away over the fight, until it is
+   * as grey as the one in the Hollow. It is already gone for anyone who comes back later.
+   */
+  private fade() {
+    this.root('root-spent');
+    const risen = this.state.flags.has(GLADE_RISEN_FLAG);
+    if (risen && !this.boss) return;
+    const { x, y } = this.roots;
+    const strength = risen ? 0.5 : 1;
+    const cut = this.root('root-cut').setAlpha(strength);
+    const glow = this.scene.add
+      .image(x, y - 46, TextureKey.LightGlow)
+      .setTint(0x60ffdb)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setScale(1.1, 0.7)
+      .setAlpha(0.3 * strength)
+      .setDepth(y + 1);
+    this.scene.tweens.add({
+      targets: [cut, glow],
+      alpha: 0,
+      duration: FADE_MS * strength,
+      ease: 'Sine.easeIn',
+      onComplete: () => {
+        cut.destroy();
+        glow.destroy();
+      },
+    });
+  }
+
   /** The living forest, with the figure at the roots. */
   private confront() {
     const { scene, hooks, roots, state } = this;
     const { x, y } = roots;
     this.stage = 'charging';
-    this.crown = scene.add.image(x, y, 'root-crown').setOrigin(0.5, 1).setDepth(y);
+    this.crown = this.root('root-living');
+    this.light = this.root('root-living-light').setBlendMode(Phaser.BlendModes.ADD);
+    this.blossom();
     this.figure = scene.add
       .sprite(x - 40, y + 4, TextureKey.GreyFigureChannel, 0)
       .setOrigin(0.5, FIGURE_FEET)
@@ -221,7 +282,9 @@ export class GladeIncident {
     hooks.shake(620, 0.014);
     hooks.burst(x, y - 24, CURSE, 45);
     scene.cameras.main.flash(290, 255, 197, 221);
-    crown.setTexture('root-stump');
+    crown.setTexture('root-cut');
+    this.light?.destroy();
+    this.light = undefined;
     for (let i = 0; i < 24; i++) {
       const chip = scene.add
         .rectangle(x, y - 30, 3 + (i % 5), 6 + (i % 9), i % 3 ? 0x784042 : 0xf98ada)
@@ -289,6 +352,8 @@ export class GladeIncident {
 
   /** The spell in his hands, swelling with every wolf. Runs through the cutscenes too. */
   pulse(time: number) {
+    // The root breathes, slowly. The spell in front of it does not.
+    this.light?.setAlpha(0.45 + 0.4 * Math.sin(time / 900));
     if (!this.orb) return;
     const beat = 0.05 * Math.sin(time / 90) + 0.03 * Math.sin(time / 37);
     this.orb.setScale(0.1 + 0.32 * this.charge + beat * this.charge).setAlpha(0.55 + beat * 3);

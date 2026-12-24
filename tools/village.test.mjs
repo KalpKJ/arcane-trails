@@ -77,5 +77,10 @@ it('keeps both glade layouts aligned and dead trees exclusive to the aftermath',
   for (const tree of trees(after))
     expect(trees(before)).toContainEqual(expect.objectContaining({ x: tree.x, y: tree.y }));
   for (let y = 0; y < 26; y++)
-    for (let x = 0; x < 40; x++) expect(before.blocked(x, y)).toEqual(after.blocked(x, y));
+    for (let x = 0; x < 40; x++) {
+      // The one difference: the old road north shows once the trees over it are dead.
+      const road = y < 4 && (x === 27 || x === 28);
+      expect(before.blocked(x, y)).toEqual(road || after.blocked(x, y));
+      if (road) expect(after.blocked(x, y)).toBe(false);
+    }
 });

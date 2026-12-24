@@ -1,5 +1,4 @@
-import { lane } from './telegraph';
-import { staggerFactor, rushLength } from '../../systems/combatMotion';
+import { staggerFactor } from '../../systems/combatMotion';
 import Phaser from 'phaser';
 import type { EnemyDef } from '../../data/enemies';
 import { Health } from '../../systems/Health';
@@ -8,12 +7,21 @@ import { normalize, type Vec2 } from '../../utils/vector';
 export const EnemyEvent = {
   /** (enemy: Enemy) */
   Died: 'died',
+  /** (enemy: Enemy) - it has called whatever is sleeping nearby. */
+  Called: 'called',
 } as const;
 
 const HIT_FLASH_MS = 90;
 const HURT_MS = 180;
 /** How far an enemy may wander from its spawn before drifting back. */
 const HOME_RADIUS = 48;
+/** How long a creature that was called stays on the hunt, whatever the distance. */
+const ROUSED_MS = 9000;
+
+/** A rest that is never quite the same length, so the next attack cannot be counted in. */
+export function uneven(ms: number): number {
+  return ms * Phaser.Math.FloatBetween(0.75, 1.3);
+}
 
 /**
  * Shared behaviour for every enemy: health, getting hit, dying, respawning and idle wandering.
@@ -26,13 +34,12 @@ export abstract class Enemy<D extends EnemyDef = EnemyDef> extends Phaser.Physic
   readonly home: Vec2;
 
   private dead = false;
-  private warning?: Phaser.GameObjects.Graphics;
-  private lockedAim?: Vec2;
   private recoil: Vec2 = { x: 0, y: 0 };
   private hurtUntil = 0;
   private wasHurt = false;
   private wanderUntil = 0;
   private chasing = false;
+  private rousedUntil = 0;
 
   protected constructor(
     scene: Phaser.Scene,
@@ -85,7 +92,6 @@ export abstract class Enemy<D extends EnemyDef = EnemyDef> extends Phaser.Physic
   takeHit(time: number, damage: number, source: Vec2, knockback: number): boolean {
     if (this.dead || time < this.hurtUntil) return false;
 
-    this.cancelRush();
     this.health.damage(damage);
     this.flashWhite();
 
@@ -112,13 +118,13 @@ export abstract class Enemy<D extends EnemyDef = EnemyDef> extends Phaser.Physic
 
   /** Bring the enemy back at its spawn point with full health. */
   respawn(time: number): void {
-    this.cancelRush();
     this.setAngle(0);
     this.health.reset();
     this.dead = false;
     this.hurtUntil = 0;
     this.wasHurt = false;
     this.chasing = false;
+    this.rousedUntil = 0;
     this.enableBody(true, this.home.x, this.home.y, true, true);
     this.setTintMode(Phaser.TintModes.MULTIPLY).clearTint().setScale(1).setAlpha(0);
     this.scene.tweens.add({ targets: this, alpha: 1, duration: 400 });
@@ -126,37 +132,21 @@ export abstract class Enemy<D extends EnemyDef = EnemyDef> extends Phaser.Physic
     this.onRespawn(time);
   }
 
-  /** Ordinary enemies track for the first part of the wind-up, then commit.
-   * Mark the actual foot-level corridor. The final third is a sidestep window. */
-  protected aimRush(target: Vec2 | null, progress: number, speed: number, ms: number) {
-    if (!target) return;
-    if (!this.lockedAim || progress < 0.65) {
-      const direction = normalize({
-        x: target.x - this.body.center.x,
-        y: target.y - this.body.center.y,
-      });
-      if (direction.x || direction.y) this.lockedAim = direction;
-    }
-    const aim = this.lockedAim;
-    if (!aim) return;
-    this.setFlipX(aim.x < 0);
-    const g = (this.warning ??= this.scene.add.graphics().setDepth(9));
-    g.setPosition(this.body.center.x, this.body.center.y).setRotation(Math.atan2(aim.y, aim.x));
-    lane(g, rushLength(speed, ms), this.body.width, Math.max(0, Math.min(1, progress)));
+  /**
+   * Throws the body at where the target is standing now. Nothing announces it: ordinary
+   * creatures are read by how near they are and how long since the last one. Only bosses warn.
+   */
+  protected rush(target: Vec2, speed: number): void {
+    const { x, y } = this.body.center;
+    const aim = normalize({ x: target.x - x, y: target.y - y });
+    this.setFlipX(aim.x < 0).setVelocity(aim.x * speed, aim.y * speed);
   }
-  protected launchRush(speed: number) {
-    const dir = this.lockedAim;
-    this.cancelRush();
-    if (dir) this.setVelocity(dir.x * speed, dir.y * speed);
-  }
-  protected cancelRush() {
-    this.lockedAim = undefined;
-    this.warning?.clear();
-  }
-  override destroy(fromScene?: boolean) {
-    if (!this.scene) return;
-    this.warning?.destroy();
-    super.destroy(fromScene);
+
+  /** Woken by something else: comes for the player from further off than it would notice them. */
+  rouse(time: number): void {
+    if (this.dead) return;
+    this.rousedUntil = time + ROUSED_MS;
+    this.chasing = true;
   }
 
   /** AI for one frame. Not called while the enemy is dead or reeling from a hit. */
@@ -180,7 +170,9 @@ export abstract class Enemy<D extends EnemyDef = EnemyDef> extends Phaser.Physic
       return false;
     }
     const distance = Phaser.Math.Distance.BetweenPoints(this, target);
-    this.chasing = distance < (this.chasing ? this.def.leashRange : this.def.aggroRange);
+    this.chasing =
+      this.scene.time.now < this.rousedUntil ||
+      distance < (this.chasing ? this.def.leashRange : this.def.aggroRange);
     return this.chasing;
   }
 
@@ -210,10 +202,6 @@ export abstract class Enemy<D extends EnemyDef = EnemyDef> extends Phaser.Physic
     this.setTintMode(Phaser.TintModes.FILL).setTint(0xffffff);
     this.scene.time.delayedCall(HIT_FLASH_MS, () => {
       this.setTintMode(Phaser.TintModes.MULTIPLY).clearTint();
-      this.onFlashEnded();
     });
   }
-
-  /** Re-apply any state tint (e.g. a wind-up glow) after the hit flash clears it. */
-  protected onFlashEnded(): void {}
 }

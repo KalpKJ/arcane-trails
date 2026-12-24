@@ -115,7 +115,7 @@ voice in the prologue, and is never named.
 
 **Not built yet:**
 
-- Regions 4–7, and every enemy past the first three
+- Regions 3–5, and most of region 2 (only the Redwash is built)
 - Any ending
 
 ## 5. How we work
