@@ -12,24 +12,30 @@ export type NpcId =
   | 'child-girl'
   | 'porter'
   | 'weaver'
-  | 'gardener'
   | 'woodsman';
 
 /** One step of a quest. Steps are completed in order. */
 export type Objective =
   | { type: 'reach'; zone: string; text: string }
   | { type: 'kill'; enemyId: EnemyId; count: number; text: string }
-  | { type: 'talk'; npcId: NpcId; text: string };
+  /** Counted from the bag, not from kills. While it is open, `from` always drops one. */
+  | { type: 'collect'; itemId: ItemId; from: EnemyId; count: number; text: string }
+  /** `hands` is taken out of the bag when the conversation closes. */
+  | { type: 'talk'; npcId: NpcId; text: string; hands?: { itemId: ItemId; count: number } };
 
 export interface QuestDef {
   id: string;
   name: string;
+  /** A favour rather than a contract: it can run alongside one, and never blocks the story. */
+  side?: boolean;
   objectives: Objective[];
   rewards: {
     gold: number;
     xp: number;
     /** Item given on completion, chosen by class so it is always usable. */
     item?: Record<ClassId, ItemId>;
+    /** Given to either class, on top of `item`. */
+    extras?: ItemId[];
     /** Teaches the class ability (Fireball / Piercing Arrow), which is locked until then. */
     unlocksAbility?: boolean;
   };
@@ -45,10 +51,21 @@ export const QUESTS = defineQuests({
   'slime-bounty': {
     name: 'Guild Bounty: Slimes',
     objectives: [
-      { type: 'kill', enemyId: 'slime', count: 5, text: 'Defeat Forest Slimes' },
-      { type: 'talk', npcId: 'guildmaster', text: 'Report to Rowan in the Guild Hall' },
+      {
+        type: 'collect',
+        itemId: 'slime-core',
+        from: 'slime',
+        count: 5,
+        text: 'Collect Slime Cores',
+      },
+      {
+        type: 'talk',
+        npcId: 'guildmaster',
+        text: 'Bring the cores to Rowan',
+        hands: { itemId: 'slime-core', count: 5 },
+      },
     ],
-    // The trial contract. Turning it in is where Rowan teaches you your ability, and it is
+    // The gold is Rowan buying the cores, at six apiece. Turning it in is where Rowan teaches you your ability, and it is
     // the first thing in the game the player earns rather than starts with.
     rewards: { gold: 30, xp: 15, unlocksAbility: true },
   },
@@ -92,6 +109,26 @@ export const QUESTS = defineQuests({
       xp: 150,
       item: { arcanist: 'ashen-mantle', hunter: 'ashen-mantle' },
     },
+  },
+  'elins-elixirs': {
+    name: 'Something for the Pot',
+    side: true,
+    objectives: [
+      {
+        type: 'collect',
+        itemId: 'slime-core',
+        from: 'slime',
+        count: 4,
+        text: 'Collect Slime Cores for Elin',
+      },
+      {
+        type: 'talk',
+        npcId: 'herbalist',
+        text: 'Take the cores to Elin’s shop',
+        hands: { itemId: 'slime-core', count: 4 },
+      },
+    ],
+    rewards: { gold: 35, xp: 25, extras: ['slime-elixir', 'slime-elixir'] },
   },
 });
 

@@ -1,8 +1,9 @@
 import { TextureKey } from '../assets';
+import { RECRUIT_FLAG } from './classes';
 import type { QuestLog, QuestStatus } from '../systems/QuestLog';
 import type { EnemyId } from './enemies';
 import type { ItemId } from './items';
-import type { NpcId, QuestId } from './quests';
+import { QUESTS, type NpcId, type QuestId } from './quests';
 
 /**
  * When a dialogue entry applies. 'waiting-on-me' means the quest's current objective is
@@ -14,11 +15,25 @@ export interface DialogueCondition {
 }
 
 export type DialogueAction =
-  { type: 'startQuest'; quest: QuestId } | { type: 'openShop' } | { type: 'setFlag'; flag: string };
+  | { type: 'startQuest'; quest: QuestId }
+  | { type: 'openShop'; shop: ShopId }
+  | { type: 'setFlag'; flag: string }
+  /** Opens class select. Only Rowan does this, once. */
+  | { type: 'chooseClass' };
+
+/** A question at the end of a conversation. Saying yes runs the entry's actions. */
+export interface DialogueChoice {
+  accept: string;
+  decline: string;
+  /** Said if the player declines. */
+  declined: DialogueLine[];
+  /** Run instead of the entry's actions if the player declines. */
+  declineActions?: DialogueAction[];
+}
 
 /**
  * Set when the player reports back to Mira. Elin is placed in the Hollow until it is set and
- * beside Mira afterwards, so she walks home instead of standing in a cave saying she is about
+ * behind the counter of her shop afterwards, so she walks home instead of standing in a cave saying she is about
  * to. Keyed on the report rather than on finding her, so she is never home before the news is.
  */
 export const ELIN_HOME = 'elin-home';
@@ -32,7 +47,7 @@ export const GLADE_CALLED = 'glade:called';
 /**
  * Whether a placement of an NPC exists right now. A character can be listed in more than one
  * map and appear only in the one the story has reached: Elin waits in the Hollow until she is
- * found, then stands in Willowbrook. Map objects carry `needsFlag` / `hiddenByFlag`.
+ * found, then keeps her shop. Map objects carry `needsFlag` / `hiddenByFlag`.
  */
 export function placementVisible(
   flags: ReadonlySet<string>,
@@ -53,9 +68,12 @@ export type DialogueLine = string | { npc: NpcId; text: string };
 
 export interface DialogueEntry {
   when?: DialogueCondition;
+  /** Also needs this story flag to be set. */
+  flag?: string;
   lines: DialogueLine[];
   /** Run after the last line. */
   actions?: DialogueAction[];
+  choice?: DialogueChoice;
 }
 
 export interface NpcDef {
@@ -75,30 +93,27 @@ export interface NpcDef {
    * Elin is trapped past the Mire Heart, so talking to her first would skip the fight.
    */
   unreachableUntilBoss?: EnemyId;
+  /**
+   * Works behind a counter: the band in front of it, in pixels below where they stand, that
+   * a customer can talk from.
+   */
+  counter?: { near: number; far: number };
 }
+
+const DESK = { near: 39, far: 59 };
+const TABLE = { near: 57, far: 84 };
 
 export const NPCS: Record<NpcId, NpcDef> = {
   weaver: {
     id: 'weaver',
     name: 'Nell the Weaver',
     texture: TextureKey.NpcVillager,
+    counter: TABLE,
     dialogue: [
       {
         lines: [
           'I stitched that diamond into every rug in Willowbrook.',
           'You can always find the door if you follow the point.',
-        ],
-      },
-    ],
-  },
-  gardener: {
-    id: 'gardener',
-    name: 'Fern',
-    texture: TextureKey.NpcHerbalist,
-    dialogue: [
-      {
-        lines: [
-          'The mint is for tea. The nettles are for anyone who picks the mint without asking.',
         ],
       },
     ],
@@ -120,6 +135,7 @@ export const NPCS: Record<NpcId, NpcDef> = {
     id: 'guildmaster',
     name: 'Guildmaster Rowan',
     texture: TextureKey.NpcGuildmaster,
+    counter: DESK,
     dialogue: [
       {
         when: { quest: 'the-ashen-glade', status: 'complete' },
@@ -171,8 +187,9 @@ export const NPCS: Record<NpcId, NpcDef> = {
       {
         when: { quest: 'slime-bounty', status: 'waiting-on-me' },
         lines: [
-          'Five, and you walked back. That is more than the last one managed.',
-          'Here is your bounty. And something the guild owes you for it.',
+          'Five cores, and you walked back with them. That is more than the last one managed.',
+          'The guild buys these. Six gold apiece, and no, I will not say what we do with them.',
+          'That is the test passed. So there is something else the guild owes you.',
           'Hold still. This is older than the guild, and it does not like being hurried.',
           'There. That is yours now. It will not come off, so spend it well.',
         ],
@@ -182,17 +199,37 @@ export const NPCS: Record<NpcId, NpcDef> = {
         lines: [
           'East road is yours now - I have posted you for it.',
           'The slimes are thickest in the Whispering Woods. Keep moving and they cannot land on you.',
+          'Bring me the cores. Anyone can say they killed five.',
         ],
       },
       {
         when: { quest: 'slime-bounty', status: 'not-started' },
+        flag: RECRUIT_FLAG,
         lines: [
-          "So you're the one who answered. I had stopped expecting anyone.",
-          "This guild's work was never monsters. We tend the lights along the trails - the",
-          'crystals, where the old roots come up near the surface. Keeps the woods ordinary.',
-          'They have been going out. One a month, then one a week, east along the road.',
-          'And the woods have been getting braver ever since. Slimes on the road now.',
-          'Clear five of them off it and you are guild. That is the whole trial.',
+          'There you are. Up before noon, and dressed. I am choosing to be encouraged.',
+          'You know what this guild does. We tend the lights along the trails, where the old roots come up.',
+          'They have been going out. One a month, then one a week. The woods get braver every time.',
+          'I have taught you the basics of a fair few weapons by now. I need another pair of hands, and I trust yours.',
+          'So I will ask it properly. Are you ready to register as an adventurer?',
+        ],
+        choice: {
+          accept: 'I am ready',
+          decline: 'Not yet',
+          declined: [
+            'Good. The ones who say yes before I have finished asking never last.',
+            'I will be here. I am always here.',
+          ],
+        },
+        actions: [{ type: 'chooseClass' }],
+      },
+      {
+        // Opens by itself as the player comes back from choosing.
+        when: { quest: 'slime-bounty', status: 'not-started' },
+        lines: [
+          'That one. Yes. It sat right in your hands from the first week.',
+          'Now, a test. Everyone gets one, so do not take it to heart.',
+          'Slimes have come up onto the east road, out of the Whispering Woods.',
+          'Put down five and bring me back their cores as proof. I will buy them off you.',
           'I would walk it myself. These legs stopped agreeing to that a long while back.',
         ],
         actions: [{ type: 'startQuest', quest: 'slime-bounty' }],
@@ -259,7 +296,7 @@ export const NPCS: Record<NpcId, NpcDef> = {
         when: { quest: 'missing-herbalist', status: 'not-started' },
         lines: [
           "You're guild now. Then please, I need help, and I have been waiting to ask.",
-          'My teacher Elin went to gather moonleaf in Whispering Woods three days ago.',
+          'Elin keeps the herb shop. She went into Whispering Woods for moonleaf three days ago.',
           "She hasn't come back. Her camp is in the south-east of the woods. Could you look?",
         ],
         actions: [{ type: 'startQuest', quest: 'missing-herbalist' }],
@@ -274,7 +311,10 @@ export const NPCS: Record<NpcId, NpcDef> = {
         actions: [{ type: 'startQuest', quest: 'into-the-hollow' }],
       },
       {
-        lines: ['Elin is resting now. Thank you, truly. Come by any time.'],
+        lines: [
+          'Elin is back behind her counter. She says she is fine. She has dusted it four times.',
+          'Go and see her, if you need anything for the road.',
+        ],
       },
     ],
   },
@@ -283,6 +323,7 @@ export const NPCS: Record<NpcId, NpcDef> = {
     name: 'Elin',
     texture: TextureKey.NpcHerbalist,
     unreachableUntilBoss: 'mire-heart',
+    counter: TABLE,
     dialogue: [
       {
         when: { quest: 'into-the-hollow', status: 'waiting-on-me' },
@@ -301,12 +342,39 @@ export const NPCS: Record<NpcId, NpcDef> = {
         ],
       },
       {
-        // Only reached once she is home: in the Hollow the entries above always match.
+        // From here on she is home: in the Hollow the entries above always match.
+        when: { quest: 'elins-elixirs', status: 'waiting-on-me' },
         lines: [
-          'Still here, and still shaking a little. Thank you for that.',
-          'I have been going over what I saw down there, and it will not sit right.',
-          'Whatever is pulling at the old magic, it was not that creature. It was only feeding.',
+          'Four, and none of them burst. You have careful hands.',
+          'Give me a moment. It has to come off the heat while it is still arguing.',
+          'There. Two for you. Drink one before something large, not after.',
+          'I will keep one back on the shelf from now on.',
         ],
+      },
+      {
+        when: { quest: 'elins-elixirs', status: 'active' },
+        lines: ['Four slime cores, when you have them. The pot can wait. What can I get you?'],
+        actions: [{ type: 'openShop', shop: 'elin' }],
+      },
+      {
+        when: { quest: 'elins-elixirs', status: 'not-started' },
+        lines: [
+          'Oh, it is you. Come in, mind the drying rack. Still here, and only shaking a little.',
+          'It will not sit right with me, what I saw down there. That creature was only feeding.',
+          'So I would like to be useful. There is an elixir I have not brewed in years.',
+          'I need four slime cores for it. Would you bring me some? There is no hurry.',
+        ],
+        choice: {
+          accept: 'I will bring them',
+          decline: 'Just browsing',
+          declined: ['Of course. I have not much in, but have a look.'],
+          declineActions: [{ type: 'openShop', shop: 'elin' }],
+        },
+        actions: [{ type: 'startQuest', quest: 'elins-elixirs' }],
+      },
+      {
+        lines: ['There is not much on the shelf. I only pick what I can carry. Have a look.'],
+        actions: [{ type: 'openShop', shop: 'elin' }],
       },
     ],
   },
@@ -314,10 +382,18 @@ export const NPCS: Record<NpcId, NpcDef> = {
     id: 'merchant',
     name: 'Tobin',
     texture: TextureKey.NpcMerchant,
+    counter: DESK,
     dialogue: [
       {
+        flag: RECRUIT_FLAG,
+        lines: [
+          "Tobin's Supplies! Everything an adventurer needs.",
+          'Which you are not, yet. Go and see Rowan, then come back and I will rob you properly.',
+        ],
+      },
+      {
         lines: ["Tobin's Supplies! Everything an adventurer needs. Have a look."],
-        actions: [{ type: 'openShop' }],
+        actions: [{ type: 'openShop', shop: 'tobin' }],
       },
     ],
   },
@@ -414,11 +490,20 @@ export function isNpcId(value: unknown): value is NpcId {
 }
 
 /** The dialogue an NPC should say right now, based on quest progress. */
-export function pickDialogue(npc: NpcDef, quests: QuestLog): DialogueEntry {
-  const busy = quests.activeQuests().length > 0;
-  const entry = npc.dialogue.find(({ when, actions }) => {
+export function pickDialogue(
+  npc: NpcDef,
+  quests: QuestLog,
+  flags: ReadonlySet<string> = new Set(),
+): DialogueEntry {
+  const busy = quests.activeContracts().length > 0;
+  const entry = npc.dialogue.find(({ when, flag, actions }) => {
+    if (flag && !flags.has(flag)) return false;
     // QuestLog refuses a second contract, so don't let anyone offer one and look ignored.
-    if (busy && actions?.some((action) => action.type === 'startQuest')) return false;
+    if (
+      busy &&
+      actions?.some((action) => action.type === 'startQuest' && !QUESTS[action.quest].side)
+    )
+      return false;
     if (!when) return true;
     if (when.status === 'waiting-on-me') return quests.isWaitingOn(when.quest, npc.id);
     return quests.status(when.quest) === when.status;
@@ -431,8 +516,17 @@ export function pickDialogue(npc: NpcDef, quests: QuestLog): DialogueEntry {
 /** Price of one health potion at Tobin's. */
 export const POTION_PRICE = 15;
 
+export interface StockEntry {
+  id: ItemId;
+  price: number;
+  /** How many there are until the shelf is refilled. Left out, there is always another. */
+  limit?: number;
+  /** Only on the shelf once this quest is done. */
+  after?: QuestId;
+}
+
 /** What Tobin sells, and for how much. Items sell back for half price. */
-export const SHOP_STOCK: { id: ItemId; price: number }[] = [
+export const SHOP_STOCK: StockEntry[] = [
   { id: 'oak-staff', price: 40 },
   { id: 'longbow', price: 40 },
   { id: 'leather-armour', price: 45 },
@@ -444,8 +538,31 @@ export const SHOP_STOCK: { id: ItemId; price: number }[] = [
   { id: 'iron-gauntlets', price: 40 },
 ];
 
-/** Price Tobin pays for an item: half its shop price, or a flat amount if he doesn't stock it. */
+/**
+ * Elin's shelf: a handful, because she only sells what she has picked. It fills up again
+ * whenever the player has been out on the trails. See GameState.shelf.
+ */
+export const HERB_STOCK: StockEntry[] = [
+  { id: 'moonleaf', price: 12, limit: 3 },
+  { id: 'bitterroot', price: 16, limit: 2 },
+  { id: 'slime-elixir', price: 28, limit: 1, after: 'elins-elixirs' },
+];
+
+export interface ShopDef {
+  title: string;
+  stock: StockEntry[];
+  /** Sells health potions, and buys things back. */
+  general: boolean;
+}
+
+export const SHOPS = {
+  tobin: { title: "Tobin's Supplies", stock: SHOP_STOCK, general: true },
+  elin: { title: "Elin's Herbs", stock: HERB_STOCK, general: false },
+} satisfies Record<string, ShopDef>;
+export type ShopId = keyof typeof SHOPS;
+
+/** Price Tobin pays for an item: half its shop price, or a flat amount if nobody stocks it. */
 export function sellPrice(id: ItemId): number {
-  const listed = SHOP_STOCK.find((entry) => entry.id === id);
+  const listed = [...SHOP_STOCK, ...HERB_STOCK].find((entry) => entry.id === id);
   return listed ? Math.floor(listed.price / 2) : 10;
 }

@@ -38,14 +38,14 @@ export const sectionName: Record<Section, string> = {
   ring: 'Rings',
   pants: 'Pants',
   boots: 'Boots',
-  material: 'Materials',
+  material: 'Herbs & loot',
   key: 'Quest items',
 };
 export function groupBag(items: readonly ItemId[]) {
   const sections = new Map<Section, ReturnType<typeof bagStacks>>();
   for (const stack of bagStacks(items)) {
     const item = getItem(stack.id);
-    const section = isEquipment(item) ? item.slot : item.kind;
+    const section = isEquipment(item) ? item.slot : item.kind === 'remedy' ? 'material' : item.kind;
     const group = sections.get(section);
     if (group) group.push(stack);
     else sections.set(section, [stack]);

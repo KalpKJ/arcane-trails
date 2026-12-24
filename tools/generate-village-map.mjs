@@ -124,7 +124,7 @@ for (const [door, id, label] of [
   [guildDoor, 'guild-hall', 'Guild Hall'],
   [shopDoor, 'supplies', 'Tobin’s Supplies'],
   [weaverDoor, 'weavers-house', 'Weaver’s cottage'],
-  [gardenDoor, 'garden-house', 'Garden cottage'],
+  [gardenDoor, 'garden-house', 'Elin’s Herbs'],
 ]) {
   objects.rect(label, 'door', door.x - 0.5, door.y, 2, 2.5, { targetMap: id });
   objects.point('from-' + id, 'spawn', door.x, door.y + 0.5);
@@ -140,13 +140,6 @@ objects.point('Old Hessa', 'npc', 21, 24, { npcId: 'villager', facing: 'right' }
 // gone out and has no idea what she is telling anyone.
 objects.point('Tam', 'npc', 25, 25.5, { npcId: 'child-boy', facing: 'right' });
 objects.point('Bree', 'npc', 30, 25.5, { npcId: 'child-girl', facing: 'left' });
-// Elin, once the news has reached Mira. She stands beside her, which is where someone who has
-// just been carried out of a cave would be.
-objects.point('Elin', 'npc', guildDoor.x + 5, guildDoor.y + 3, {
-  npcId: 'herbalist',
-  facing: 'left',
-  needsFlag: 'elin-home',
-});
 
 writeMap('willowbrook', {
   ground,

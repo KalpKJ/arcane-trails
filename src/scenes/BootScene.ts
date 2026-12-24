@@ -20,6 +20,7 @@ const CHAR_FRAME = GRID.person;
 /** [textureKey, path, frameSize]. Characters are 48x48, enemies 32x32, props 16x16. */
 const SPRITESHEETS: readonly (readonly [string, string, number])[] = [
   [TextureKey.Morning, 'assets/sprites/morning.png', CHAR_FRAME],
+  [TextureKey.PlayerPlain, 'assets/sprites/player-plain.png', CHAR_FRAME],
   [TextureKey.Player, 'assets/sprites/player.png', CHAR_FRAME],
   [TextureKey.PlayerArcanist, 'assets/sprites/player-arcanist.png', CHAR_FRAME],
   [TextureKey.PlayerHunter, 'assets/sprites/player-hunter.png', CHAR_FRAME],
@@ -31,8 +32,7 @@ const SPRITESHEETS: readonly (readonly [string, string, number])[] = [
   [TextureKey.NpcChildBoy, 'assets/sprites/npc-child-boy.png', CHAR_FRAME],
   [TextureKey.NpcChildGirl, 'assets/sprites/npc-child-girl.png', CHAR_FRAME],
   [TextureKey.NpcBram, 'assets/sprites/npc-bram.png', CHAR_FRAME],
-  [TextureKey.GreyFigure, 'assets/sprites/grey-figure.png', CHAR_FRAME],
-  [TextureKey.GreyFigureChop, 'assets/sprites/grey-figure-attack.png', CHAR_FRAME],
+  [TextureKey.GreyFigureChannel, 'assets/sprites/grey-figure-channel.png', 62],
   [TextureKey.NpcChildBoyRun, 'assets/sprites/npc-child-boy-run.png', CHAR_FRAME],
   [TextureKey.NpcChildGirlRun, 'assets/sprites/npc-child-girl-run.png', CHAR_FRAME],
   // Run cycles (8 frames per direction), same 48px frame as the idle sheets.

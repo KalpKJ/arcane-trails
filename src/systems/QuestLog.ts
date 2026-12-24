@@ -1,10 +1,13 @@
 import type { EnemyId } from '../data/enemies';
+import type { ItemId } from '../data/items';
 import { isQuestId, QUESTS, type NpcId, type Objective, type QuestId } from '../data/quests';
 
 /** Something that happened in the world that might advance a quest. */
 export type QuestEvent =
   | { type: 'kill'; enemyId: EnemyId }
   | { type: 'reach'; zone: string }
+  /** How many of an item the bag holds now, rather than how many were just picked up. */
+  | { type: 'collect'; itemId: ItemId; have: number }
   | { type: 'talk'; npcId: NpcId };
 
 export interface QuestProgress {
@@ -53,14 +56,36 @@ export class QuestLog {
     return [...this.quests.entries()].filter(([, p]) => !p.complete).map(([id]) => id);
   }
 
+  /** The story contracts in hand, leaving out favours. At most one, unless a save says otherwise. */
+  activeContracts(): QuestId[] {
+    return this.activeQuests().filter((id) => !QUESTS[id].side);
+  }
+
+  /** Items open objectives are asking for, and which enemy is carrying them. */
+  collecting(): { itemId: ItemId; from: EnemyId }[] {
+    return this.activeQuests().flatMap((id) => {
+      const objective = this.currentObjective(id);
+      return objective?.type === 'collect' ? [objective] : [];
+    });
+  }
+
+  /** How many of an item are spoken for by quests still running, so they are not sold off. */
+  promised(itemId: ItemId): number {
+    return this.activeQuests().reduce((total, id) => {
+      const objective = QUESTS[id].objectives.find((o) => o.type === 'talk' && o.hands);
+      const hands = objective?.type === 'talk' ? objective.hands : undefined;
+      return total + (hands?.itemId === itemId ? hands.count : 0);
+    }, 0);
+  }
+
   /**
    * Starts a quest. Returns false if it was already started or finished, or if another
    * quest is still running: the player carries one contract at a time, so objectives can
-   * never arrive interleaved and out of story order.
+   * never arrive interleaved and out of story order. Favours are exempt.
    */
   start(id: QuestId): boolean {
     if (this.quests.has(id)) return false;
-    if (this.activeQuests().length > 0) return false;
+    if (!QUESTS[id].side && this.activeContracts().length > 0) return false;
     this.quests.set(id, { step: 0, count: 0, complete: false });
     return true;
   }
@@ -73,8 +98,12 @@ export class QuestLog {
       const objective = QUESTS[questId].objectives[progress.step];
       if (!objective || !matches(objective, event)) continue;
 
-      progress.count++;
-      const needed = objective.type === 'kill' ? objective.count : 1;
+      const needed = 'count' in objective ? objective.count : 1;
+      if (event.type === 'collect') {
+        const have = Math.min(event.have, needed);
+        if (have === progress.count) continue;
+        progress.count = have;
+      } else progress.count++;
       if (progress.count < needed) {
         updates.push({ questId, kind: 'progress' });
         continue;
@@ -116,6 +145,8 @@ function matches(objective: Objective, event: QuestEvent): boolean {
   switch (objective.type) {
     case 'kill':
       return event.type === 'kill' && event.enemyId === objective.enemyId;
+    case 'collect':
+      return event.type === 'collect' && event.itemId === objective.itemId;
     case 'reach':
       return event.type === 'reach' && event.zone === objective.zone;
     case 'talk':

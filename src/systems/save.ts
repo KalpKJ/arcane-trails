@@ -45,6 +45,8 @@ export interface SaveData {
   /** Gold left where the player was last defeated, until it is picked up. */
   satchel?: SatchelSave | null;
   fallenWolves?: { x: number; y: number }[];
+  /** Limited stock already bought from Elin. Optional for older saves. */
+  shelf?: Record<string, number>;
   map: MapId;
   /** Spawn point to place the player at when the save is loaded. */
   spawn: string;
@@ -122,6 +124,11 @@ export function parseSave(raw: unknown): SaveData | null {
           p.x <= 640 &&
           p.y <= 416,
       ))
+  )
+    return null;
+  if (
+    raw.shelf !== undefined &&
+    (!isRecord(raw.shelf) || !Object.values(raw.shelf).every(isNumber))
   )
     return null;
   if (!isRecord(equipped)) return null;

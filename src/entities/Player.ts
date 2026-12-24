@@ -4,7 +4,7 @@ import { BODY } from '../data/visuals';
 import Phaser from 'phaser';
 import { SoundKey, TextureKey } from '../assets';
 import { ABILITY_FLAG, type AttackDef, type ClassDef } from '../data/classes';
-import type { ItemId } from '../data/items';
+import { getItem, isRemedy, type EquipmentDef, type ItemId } from '../data/items';
 import { PLAYER } from '../data/player';
 import { Health } from '../systems/Health';
 import type { GameState } from '../state/GameState';
@@ -37,6 +37,8 @@ export const PlayerEvent = {
   LevelUp: 'level-up',
   /** (amount: number) */
   Healed: 'healed',
+  /** (name: string) - a tonic has run its course. */
+  WornOff: 'worn-off',
 } as const;
 
 /** Snapshot for the HUD. */
@@ -54,6 +56,8 @@ export interface PlayerStatus {
   resourceName: string;
   resourceColour: number;
   needsOutfit: boolean;
+  /** No class yet, so no weapon and no action wheel. */
+  recruit: boolean;
   basic: SlotStatus;
   ability: SlotStatus;
   /** Learned utility spell (Light Orb), filled in by the world. */
@@ -71,6 +75,12 @@ export interface SlotStatus {
   active?: boolean;
   /** Not learned yet: the slot is drawn with a lock and the action does nothing. */
   locked?: boolean;
+}
+
+/** What the player is wearing: nightclothes, then their own clothes, then the class's. */
+function outfit(playthrough: GameState): string {
+  if (playthrough.needsOutfit) return TextureKey.Morning;
+  return playthrough.isRecruit ? TextureKey.PlayerPlain : playthrough.classDef.texture;
 }
 
 const AFTERIMAGE_INTERVAL_MS = 35;
@@ -126,13 +136,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     y: number,
     private readonly playthrough: GameState,
   ) {
-    super(
-      scene,
-      x,
-      y,
-      playthrough.needsOutfit ? TextureKey.Morning : playthrough.classDef.texture,
-      0,
-    );
+    super(scene, x, y, outfit(playthrough), 0);
     const state = playthrough;
     // Progression and inventory belong to the playthrough, not this sprite, so they
     // survive changing maps.
@@ -183,7 +187,51 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   private computeStats(): Stats {
-    return computeStats(this.classDef, this.progression.level, this.inventory.equippedItems());
+    return this.statsWith(this.inventory.equippedItems());
+  }
+
+  /** Stats for a loadout, including whatever tonic is still working. */
+  statsWith(items: EquipmentDef[]): Stats {
+    const { tonic } = this.playthrough;
+    return computeStats(this.classDef, this.progression.level, tonic ? [...items, tonic] : items);
+  }
+
+  /** Uses a remedy from the bag. Returns why not, or null if it was used. */
+  useRemedy(id: ItemId): string | null {
+    const item = getItem(id);
+    if (!isRemedy(item)) return `${item.name} is not something you can use`;
+    const { restores, tonic } = item.effect;
+    const { resource } = this.classDef;
+    if (restores && this.mana.current >= this.mana.max) return `Your ${resource.name} is full`;
+    const running = this.playthrough.tonic;
+    if (tonic && running) return `${running.name} is still working`;
+    if (!this.inventory.remove(id)) return null;
+    if (restores) this.mana.add(Math.round(this.mana.max * restores));
+    if (tonic) {
+      this.playthrough.tonic = {
+        name: item.name,
+        bonus: tonic.bonus,
+        leftMs: tonic.seconds * 1000,
+      };
+      this.refreshStats();
+    }
+    this.emit(PlayerEvent.Sound, SoundKey.Potion);
+    return null;
+  }
+
+  private tickTonic(delta: number): void {
+    const { tonic } = this.playthrough;
+    if (!tonic) return;
+    tonic.leftMs -= delta;
+    if (tonic.leftMs > 0) return;
+    this.playthrough.tonic = null;
+    this.refreshStats();
+    this.emit(PlayerEvent.WornOff, tonic.name);
+  }
+
+  face(direction: Direction): void {
+    this.facing = direction;
+    this.play(characterAnim.idle(outfit(this.playthrough), direction));
   }
 
   /** Recalculates stats after level or equipment changes made outside the player. */
@@ -197,6 +245,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.mode === 'dead') return;
 
     this.mana.regenerate(this.classDef.resource.regenPerSecond, delta);
+    this.tickTonic(delta);
     this.castArt.clear();
     if (this.cast && !this.cast.fired && time - this.cast.start >= releaseMs(this.cast.ability))
       this.release(time);
@@ -309,7 +358,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     });
     return {
       needsOutfit: this.playthrough.needsOutfit,
-      className: classDef.name,
+      recruit: this.playthrough.isRecruit,
+      className: this.playthrough.isRecruit ? 'Recruit' : classDef.name,
       level: this.progression.level,
       xpRatio: this.progression.ratio,
       gold: this.inventory.gold,
@@ -335,6 +385,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.playthrough.needsOutfit) {
       this.sprinting = false;
       this.setVelocity(move.x * 72, move.y * 72);
+      return;
+    }
+    if (this.playthrough.isRecruit) {
+      this.sprinting = moving && input.isHeld('sprint');
+      const speed = this.currentStats.moveSpeed * (this.sprinting ? PLAYER.sprintFactor : 1);
+      this.setVelocity(move.x * speed, move.y * speed);
       return;
     }
     if (input.justPressed('potion')) this.drinkPotion(time);
@@ -464,7 +520,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   private updateAnimation(time: number): void {
-    const sheet = this.playthrough.needsOutfit ? TextureKey.Morning : this.classDef.texture;
+    const sheet = outfit(this.playthrough);
     if (this.cast) {
       const { start, direction, ability, attack } = this.cast;
       const age = time - start;

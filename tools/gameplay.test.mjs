@@ -95,6 +95,22 @@ for (const hero of Object.values(CLASSES)) {
       }
     });
 
+    it('signs a recruit on with this class and keeps what they had', () => {
+      const recruit = reload(GameState.newRecruit().toSave());
+      assert.ok(recruit.isRecruit && recruit.needsOutfit);
+      recruit.dress();
+      recruit.inventory.addGold(25);
+      const signed = reload(recruit.enlist(hero.id).toSave());
+      assert.equal(signed.isRecruit, false);
+      assert.equal(signed.needsOutfit, false);
+      assert.equal(signed.classDef.id, hero.id);
+      assert.equal(signed.inventory.gold, recruit.inventory.gold);
+      assert.deepEqual(
+        signed.inventory.toJSON().equipped,
+        GameState.newGame(hero.id).inventory.toJSON().equipped,
+      );
+    });
+
     it('offers each contract in order and preserves progress through a reload after every event', () => {
       let state = GameState.newGame(hero.id);
       state.dress();
@@ -113,7 +129,7 @@ for (const hero of Object.values(CLASSES)) {
         for (const [step, objective] of QUESTS[id].objectives.entries()) {
           for (let n = 0; n < (objective.count ?? 1); n++) {
             assert.deepEqual(state.quests.progress(id), { step, count: n, complete: false });
-            assert.equal(state.quests.notify(objective).length, 1);
+            assert.equal(state.quests.notify({ ...objective, have: n + 1 }).length, 1);
             state = reload(state.toSave());
           }
         }

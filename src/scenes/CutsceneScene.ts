@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { GameState } from '../state/GameState';
 import { PROLOGUE_AUDIO } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { TITLE_MUSIC } from '../data/music';
@@ -161,7 +162,9 @@ export class CutsceneScene extends Phaser.Scene {
     this.cameras.main.fadeOut(FADE_MS, 0, 0, 0);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       getMusic(this.game).play(TITLE_MUSIC);
-      this.scene.start('ClassSelect');
+      // Any existing save is replaced by the first autosave.
+      GameState.set(this.game, GameState.newRecruit());
+      this.scene.start('World', { wakeUp: true });
     });
   }
 }

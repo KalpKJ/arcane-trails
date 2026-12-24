@@ -134,4 +134,14 @@ describe('parseSave', () => {
     expect(restored.inventory.equippedIn('weapon')).toBeNull();
     expect(restored.inventory.items).toContain('oak-staff');
   });
+
+  it('remembers what has been bought off Elin and rejects nonsense', () => {
+    const state = GameState.newGame('hunter');
+    state.shelf = { moonleaf: 2 };
+    const saved = state.toSave();
+    expect(GameState.fromSave(parseSave(saved)!).shelf).toEqual({ moonleaf: 2 });
+    expect(parseSave({ ...saved, shelf: { moonleaf: 'two' } })).toBeNull();
+    delete saved.shelf;
+    expect(GameState.fromSave(parseSave(saved)!).shelf).toEqual({});
+  });
 });

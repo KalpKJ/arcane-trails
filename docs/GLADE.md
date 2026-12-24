@@ -14,13 +14,13 @@ switches the scenery, lighting and music when the roots break.
    [WorldScene](../src/scenes/WorldScene.ts) brings Bram through the door and resumes
    the conversation. Closing it sets `glade:called`, moves Bram into the guild and
    starts [The Ashen Glade](../src/data/quests.ts).
-3. Enter the Glade. [GladeIncident](../src/scenes/world/gladeIncident.ts) pans north
-   to the hooded figure striking the exposed roots. The third blow shatters them.
-   The figure vanishes and the forest fades to grey. The `glade:aftermath` flag
-   selects the dead forest and its music on subsequent visits.
-4. Defeat two wolves in the clearing. Each leaves a body where it fell. A violet
-   trail flows out of the stump and into the second body, which grows into the
-   Ashen Howl. The first body stays in the clearing, even after victory.
+3. Enter the Glade. [GladeIncident](../src/scenes/world/gladeIncident.ts) pans north to the
+   hooded figure, already charging a spell at the great roots. He throws two sparks behind him
+   without looking round, and they become wolves. He is only buying time.
+4. Defeat both wolves in the living forest. The spell swells as each one falls, and neither the
+   player nor a shot can reach him. Then he finishes it, the roots burst and he vanishes. The
+   forest fades to grey and `glade:aftermath` selects the dead version from then on.
+   A violet trail flows out of the stump into the second wolf, which grows into the Ashen Howl.
 5. Defeat the Howl and return to Rowan. The [boss](../src/entities/enemies/AshenHowl.ts)
    circles between attacks. Step behind the pink claw arc, pass through the gap
    in the blue howl wave and move between the paths of the spectral wolves. At
@@ -31,9 +31,12 @@ switches the scenery, lighting and music when the roots break.
 - `fallenWolves` records positions in defeat order. Continuing or dying mid-ambush
   restores only the remaining wolves. The game saves `glade:risen` when the
   transformation finishes, so retries skip it. `boss:ashen-howl` persists victory.
+- Saves made while the wolves were still fought in the dead forest carry on there.
 - Saves from the older three-wolf encounter have no positions. A partial ambush
   restarts with two wolves. Saves already at the revival use the `fallen` marker.
   To replay the entire scene, use a separate save from before reporting to Rowan.
+- `tools/build-grey-figure.py` builds the figure's spell from its PixelLab export and removes
+  the axe he was first drawn with.
 - Run `npm run assets:rootfall` to regenerate both maps and the new sprites.
   [The map generator](../tools/generate-glade.mjs) places the `roots` marker,
   its collision footprint and both wolf markers. [The sprite generator](../tools/generate-rootfall.mjs)

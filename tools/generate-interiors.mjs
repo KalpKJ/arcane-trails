@@ -1,5 +1,7 @@
 // Each room has a baked pixel backdrop and a matching invisible collision layer.
 // Work in design pixels here, snapping solid furniture to the 16px map grid.
+import { existsSync, readFileSync } from 'node:fs';
+import { PNG } from 'pngjs';
 import { PixelCanvas, seededRandom } from './lib/pixel-canvas.mjs';
 import { grid, ObjectLayer, T, writeMap } from './lib/tiled.mjs';
 
@@ -16,8 +18,25 @@ const rooms = [
   ['guild-hall', 'Guild Hall', '#73333a', '#bd5541'],
   ['supplies', 'Tobin’s Supplies', '#245455', '#49887a'],
   ['weavers-house', 'Weaver’s cottage', '#5d375e', '#a75e74'],
-  ['garden-house', 'Garden cottage', '#425b42', '#788748'],
+  ['garden-house', 'Elin’s Herbs', '#425b42', '#788748'],
 ];
+
+/** Draws one of the herbalist's things, reduced the way the item icons are. */
+function stamp(canvas, name, x, y, size) {
+  const own = 'tools/interiors/' + name + '.png';
+  const png = PNG.sync.read(
+    readFileSync(existsSync(own) ? own : 'public/assets/sprites/items/' + name + '.png'),
+  );
+  for (let j = 0; j < size; j++)
+    for (let i = 0; i < size; i++) {
+      const u = Math.floor(((i + 0.5) * png.width) / size),
+        v = Math.floor(((j + 0.5) * png.height) / size);
+      const at = 4 * (v * png.width + u);
+      if (png.data[at + 3] < 128) continue;
+      const hex = [0, 1, 2].map((k) => png.data[at + k].toString(16).padStart(2, '0')).join('');
+      canvas.set(x + i, y + j, '#' + hex);
+    }
+}
 
 for (const [id, name, dark, bright] of rooms) {
   const c = new PixelCanvas(480, 270),
@@ -155,6 +174,8 @@ for (const [id, name, dark, bright] of rooms) {
     // The desk top is drawn in front of the clerk at runtime.
     solid(192, 112, 96, 16);
     npc(guild ? 'guildmaster' : 'merchant', 240, 89);
+    // In front of the desk: where class select hands the player back.
+    if (guild) objects.point('desk', 'spawn', 14.5, 7.5);
     table(80, 144, 64);
     table(336, 144, 64);
     for (const x of [88, 344]) {
@@ -205,8 +226,25 @@ for (const [id, name, dark, bright] of rooms) {
       npc('weaver', 336, 119);
       for (let j = 0; j < 4; j++) box(194 + j * 20, 53, 14, 19, j % 2 ? bright : dark);
     } else if (id === 'garden-house') {
-      npc('gardener', 192, 150, 'right');
-      for (let x = 208; x <= 288; x += 20) pot(x, 61);
+      // Behind her table, once the news of her has reached Mira.
+      objects.point('Elin', 'npc', 336 / 16 - 0.5, 119 / 16 - 0.5, {
+        npcId: 'herbalist',
+        facing: 'down',
+        needsFlag: 'elin-home',
+      });
+      // Bunches drying along a rail, and the day's work out on the table.
+      beam(188, 34, 104, 4);
+      for (const [i, name] of [
+        'lavender',
+        'marigold',
+        'moonleaf',
+        'lavender',
+        'marigold',
+      ].entries())
+        stamp(c, name, 187 + i * 21, 36, 20);
+      for (let x = 208; x <= 288; x += 20) pot(x, 76);
+      stamp(c, 'mortar', 346, 138, 20);
+      stamp(c, 'jar', 304, 128, 20);
     }
   }
   c.save(out + '/' + id + '.png');

@@ -102,23 +102,28 @@ holds the controller for is worth more than four sentences they skip.
 The dying thought is the one piece of text to get right: it warns the player not to let
 anybody tell them this is a job, and then beat 4 below is Rowan handing them a job.
 
-**3. Class select, in fiction.** Same screen, reframed. It isn't a menu asking you to pick
-a build; it's Rowan asking what you trained as. One line of his dialogue above the cards
-does almost all of the work.
+**3. Home.** You wake in pyjama trousers in the northwest cottage. Walk to the wardrobe on the
+north wall and interact to put on your own clothes. You are a recruit: no class, no weapon,
+and Tobin will not sell to you.
 
-**4. Home.** You wake in pyjama trousers in the northwest cottage. Walk to the wardrobe on the
-north wall and interact to put on your class outfit before leaving. Practise dodging on the
-way to the Guild Hall. Inside, Rowan stands behind his desk
-and offers the trial contract for five slimes on the south road.
+**4. Signing on.** Rowan has been teaching you for a while. At his desk he asks whether you are
+ready to register, and you can say no. Say yes and he asks which weapon you are most
+comfortable with. That is class select, in fiction, with your clothes changing as you come back
+to the desk. He gives you the test in the same breath.
 
-**5. The trial.** The existing `slime-bounty` quest. One mechanic taught at a time.
+**5. The test.** The `slime-bounty` quest. Five slimes on the east road, and their cores as
+proof, because anyone can say they killed five. Rowan buys the cores for the bounty.
 
 **6. The reward — this is the important beat.** You turn the contract in and Rowan teaches
 you your class ability. The empty HUD socket fills in. This should get a sound, a pause,
 and a moment of screen attention; it is the first thing in the game the player earned.
 
-**7. The hook.** Mira comes in at a run: Elin hasn't come back from the woods. The east
+**7. The hook.** Mira stops you: Elin, who keeps the herb shop, hasn't come back from the woods. The east
 gate opens for the first time. Act 1 ends.
+
+**After the Hollow.** Elin goes back to her shop, not to a spot beside the guild. She sells a
+handful of herbs that refill when you have been out on the trails, and asks for four slime
+cores. That favour (`elins-elixirs`) is a side quest: it runs beside the story and never blocks it.
 
 ---
 

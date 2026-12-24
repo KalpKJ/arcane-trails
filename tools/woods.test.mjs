@@ -73,9 +73,7 @@ describe('Whispering Woods encounters', () => {
       ['slime-bounty', 'slime'],
       ['missing-herbalist', 'wolf'],
     ]) {
-      const objective = QUESTS[quest].objectives.find(
-        (o) => o.type === 'kill' && o.enemyId === enemyId,
-      );
+      const objective = QUESTS[quest].objectives.find((o) => (o.enemyId ?? o.from) === enemyId);
       expect(spawned(enemyId), enemyId).toBeGreaterThan(objective.count);
     }
   });

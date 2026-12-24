@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
-import { CLASSES, type ClassDef, type ClassId } from '../data/classes';
+import { CLASSES, RECRUIT_FLAG, type ClassDef, type ClassId } from '../data/classes';
+import type { ItemId, StatBonus } from '../data/items';
 import { bossFlag } from '../data/enemies';
 import { GLADE_RISEN_FLAG, START_MAP, START_SPAWN, type MapId } from '../data/maps';
 import { Inventory } from '../systems/Inventory';
@@ -8,6 +9,13 @@ import { QuestLog } from '../systems/QuestLog';
 import { SAVE_VERSION, type SatchelSave, type SaveData } from '../systems/save';
 
 const REGISTRY_KEY = 'game-state';
+
+/** A remedy still working. Kept per session, so quitting to the title sleeps it off. */
+export interface Tonic {
+  name: string;
+  bonus: StatBonus;
+  leftMs: number;
+}
 
 /**
  * Everything about the current playthrough that must survive changing maps and
@@ -21,6 +29,10 @@ export class GameState {
   dress(): void {
     this.flags.delete('morning:undressed');
   }
+  /** Not signed on yet: no class, no weapon, and nothing to spend or equip. */
+  get isRecruit(): boolean {
+    return this.flags.has(RECRUIT_FLAG);
+  }
   /** Opened chests, by "mapId/chestName", so they stay open. */
   readonly openedChests: Set<string>;
   /** Story flags: learned spells, lit crystals, opened barriers, defeated bosses. */
@@ -33,6 +45,9 @@ export class GameState {
   /** Session-only. Survives map changes, never written to a save. */
   godMode = false;
   fallenWolves: { x: number; y: number }[] = [];
+  /** How many of each limited item have been bought since the shelf was last filled. */
+  shelf: Partial<Record<ItemId, number>> = {};
+  tonic: Tonic | null = null;
 
   private constructor(
     readonly classDef: ClassDef,
@@ -60,6 +75,29 @@ export class GameState {
       START_MAP,
       START_SPAWN,
     );
+  }
+
+  /** The first morning. The class is a stand-in until `enlist` replaces it. */
+  static newRecruit(): GameState {
+    const state = GameState.newGame('arcanist');
+    state.flags.add(RECRUIT_FLAG);
+    return state;
+  }
+
+  /** The same playthrough with a class: its kit, full health, and everything done so far. */
+  enlist(classId: ClassId): GameState {
+    const kit = GameState.newGame(classId).inventory.toJSON();
+    const { gold, potions } = this.inventory;
+    return GameState.fromSave({
+      ...this.toSave(),
+      ...kit,
+      gold,
+      potions,
+      classId,
+      hp: Number.MAX_SAFE_INTEGER,
+      mana: Number.MAX_SAFE_INTEGER,
+      flags: [...this.flags].filter((flag) => flag !== RECRUIT_FLAG),
+    });
   }
 
   static fromSave(save: SaveData): GameState {
@@ -92,6 +130,7 @@ export class GameState {
     state.mana = save.mana;
     state.fallenWolves = [...(save.fallenWolves ?? [])];
     state.satchel = save.satchel ?? null;
+    state.shelf = { ...save.shelf };
     return state;
   }
 
@@ -110,6 +149,7 @@ export class GameState {
       flags: [...this.flags],
       fallenWolves: [...this.fallenWolves],
       satchel: this.satchel,
+      shelf: { ...this.shelf },
       map: this.map,
       spawn: this.spawn,
     };

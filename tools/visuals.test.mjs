@@ -136,7 +136,7 @@ describe('Visual identity', () => {
     expect(to - from).toBe(feet - top);
   });
   it('only dims a player standing close in front of the speaker', () => {
-    expect(obscuresSpeaker(0, 21)).toBe(true); // Fern, from below
+    expect(obscuresSpeaker(0, 21)).toBe(true); // Nell, from below
     expect(obscuresSpeaker(-7, 14)).toBe(true);
     expect(obscuresSpeaker(0, -16)).toBe(false);
     expect(obscuresSpeaker(19, 2)).toBe(false);

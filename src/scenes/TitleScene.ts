@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { SoundKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { CLASSES } from '../data/classes';
+import { CLASSES, RECRUIT_FLAG } from '../data/classes';
 import { TITLE_MUSIC } from '../data/music';
 import { GameState } from '../state/GameState';
 import { playSfx } from '../systems/audio';
@@ -198,7 +198,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private newGame(): void {
-    // The prologue plays once, before the player is asked what they trained as.
+    // The prologue plays once, before the player wakes up.
     this.leave(() => this.scene.start('Cutscene'));
   }
 
@@ -233,5 +233,6 @@ export class TitleScene extends Phaser.Scene {
 }
 
 function continueLabel(save: SaveData): string {
+  if (save.flags?.includes(RECRUIT_FLAG)) return 'Continue - new recruit';
   return `Continue - level ${save.level} ${CLASSES[save.classId].name}`;
 }
