@@ -6,8 +6,9 @@ import { TITLE_MUSIC } from '../data/music';
 import { getMusic } from '../systems/music/MusicPlayer';
 import { settings } from '../systems/settings';
 import { OUTLINE, TEXT } from '../ui/text';
-import { DURATION, MORNING, Prologue } from './prologue/film';
-import { ease, random } from './prologue/pixels';
+import { Prologue } from './prologue/film';
+import { ease } from './prologue/pixels';
+import { AT, CAPTIONS, type Voice } from './prologue/timeline';
 
 const FRAME = 'prologue-frame';
 const FPS = 30;
@@ -17,11 +18,7 @@ const FADE_MS = 400;
 export class CutsceneScene extends Phaser.Scene {
   private film?: Prologue;
   private frame!: Phaser.Textures.CanvasTexture;
-  private opening!: Phaser.GameObjects.Text;
-  private thought!: Phaser.GameObjects.Text;
-  private voice!: Phaser.GameObjects.Container;
-  private redactionOffset = 0;
-  private blocks!: Phaser.GameObjects.Graphics;
+  private lines: Phaser.GameObjects.Text[] = [];
   private elapsed = 0;
   private lastFrame = -1;
   private leaving = false;
@@ -80,7 +77,7 @@ export class CutsceneScene extends Phaser.Scene {
     // The audio clock survives dropped frames. Without sound, use game time.
     const next = this.elapsed + delta / 1000;
     this.elapsed = sound && sound.seek >= this.elapsed ? sound.seek : next;
-    if (this.elapsed >= DURATION) {
+    if (this.elapsed >= AT.end) {
       this.finish();
       return;
     }
@@ -93,65 +90,41 @@ export class CutsceneScene extends Phaser.Scene {
     this.lastFrame = index;
     this.film?.draw(this.frame.context, t);
     this.frame.refresh();
-    this.opening.setAlpha(ease(0.1, 0.62, t) * (1 - ease(3.14, 3.8, t)));
-    this.voice.setAlpha(ease(11.47, 12.12, t) * (1 - ease(15.44, 16, t)));
-    this.thought.setAlpha(ease(19.64, 20.28, t) * (1 - ease(MORNING - 0.44, MORNING, t)));
-    if (this.voice.alpha > 0) this.redact(Math.floor(t * 11));
+    CAPTIONS.forEach(({ at, until }, i) => {
+      this.lines[i].setAlpha(ease(at, at + 0.5, t) * (1 - ease(until - 0.4, until, t)));
+    });
   }
 
   private captions() {
-    const style = {
-      ...TEXT.title,
-      ...OUTLINE,
-      fontSize: '13px',
-      align: 'center' as const,
-      lineSpacing: 3,
+    const colours: Record<Voice, string> = {
+      card: '#f4ead2',
+      master: '#d9b8ff',
+      hero: '#ffd9a0',
+      thought: '#e8f4ff',
+      memory: '#fff0c4',
     };
-    this.opening = this.add
-      .text(240, 123, 'The last night of the world,\nand you are the brightest thing in it.', style)
-      .setOrigin(0.5);
-    this.thought = this.add
-      .text(
-        240,
-        126,
-        '...not me, then. Someone after me.\n\nWhoever you are — don’t let him tell you it’s a job.',
-        style,
-      )
-      .setOrigin(0.5);
-    this.voice = this.add.container(240, 213);
-    this.blocks = this.add.graphics();
-    const words = this.add
-      .text(0, 0, 'shall punish you for your grave sin of', style)
-      .setOrigin(0.5);
-    this.redactionOffset = Math.ceil(words.width / 2);
-    const end = this.redactionOffset + 51;
-    this.voice.add([
-      this.add.rectangle(0, 0, end * 2 + 34, 27, 0x0b0714, 0.82),
-      words,
-      this.add.text(-end, 0, 'I', style).setOrigin(1, 0.5),
-      this.add.text(end, 0, '.', style).setOrigin(0, 0.5),
-      this.blocks,
-    ]);
+    this.lines = CAPTIONS.map(({ voice, text }) =>
+      this.add
+        .text(GAME_WIDTH / 2, voice === 'card' ? GAME_HEIGHT / 2 : GAME_HEIGHT - 34, text, {
+          ...TEXT.title,
+          ...OUTLINE,
+          fontSize: '13px',
+          align: 'center',
+          lineSpacing: 3,
+          color: colours[voice],
+          fontStyle: voice === 'thought' ? 'italic' : 'normal',
+        })
+        .setOrigin(0.5)
+        .setAlpha(0),
+    );
     this.add
-      .text(GAME_WIDTH - 7, GAME_HEIGHT - 6, 'any key to skip', {
+      .text(GAME_WIDTH - 7, 6, 'any key to skip', {
         ...TEXT.small,
         ...OUTLINE,
         color: '#d8c8ad',
       })
-      .setOrigin(1);
-  }
-
-  // Two fixed-width fields. Neither the font nor the noise can leak a name's length.
-  private redact(frame: number) {
-    this.blocks.clear();
-    const half = this.redactionOffset;
-    for (const side of [-1, 1])
-      for (let i = 0; i < 21; i++) {
-        const x = side * (half + 5 + i * 2);
-        const v = random(frame * 81 + side * i);
-        this.blocks.fillStyle(0xffddab, 0.46 + v * 0.54).fillRect(x, -5, 2, 10);
-        this.blocks.fillStyle(0x320f24, 0.78).fillRect(x, Math.floor(v * 9) - 5, 2, 2);
-      }
+      .setOrigin(1, 0)
+      .setAlpha(0.7);
   }
 
   private finish() {

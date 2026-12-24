@@ -92,15 +92,13 @@ order. Nothing here needs a new map or a new enemy.
 treeline, lumen motes drifting up. Menu: _New Game · Continue · Settings · Credits_.
 Right now the game opens on a class-select grid, which reads as a settings page.
 
-**2. The prologue.** Four minutes, playable, unwinnable, and — though nothing says so —
-fifty years ago: the Heartwood burning, Ashling coming down, the glitched accusation, the
-vessel's dying thought, and a hard cut to a bedroom on an ordinary morning. Full beat list
-and the three craft notes that keep it from leaking the twist are in `WORLD.md` §7. This
-replaces the text cards an earlier draft of this document called for — a scene the player
-holds the controller for is worth more than four sentences they skip.
+**2. The prologue.** A cutscene, and — though nothing says so — fifty years ago: a capital
+burning, Ashling, a man in a black hood who calls a young adventurer a failed vessel, and the
+fire that ends him. Then an ordinary morning, a memory of lessons with Rowan, and the player
+gets out of bed. The full beat list is in `WORLD.md` §7.
 
-The dying thought is the one piece of text to get right: it warns the player not to let
-anybody tell them this is a job, and then beat 4 below is Rowan handing them a job.
+The dying hope is the one piece of text to get right: someday somebody ends this, and the
+player is about to volunteer without knowing what for.
 
 **3. Home.** You wake in pyjama trousers in the northwest cottage. Walk to the wardrobe on the
 north wall and interact to put on your own clothes. You are a recruit: no class, no weapon,
