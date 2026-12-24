@@ -137,6 +137,8 @@ const stand = (name, x, y, w = 2) => {
   objects.rect('rw-' + name, 'landmark', x, y, w, 1);
 };
 objects.point('from-glade', 'spawn', 29, 42);
+// In front of the stairs. Only the developer menu arrives here.
+objects.point('steps', 'spawn', 31, 6);
 objects.rect('to-glade', 'exit', 28, H - 0.6, 4, 0.6, {
   targetMap: 'ashen-glade',
   targetSpawn: 'from-redwash',

@@ -271,8 +271,8 @@ export class DungeonFeatures {
   }
 }
 
-const crystalFlag = (id: string) => `crystal:${id}`;
-const barrierFlag = (id: string) => `barrier:${id}`;
+export const crystalFlag = (id: string) => `crystal:${id}`;
+export const barrierFlag = (id: string) => `barrier:${id}`;
 
 function property(obj: Phaser.Types.Tilemaps.TiledObject, name: string): unknown {
   const props = (obj.properties ?? []) as { name: string; value: unknown }[];

@@ -4,6 +4,8 @@ import { ITEMS, type ItemId } from '../data/items';
 import { MAP_IDS, type MapId } from '../data/maps';
 import { isBoss } from '../entities/enemies/Boss';
 import { GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE } from '../config';
+import { QUESTS } from '../data/quests';
+import { barrierFlag, crystalFlag } from '../scenes/world/DungeonFeatures';
 import { LIGHT_ORB, spellFlag } from '../data/spells';
 import { GameState } from '../state/GameState';
 import { InputMap } from '../systems/InputMap';
@@ -82,10 +84,17 @@ export class DevScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 0);
 
-    // The story page is a long list; the usual 14px spacing runs off the panel.
+    // The story page is a long list; the usual spacing runs off the panel.
     const items = this.items();
     this.balanceIndex = this.page === 'cheats' ? items.length - 2 : -1;
-    this.menu = new MenuList(this, items, GAME_WIDTH / 2, 36, 'center', 11);
+    this.menu = new MenuList(
+      this,
+      items,
+      GAME_WIDTH / 2,
+      36,
+      'center',
+      this.page === 'story' ? 9 : 11,
+    );
   }
 
   override update(): void {
@@ -217,6 +226,7 @@ export class DevScene extends Phaser.Scene {
         label: () => 'Replay the glade incident',
         onSelect: () => this.jumpTo(findCheckpoint('ambush')!),
       },
+      { label: () => 'Clear the Redwash, go to the stairs', onSelect: () => this.clearRedwash() },
     ];
   }
 
@@ -241,6 +251,31 @@ export class DevScene extends Phaser.Scene {
     GameState.set(this.game, state);
     useDevSave();
     this.startWorld(checkpoint.map, checkpoint.spawn);
+  }
+
+  /** Lamps lit, ward down, clues read, nothing left alive, and only Rowan still to be told. */
+  private clearRedwash(): void {
+    const start = findCheckpoint('red-road')!;
+    const lamps = ['lamp-west', 'lamp-east', 'lamp-north'];
+    // Creatures come from the map, so they can only be cleared once it is up.
+    const world = this.scene.get('World') as WorldScene;
+    world.events.once(Phaser.Scenes.Events.CREATE, () => {
+      for (const enemy of [...world.activeEnemies])
+        enemy.takeHit(world.time.now, Number.MAX_SAFE_INTEGER, { x: enemy.x, y: enemy.y }, 0);
+    });
+    this.jumpTo({
+      ...start,
+      spawn: 'steps',
+      active: {
+        quest: 'the-red-road',
+        step: QUESTS['the-red-road'].objectives.length - 1,
+      },
+      flags: [
+        ...(start.flags ?? []),
+        ...lamps.map((lamp) => crystalFlag('redwash/' + lamp)),
+        barrierFlag('redwash/steps-ward'),
+      ],
+    });
   }
 
   private startWorld(map: MapId, spawn: string): void {
