@@ -1,17 +1,16 @@
 // Generates the Redwash (public/assets/maps/redwash.tmj), the first ground of the Drowned Steps.
 //
-// A drowned road north of the glade. The firm ground is a tangle of narrow banks between deep
-// red water: most turnings are wrong, two are dead ends, and the short cuts are all silt, which
-// drags at the feet. The guild's three old lamps stand at its corners. Lighting all three drops
-// the ward on the forecourt of the Steps.
+// A drowned road north of the glade. The firm ground is a tangle of banks between deep red water.
+// Two turnings are dead ends with a chest in them, and the short cuts are all silt, which drags at
+// the feet. Three things were left behind out here, one in each corner, and the road ends at the
+// Steps. Nothing is barred: finding the way is the whole of it.
 //
-//              K lamp ----.   forecourt (ward) M
-//                |         `~~~~ T ---- I ~~~~ H chest
-//                J               |      |
-//                |      X chest--F      |
-//                E ~~~~~~~~~~~~~~~'  .--G lamp
-//               / \                 /
-//      lamp D--B   `----- S -------C        S: up from the glade
+//             stone K ~~~ forecourt M ~ T ---- I ~~~~ H chest
+//                   |                   |      |
+//                   J        X chest----F      |
+//                   E ~~~~~~~~~~~~~~~~~~'  .---G camp
+//                  / \                    /
+//       satchel D--B   `------ S --------C       S: up from the glade
 import { seededRandom } from './lib/pixel-canvas.mjs';
 import { grid, ObjectLayer, T, writeMap } from './lib/tiled.mjs';
 
@@ -39,8 +38,8 @@ const island = ([cx, cy], r, tile = FIRM) => {
     for (let x = Math.floor(cx - r - 2); x <= cx + r + 2; x++)
       if (Math.hypot((x - cx) * 0.86, y - cy) + field(x, y) * 1.1 < r) land(x, y, tile);
 };
-/** A bank between two points. It wanders, and is never less than two tiles across. */
-const bank = (from, to, tile = FIRM, sway = 2.2, half = 1) => {
+/** A bank between two points. It wanders, and is three tiles across so nothing gets wedged. */
+const bank = (from, to, tile = FIRM, sway = 2.2, half = 2) => {
   const [x0, y0] = from,
     [x1, y1] = to;
   const length = Math.hypot(x1 - x0, y1 - y0),
@@ -119,12 +118,9 @@ for (let y = 3; y < H - 3; y++)
     ].some(([i, j]) => ground[y + j][x + i] === T.WATER);
     if (shore && field(x * 1.7, y * 1.3) > 0.52) ground[y][x] = SILT;
   }
-// Open water between the north lamp and the forecourt, or the ward could be walked round.
-for (let y = 2; y < 14; y++) for (const x of [25, 26]) ground[y][x] = T.WATER;
-// The throat up to the forecourt, cut exactly: the ward has to plug it.
-for (let y = 10; y < 16; y++)
-  for (let x = 26; x < 37; x++) if (y < 14 && y > 11) ground[y][x] = T.WATER;
-for (let y = 10; y < 16; y++) for (let x = 30; x < 33; x++) ground[y][x] = FIRM;
+// The two ways into the forecourt.
+bank(T_, M, FIRM, 0);
+bank(K, M, SILT, 1);
 
 const objects = new ObjectLayer();
 const taken = new Set();
@@ -144,26 +140,15 @@ objects.rect('to-glade', 'exit', 28, H - 0.6, 4, 0.6, {
   targetSpawn: 'from-redwash',
 });
 objects.rect('redwash-edge', 'zone', 24, 38, 12, 6);
-objects.rect('drowned-steps', 'zone', 25, 3, 13, 8);
 
-// The guild's lamps, and what was left beside each.
-objects.point('lamp-west', 'crystal', 6, 30);
-objects.point('lamp-east', 'crystal', 53, 29);
-objects.point('lamp-north', 'crystal', 18, 7);
-objects.rect('steps-ward', 'barrier', 30, 13, 3, 1);
+// What was left behind. Each draws itself, and goes once it has been read.
 objects.point('redwash-contract', 'clue', 9, 32);
 objects.point('redwash-cloth', 'clue', 50, 31);
-objects.point('redwash-stone', 'clue', 21, 9);
+objects.point('redwash-stone', 'clue', 20, 8);
 objects.point('steps-door', 'clue', 31, 4);
-stand('lamp', 5, 29, 1);
+// The one beside the cold fire. It is scenery: nothing here needs lighting.
 stand('lamp', 54, 28, 1);
-stand('lamp', 17, 6, 1);
-stand('stone', 20, 8);
 stand('gate', 30, 3, 3);
-
-// Beside the lamps, and small enough to step over.
-objects.rect('rw-satchel', 'landmark', 9, 32, 1, 1);
-objects.rect('rw-cloth', 'landmark', 50, 31, 1, 1);
 
 stand('ribs', 21, 28, 3);
 stand('tree', 24, 32, 1);
@@ -184,8 +169,7 @@ for (const [x, y] of [
   [37, 28],
   [11, 21],
   [44, 18],
-  [28, 8],
-  [34, 6],
+  [35, 7],
 ])
   objects.point('thresher', 'enemy', x, y, { enemyId: 'thresher' });
 for (const [x, y] of [
@@ -194,8 +178,7 @@ for (const [x, y] of [
   [44, 40],
   [13, 19],
   [51, 32],
-  [31, 15],
-  [31, 9],
+  [33, 16],
 ])
   objects.point('rootling', 'enemy', x, y, { enemyId: 'rootling' });
 objects.point('chest-drowned', 'chest', 30, 21, { itemId: 'whisper-lens', gold: 70 });
@@ -222,12 +205,12 @@ const near = (x, y) =>
     [0, 1],
   ].some(([i, j]) => seen.has(x + i + ',' + (y + j)));
 const faults = objects.objects
-  .filter((o) => ['spawn', 'crystal', 'clue', 'enemy', 'chest'].includes(o.type))
+  .filter((o) => ['spawn', 'clue', 'enemy', 'chest'].includes(o.type))
   .filter((o) => {
     const x = Math.floor(o.x / 16),
       y = Math.floor(o.y / 16);
-    // Clues and lamps are used from beside them. Everything else has to be stood on.
-    return ['clue', 'crystal'].includes(o.type) ? !near(x, y) : !seen.has(x + ',' + y);
+    // Clues are read from beside them. Everything else has to be stood on.
+    return o.type === 'clue' ? !near(x, y) : !seen.has(x + ',' + y);
   })
   .map((o) => `${o.name} at ${o.x / 16 - 0.5},${o.y / 16 - 0.5}`);
 if (faults.length) throw new Error('Out of reach in the Redwash:\n  ' + faults.join('\n  '));
@@ -238,7 +221,7 @@ if (process.argv.includes('--show')) {
       .filter((o) => !o.width)
       .map((o) => [
         Math.floor(o.x / 16) + ',' + Math.floor(o.y / 16),
-        { enemy: o.name[0], crystal: 'L', clue: '?', chest: '$', spawn: '@', light: '*' }[o.type],
+        { enemy: o.name[0], clue: '?', chest: '$', spawn: '@', light: '*' }[o.type],
       ]),
   );
   for (let y = 0; y < H; y++)
@@ -263,7 +246,6 @@ writeMap('redwash', {
     dark: 'true',
     // Murk rather than a cave's black: the shape of the ground shows, the way through does not.
     gloom: 0.4,
-    lampRadius: 104,
     // Tiled id of the ground that slows whoever is standing in it.
     silt: SILT + 1,
   },

@@ -38,8 +38,6 @@ export class DungeonFeatures {
   private readonly staticLights: LightSource[];
   /** Lights that stay dead until an encounter kindles them, in the order they catch. */
   readonly kindling: LightSource[];
-  /** How far a woken crystal shines. Out in the open, further than in a cave. */
-  private readonly crystalRadius: number;
   private kindled = 0;
   /** Lights an encounter carries about, such as a boss's own. */
   glows: LightSource[] = [];
@@ -91,7 +89,6 @@ export class DungeonFeatures {
     this.lighting = dark
       ? new Lighting(scene, Number(mapProperty(map, 'gloom') ?? undefined) || undefined)
       : null;
-    this.crystalRadius = Number(mapProperty(map, 'lampRadius') ?? CRYSTAL_LIGHT_RADIUS);
   }
 
   /** Objects that block movement and projectiles. */
@@ -262,7 +259,7 @@ export class DungeonFeatures {
     for (const barrier of this.barriers) if (barrier.isShut) lights.push(barrier.light);
     if (this.orb) lights.push({ x: this.orb.x, y: this.orb.y, radius: LIGHT_RADIUS.withOrb });
     for (const crystal of this.crystals) {
-      if (crystal.isLit) lights.push({ x: crystal.x, y: crystal.y, radius: this.crystalRadius });
+      if (crystal.isLit) lights.push({ x: crystal.x, y: crystal.y, radius: CRYSTAL_LIGHT_RADIUS });
     }
     for (const shrine of this.shrines) {
       if (!shrine.isUsed) lights.push({ x: shrine.x, y: shrine.y, radius: SHRINE_LIGHT_RADIUS });
@@ -271,8 +268,8 @@ export class DungeonFeatures {
   }
 }
 
-export const crystalFlag = (id: string) => `crystal:${id}`;
-export const barrierFlag = (id: string) => `barrier:${id}`;
+const crystalFlag = (id: string) => `crystal:${id}`;
+const barrierFlag = (id: string) => `barrier:${id}`;
 
 function property(obj: Phaser.Types.Tilemaps.TiledObject, name: string): unknown {
   const props = (obj.properties ?? []) as { name: string; value: unknown }[];

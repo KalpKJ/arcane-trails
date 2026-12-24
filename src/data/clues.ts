@@ -5,6 +5,8 @@ export interface ClueDef {
   lines: string[];
   /** Picked up the first time. */
   item?: ItemId;
+  /** What it looks like, for ones that are gone once read. The rest are part of the scenery. */
+  art?: { texture: string; scale: number };
 }
 
 const defineClues = <T extends Record<string, ClueDef>>(clues: T): { [K in keyof T]: ClueDef } =>
@@ -29,6 +31,7 @@ export const CLUES = defineClues({
       'It is signed at the bottom. That is not Rowan’s hand.',
     ],
     item: 'old-contract',
+    art: { texture: 'redwash-satchel', scale: 0.5 },
   },
   'redwash-stone': {
     lines: [
@@ -37,6 +40,7 @@ export const CLUES = defineClues({
       'No. There is no cup. I was reading it wrong. It is coming out of their hands.',
     ],
     item: 'cup-rubbing',
+    art: { texture: 'redwash-stone', scale: 1 },
   },
   'redwash-cloth': {
     lines: [
@@ -45,6 +49,7 @@ export const CLUES = defineClues({
       'You would only shut it if you meant to look after it.',
     ],
     item: 'grey-thread',
+    art: { texture: 'redwash-cloth', scale: 0.75 },
   },
   'steps-door': {
     lines: [

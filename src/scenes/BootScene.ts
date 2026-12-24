@@ -119,7 +119,7 @@ export class BootScene extends Phaser.Scene {
     }
     this.load.spritesheet(TextureKey.Thresher, 'assets/sprites/thresher.png', {
       frameWidth: 64,
-      frameHeight: 48,
+      frameHeight: 64,
     });
     this.load.spritesheet(TextureKey.Rootling, 'assets/sprites/rootling.png', {
       frameWidth: 32,

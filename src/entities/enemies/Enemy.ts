@@ -1,5 +1,6 @@
 import { staggerFactor } from '../../systems/combatMotion';
 import Phaser from 'phaser';
+import type { Pathfinder } from '../../systems/pathfinding';
 import type { EnemyDef } from '../../data/enemies';
 import { Health } from '../../systems/Health';
 import { normalize, type Vec2 } from '../../utils/vector';
@@ -32,6 +33,8 @@ export abstract class Enemy<D extends EnemyDef = EnemyDef> extends Phaser.Physic
 
   readonly health: Health;
   readonly home: Vec2;
+  /** Finds the way round things. Left out, it goes straight at whatever it is after. */
+  paths: Pathfinder | null = null;
 
   private dead = false;
   private recoil: Vec2 = { x: 0, y: 0 };
@@ -193,8 +196,24 @@ export abstract class Enemy<D extends EnemyDef = EnemyDef> extends Phaser.Physic
     this.wanderUntil = time + Phaser.Math.Between(900, 2000);
   }
 
+  /** Walking distance and a clear line, or null if there is no way there at all. */
+  protected wayTo(target: Vec2) {
+    const from = this.body.center;
+    if (!this.paths)
+      return {
+        towards: target,
+        distance: Phaser.Math.Distance.BetweenPoints(from, target),
+        clear: true,
+      };
+    return this.paths.route(from, target);
+  }
+
+  /** Bosses fight in open arenas and steer by the sprite; everything else by its feet. */
   protected moveTowards(target: Vec2, speed: number): void {
-    const direction = normalize({ x: target.x - this.x, y: target.y - this.y });
+    const from = this.paths ? this.body.center : this;
+    const { towards } = this.wayTo(target) ?? { towards: from };
+    const aim = this.paths ? towards : target;
+    const direction = normalize({ x: aim.x - from.x, y: aim.y - from.y });
     this.setVelocity(direction.x * speed, direction.y * speed);
   }
 

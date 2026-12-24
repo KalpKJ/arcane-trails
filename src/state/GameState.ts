@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { CLASSES, RECRUIT_FLAG, type ClassDef, type ClassId } from '../data/classes';
 import type { ItemId, StatBonus } from '../data/items';
+import { clueFlag } from '../data/clues';
 import { bossFlag } from '../data/enemies';
 import { GLADE_RISEN_FLAG, START_MAP, START_SPAWN, type MapId } from '../data/maps';
 import { Inventory } from '../systems/Inventory';
@@ -116,6 +117,14 @@ export class GameState {
         flags.delete(GLADE_RISEN_FLAG);
       }
     }
+    // The Red Road was cut from six steps to four. The clue says which side of the stairs it was.
+    const road = quests['the-red-road'];
+    if (road && !road.complete && road.step >= 2)
+      quests['the-red-road'] = {
+        ...road,
+        step: flags.has(clueFlag('steps-door')) ? 3 : 2,
+        count: 0,
+      };
     const state = new GameState(
       classDef,
       Progression.restore(save.level, save.xp),

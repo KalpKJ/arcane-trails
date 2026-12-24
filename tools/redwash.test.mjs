@@ -3,7 +3,6 @@ import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { CLUES } from '../src/data/clues';
 import { MAP_IDS } from '../src/data/maps';
-import { QUESTS } from '../src/data/quests';
 import { REGIONS } from '../src/data/regions';
 import { floor, redwashMap } from './redwash/floor.mjs';
 
@@ -23,48 +22,34 @@ describe('the Redwash', () => {
     expect(shipped.data.equals(floor(map).png.data)).toBe(true);
   });
 
-  it('can only be crossed to the Steps through the ward', () => {
-    const ward = objects.find((o) => o.type === 'barrier');
-    const shut = (x, y) =>
-      x * 16 >= ward.x &&
-      x * 16 < ward.x + ward.width &&
-      y * 16 >= ward.y &&
-      y * 16 < ward.y + ward.height;
-    const reach = (closed) => {
-      const seen = new Set(),
-        stack = [[29, 42]];
-      while (stack.length) {
-        const [x, y] = stack.pop(),
-          key = x + ',' + y;
-        if (seen.has(key) || !(at(x, y) >= 17) || (closed && shut(x, y))) continue;
-        seen.add(key);
-        stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
-      }
-      return seen;
-    };
-    const steps = objects.find((o) => o.name === 'steps-door');
-    const door = Math.floor(steps.x / 16) + ',' + (Math.floor(steps.y / 16) + 1);
-    expect(reach(false).has(door)).toBe(true);
-    expect(reach(true).has(door)).toBe(false);
-    // Every lamp is on the near side of it.
-    for (const lamp of objects.filter((o) => o.type === 'crystal')) {
-      const x = Math.floor(lamp.x / 16),
-        y = Math.floor(lamp.y / 16);
-      expect(reach(true).has(x + ',' + y), lamp.name).toBe(true);
+  it('bars nothing, and everything in it can be walked to', () => {
+    expect(objects.filter((o) => o.type === 'barrier' || o.type === 'crystal')).toEqual([]);
+    const obstacles = map.layers.find((layer) => layer.name === 'Obstacles').data;
+    const seen = new Set(),
+      stack = [[29, 42]];
+    while (stack.length) {
+      const [x, y] = stack.pop(),
+        key = x + ',' + y;
+      if (seen.has(key) || !(at(x, y) >= 17) || obstacles[y * map.width + x]) continue;
+      seen.add(key);
+      stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
     }
-  });
-
-  it('has enough threshers behind the ward for the contract', () => {
-    const yard = objects.find((o) => o.name === 'drowned-steps');
-    const wanted = QUESTS['the-red-road'].objectives.find((o) => o.enemyId === 'thresher').count;
-    const there = objects.filter(
-      (o) =>
-        o.name === 'thresher' &&
-        o.x > yard.x &&
-        o.x < yard.x + yard.width &&
-        o.y < yard.y + yard.height,
-    );
-    expect(there.length).toBeGreaterThanOrEqual(wanted);
+    for (const o of objects.filter((o) => ['clue', 'chest', 'enemy', 'spawn'].includes(o.type))) {
+      const x = Math.floor(o.x / 16),
+        y = Math.floor(o.y / 16);
+      // Clues and chests are used from beside them.
+      const beside = [
+        [0, 0],
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ];
+      expect(
+        beside.some(([dx, dy]) => seen.has(x + dx + ',' + (y + dy))),
+        o.type + ' ' + o.name,
+      ).toBe(true);
+    }
   });
 });
 

@@ -283,7 +283,7 @@ export const ITEMS = defineItems({
   'fen-waders': {
     kind: 'equipment',
     slot: 'boots',
-    name: 'Lamplighter’s Waders',
+    name: 'Red Road Waders',
     description: 'Waxed for the red road. Silt lets go of them.',
     icon: 'item-fen-waders',
     bonus: { defense: 1, moveSpeed: 0.08 },

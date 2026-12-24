@@ -19,6 +19,9 @@ import {
 } from '../data/npcs';
 import { QUESTS } from '../data/quests';
 import { Chest } from '../entities/Chest';
+import { Rootling } from '../entities/enemies/Rootling';
+import { Thresher } from '../entities/enemies/Thresher';
+import { Pathfinder } from '../systems/pathfinding';
 import { Clue } from '../entities/Clue';
 import { CLUES, clueFlag, isClueId, type ClueId } from '../data/clues';
 import { REGIONS, regionOf } from '../data/regions';
@@ -109,6 +112,14 @@ const SILT_DRAG = 0.52;
 /** Entering this zone wakes the map's boss. */
 const BOSS_ARENA_ZONE = 'boss-arena';
 
+/** An arrowhead with a notch in it. A plain triangle at this size could be pointing any of three ways. */
+const dart = (tip: number, wing: number, notch: number) => [
+  new Phaser.Math.Vector2(tip, 0),
+  new Phaser.Math.Vector2(notch - 9, wing),
+  new Phaser.Math.Vector2(notch - 5, 0),
+  new Phaser.Math.Vector2(notch - 9, -wing),
+];
+
 /**
  * One map of the world: player, enemies, NPCs, projectiles, loot, collisions and combat.
  * Changing maps restarts this scene; anything that must persist lives in GameState.
@@ -124,6 +135,10 @@ export class WorldScene extends Phaser.Scene {
   private npcs: Npc[] = [];
   private clues: Clue[] = [];
   private underfoot: () => number = () => 1;
+  /** Everyone's way to the player, and the player's way to what the quest wants next. */
+  private paths!: Pathfinder;
+  private guide!: Pathfinder;
+  private pointer!: Phaser.GameObjects.Graphics;
   private exits: Area[] = [];
   private ambience?: (time: number, delta: number) => void;
   private darkWell = false;
@@ -208,7 +223,8 @@ export class WorldScene extends Phaser.Scene {
     this.chests = this.createChests(map);
     this.npcs = this.createNpcs(map);
     this.clues = this.objectsOfType(map, 'clue').flatMap((obj) =>
-      isClueId(obj.name)
+      // One that crumbled away stays gone.
+      isClueId(obj.name) && !(CLUES[obj.name].art && this.state.flags.has(clueFlag(obj.name)))
         ? [
             new Clue(
               this,
@@ -221,6 +237,11 @@ export class WorldScene extends Phaser.Scene {
         : [],
     );
     const silt = Number(mapProperty(map, 'silt') ?? 0);
+    const isOpen = (x: number, y: number) =>
+      !ground.getTileAt(x, y)?.collides && !obstacles.getTileAt(x, y)?.collides;
+    this.paths = new Pathfinder(map.width, map.height, isOpen);
+    this.guide = new Pathfinder(map.width, map.height, isOpen);
+    for (const enemy of this.enemies) this.equipEnemy(enemy);
     this.underfoot = () => {
       const { x, bottom } = this.player.body;
       const at = ground.getTileAtWorldXY(x + this.player.body.halfWidth, bottom - 2);
@@ -291,6 +312,14 @@ export class WorldScene extends Phaser.Scene {
       .setDepth(TOP_DEPTH)
       .setVisible(false);
 
+    this.pointer = this.add
+      .graphics()
+      .setDepth(TOP_DEPTH)
+      .setVisible(false)
+      .fillStyle(0x1a1420)
+      .fillPoints(dart(11, 7, 3), true)
+      .fillStyle(0xe8c46a)
+      .fillPoints(dart(8, 4, 1), true);
     this.setUpCollisions([ground, obstacles], obstacles);
     this.createGroundShadows();
     this.darkWell = this.mapId === 'old-well' && !this.dungeon.knowsLightOrb;
@@ -455,6 +484,7 @@ export class WorldScene extends Phaser.Scene {
     this.renderShadows();
     this.updateProjectiles();
     this.updateInteraction();
+    this.updateGuide(time);
     this.updateAreas(time);
     this.hollow.update();
     this.dungeon.update(time, this.player, this.controls);
@@ -544,9 +574,12 @@ export class WorldScene extends Phaser.Scene {
   private findSpawnPoint(map: Phaser.Tilemaps.Tilemap, name: string): Vec2 {
     const spawns = this.objectsOfType(map, 'spawn');
     const spawn =
-      spawns.find((obj) => obj.name === name) ?? spawns.find((obj) => obj.name === 'start');
+      spawns.find((obj) => obj.name === name) ??
+      spawns.find((obj) => obj.name === 'start') ??
+      // Somewhere is better than a map that will not open.
+      spawns[0];
     if (!spawn || spawn.x === undefined || spawn.y === undefined) {
-      throw new Error(`Map ${this.mapId} has no spawn point "${name}" or "start"`);
+      throw new Error(`Map ${this.mapId} has no spawn points`);
     }
     return { x: spawn.x, y: spawn.y };
   }
@@ -585,6 +618,30 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
+  /** What a creature needs to know about the map it was put in. Bosses steer for themselves. */
+  private equipEnemy(enemy: Enemy): void {
+    if (isBoss(enemy)) return;
+    enemy.paths = this.paths;
+    if (enemy instanceof Rootling) enemy.hasSleeper = () => this.sleeperFor(enemy) !== null;
+  }
+
+  /** The nearest thing asleep that a rootling could wake, and that could then reach the player. */
+  private sleeperFor(caller: Enemy): Thresher | null {
+    const { callRange, callWalk } = ROOTLING;
+    let best: Thresher | null = null,
+      nearest = callRange;
+    for (const enemy of this.enemies) {
+      if (!(enemy instanceof Thresher) || !enemy.isAsleep) continue;
+      const d = distance(enemy, caller);
+      if (d >= nearest) continue;
+      const way = this.paths.route(enemy.body.center, this.player.body.center);
+      if (!way || way.distance > callWalk) continue;
+      best = enemy;
+      nearest = d;
+    }
+    return best;
+  }
+
   private bossHooks(): BossHooks {
     return {
       damageArea: (x, y, radius, damage, source) => {
@@ -612,6 +669,7 @@ export class WorldScene extends Phaser.Scene {
     const enemy = createEnemy(enemyId, this, x, y);
     enemy.on(EnemyEvent.Died, this.handleEnemyDeath, this);
     enemy.on(EnemyEvent.Called, this.handleCall, this);
+    this.equipEnemy(enemy);
     this.summoned.add(enemy);
     // The colliders hold this same array, so new members collide straight away.
     this.enemies.push(enemy);
@@ -808,7 +866,7 @@ export class WorldScene extends Phaser.Scene {
       ...this.chests.filter((c) => !c.isOpen),
       ...this.npcs.filter((npc) => this.canReach(npc)),
       // Nobody stops to look at the scenery with a boss in the room.
-      ...(this.boss?.isActive ? [] : this.clues),
+      ...(this.boss?.isActive ? [] : this.clues.filter((clue) => !clue.isGone)),
       ...this.dungeon.interactables(),
     ];
     for (const candidate of candidates) {
@@ -844,6 +902,38 @@ export class WorldScene extends Phaser.Scene {
     return !boss || this.state.flags.has(bossFlag(boss));
   }
 
+  /**
+   * A small gold arrow round the player, along the way to the nearest thing a quest wants found.
+   * It follows the road rather than pointing over the water.
+   */
+  private updateGuide(time: number): void {
+    const wanted = this.state.quests.activeQuests().flatMap((id) => {
+      const objective = this.state.quests.currentObjective(id);
+      return objective?.type === 'find' ? objective.clues : [];
+    });
+    const from = this.player.body.center;
+    const nearest = this.clues
+      .filter((clue) => wanted.includes(clue.clueId) && !clue.wasRead)
+      .sort((a, b) => distance(from, a) - distance(from, b))[0];
+    const way = nearest && this.player.isAlive ? this.guide.route(from, nearest) : null;
+    const show = way !== null && way !== undefined && way.distance > 20;
+    this.pointer.setVisible(show);
+    if (!show) return;
+    // Eased, because the best line jumps as corners come into view.
+    const angle = Phaser.Math.Angle.RotateTo(
+      this.pointer.rotation,
+      Math.atan2(way.towards.y - from.y, way.towards.x - from.x),
+      0.14,
+    );
+    const reach = 25 + Math.sin(time / 220) * 2;
+    this.pointer
+      .setPosition(
+        this.player.x + Math.cos(angle) * reach,
+        this.player.y + 6 + Math.sin(angle) * reach,
+      )
+      .setRotation(angle);
+  }
+
   /** The hero says what they see. The first time, it goes in the bag and the quest hears of it. */
   private read(clue: Clue): void {
     const { lines, item } = CLUES[clue.clueId];
@@ -863,15 +953,15 @@ export class WorldScene extends Phaser.Scene {
     } satisfies DialogueSceneData);
   }
 
-  /** A rootling has finished its hole. Whatever was asleep in reach of it is not any more. */
+  /** A rootling has finished its hole, and the nearest sleeper feels it. */
   private handleCall(caller: Enemy): void {
-    const { x, y } = caller;
-    const range = ROOTLING.callRange;
+    const sleeper = this.sleeperFor(caller);
+    this.burst(caller.x, caller.y + 8, [0x60ffdb, 0x4d3238, 0x231d22], 16);
+    if (!sleeper) return;
     playSfx(this, SoundKey.BossRoar, 0.35);
-    this.ring(x, y, 0x60ffdb, range, 900);
+    this.ring(caller.x, caller.y, 0x60ffdb, 90, 700);
     this.cameras.main.shake(220, 0.004);
-    for (const enemy of this.enemies)
-      if (enemy !== caller && distance(enemy, caller) < range) enemy.rouse(this.time.now);
+    sleeper.rouse(this.time.now);
   }
 
   private openChest(chest: Chest): void {
@@ -1238,6 +1328,7 @@ export class WorldScene extends Phaser.Scene {
             projectile.def.radius,
             enemy.body,
             enemy.def.torsoHeight,
+            enemy.def.torsoOverhang,
           )
         )
           continue;

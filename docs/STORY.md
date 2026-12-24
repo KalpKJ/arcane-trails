@@ -126,8 +126,8 @@ handful of herbs that refill when you have been out on the trails, and asks for 
 cores. That favour (`elins-elixirs`) is a side quest: it runs beside the story and never blocks it.
 
 **After the Glade.** Rowan sends you up _The Red Road_ (`the-red-road`), past the dead root and
-out of Willowbrook's region for the first time. Three lamps to light, three things to find beside
-them, and a stairway nobody can go down yet. See `WORLD.md` §4 for what it may and may not tell.
+out of Willowbrook's region for the first time. Three things somebody left behind to find,
+and a stairway nobody can go down yet. Nothing is locked: the way through is the puzzle. See `WORLD.md` §4 for what it may and may not tell.
 
 ---
 

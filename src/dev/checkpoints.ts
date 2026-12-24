@@ -8,6 +8,15 @@ import { LIGHT_ORB, spellFlag } from '../data/spells';
 import { Inventory } from '../systems/Inventory';
 import { SAVE_VERSION, type SaveData } from '../systems/save';
 
+/** Where to put the player in each map. Not every map has a spawn called "start". */
+export const WARP_SPAWNS: Partial<Record<MapId, string>> = {
+  'whispering-woods': 'from-village',
+  'whisperroot-hollow': 'from-woods',
+  'ashen-glade': 'from-village',
+  home: 'bedside',
+  redwash: 'from-glade',
+};
+
 /**
  * A point on the story spine you can drop into. Only the things the story actually decides
  * are written down: everything a quest implies - the ability, the boss flags, the reward

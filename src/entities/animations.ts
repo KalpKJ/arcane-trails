@@ -2,8 +2,8 @@ import { BREATH, CLIPS, GRID } from '../data/visuals';
 import type Phaser from 'phaser';
 import { TextureKey } from '../assets';
 import type { Direction } from '../utils/vector';
-import { ROOTLING_DIG_ANIM, ROOTLING_RUN_ANIM } from './enemies/Rootling';
-import { THRESHER_RUN_ANIM } from './enemies/Thresher';
+import { ROOTLING_DIG_ANIM, rootlingRun } from './enemies/Rootling';
+import { thresherRun } from './enemies/Thresher';
 import { WOLF_RUN_ANIM } from './enemies/Wolf';
 
 /** Row of each facing in a character sheet. Each row has 3 frames: stand, step A, step B. */
@@ -146,17 +146,27 @@ export function createAnimations(scene: Phaser.Scene): void {
     repeat: -1,
   });
 
-  for (const [key, texture, start, end, frameRate] of [
-    [THRESHER_RUN_ANIM, TextureKey.Thresher, 2, 5, 9],
-    [ROOTLING_RUN_ANIM, TextureKey.Rootling, 1, 4, 11],
-    [ROOTLING_DIG_ANIM, TextureKey.Rootling, 5, 8, 12],
-  ] as const)
-    scene.anims.create({
-      key,
-      frames: scene.anims.generateFrameNumbers(texture, { start, end }),
-      frameRate,
-      repeat: -1,
-    });
+  for (const [direction, row] of Object.entries(CHARACTER_ROWS) as [Direction, number][])
+    for (const [key, texture, columns, first, frameRate] of [
+      [thresherRun(direction), TextureKey.Thresher, 6, 2, 9],
+      [rootlingRun(direction), TextureKey.Rootling, 5, 1, 11],
+    ] as const)
+      scene.anims.create({
+        key,
+        frames: scene.anims.generateFrameNumbers(texture, {
+          start: row * columns + first,
+          end: row * columns + first + 3,
+        }),
+        frameRate,
+        repeat: -1,
+      });
+  scene.anims.create({
+    key: ROOTLING_DIG_ANIM,
+    // The dig sits on a row of its own, under the four directions.
+    frames: scene.anims.generateFrameNumbers(TextureKey.Rootling, { start: 21, end: 24 }),
+    frameRate: 12,
+    repeat: -1,
+  });
 
   scene.anims.create({
     key: WOLF_RUN_ANIM,
