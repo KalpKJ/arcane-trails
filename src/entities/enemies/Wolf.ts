@@ -48,7 +48,8 @@ export class Wolf extends Enemy<WolfDef> {
           this.mode = 'roam';
           break;
         }
-        if (distance(this, target) < this.def.leapRange) this.startLeap(time, target);
+        if (distance(this, target) < this.def.leapRange && this.wayTo(target)?.clear)
+          this.startLeap(time, target);
         else this.moveTowards(target, this.def.chaseSpeed);
         break;
       case 'leap':

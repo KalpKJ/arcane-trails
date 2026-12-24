@@ -155,6 +155,9 @@ the only tree.
 
 ### What the Redwash tells the player
 
+Nothing in it is locked. Three things were left behind, each gone once it has been read, and the
+road ends at the stairs.
+
 In order, and never more than this: there was a contract like yours fifty years ago, word for
 word, not signed by Rowan. Something older than the guild carved a person with light running out
 of their hands. The man in grey empties lamps and shuts them carefully afterwards. The stairs were
@@ -197,17 +200,17 @@ new creature communicates its own threat level before it moves.
 
 Ordinary creatures give no warning before they attack. Bosses always do, on the ground.
 
-| Enemy               | Family        | The question it asks                                                                                                                  |
-| ------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| **Slime**           | Feral         | Can you keep your distance? (Hops without warning, then has to gather itself.) — built                                                |
-| **Wolf**            | Feral         | Can you keep moving? (Leap, punishes standing still.) — built                                                                         |
-| **Mire Heart**      | Lumen-touched | Can you fight in the dark? — built                                                                                                    |
-| **Thresher**        | Feral         | Can you fight something that doesn't flinch? Ignores knockback, so kiting stops working. Asleep in the mud until woken. — built       |
-| **Wisp-hound**      | Lumen-touched | Can you fight something faster than you? Only vulnerable right after it lunges.                                                       |
-| **Rootling**        | Lumen-touched | Can you prioritise? Harmless alone; it is digging, and if you let it finish it wakes the others. — built                              |
-| **Husk-bearer**     | Lumen-touched | Can you give up your light? Shielded until you spend a mote on it. Makes the resource a tactical choice, not a key.                   |
-| **Choirman**        | Lumen-touched | Will you kill something that talks to you politely? A walking Kindler. It greets you by the name of a recruit six hundred years dead. |
-| **Cinder-wyrmling** | Lumen-touched | Can you handle the dragon's shape at a small scale? Teaches Ashling's moveset so the final fight is read, not memorised.              |
+| Enemy               | Family        | The question it asks                                                                                                                        |
+| ------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Slime**           | Feral         | Can you keep your distance? (Hops without warning, then has to gather itself.) — built                                                      |
+| **Wolf**            | Feral         | Can you keep moving? (Leap, punishes standing still.) — built                                                                               |
+| **Mire Heart**      | Lumen-touched | Can you fight in the dark? — built                                                                                                          |
+| **Thresher**        | Feral         | Can you fight something that doesn't flinch? Ignores knockback, so kiting stops working. Asleep in the mud until woken. — built             |
+| **Wisp-hound**      | Lumen-touched | Can you fight something faster than you? Only vulnerable right after it lunges.                                                             |
+| **Rootling**        | Lumen-touched | Can you prioritise? Harmless alone; it is digging, and if you let it finish it wakes the nearest sleeper and is gone down the hole. — built |
+| **Husk-bearer**     | Lumen-touched | Can you give up your light? Shielded until you spend a mote on it. Makes the resource a tactical choice, not a key.                         |
+| **Choirman**        | Lumen-touched | Will you kill something that talks to you politely? A walking Kindler. It greets you by the name of a recruit six hundred years dead.       |
+| **Cinder-wyrmling** | Lumen-touched | Can you handle the dragon's shape at a small scale? Teaches Ashling's moveset so the final fight is read, not memorised.                    |
 
 That last one is a real design trick worth keeping: **teach the final boss's vocabulary in
 the region before it**, so the hardest fight in the game feels legible instead of unfair.

@@ -11,6 +11,8 @@ export interface EnemyDef {
   maxHp: number;
   /** Visible torso above the ground collider that can be struck by shots, in pixels. */
   torsoHeight: number;
+  /** Visible body beyond each side of the ground collider, for creatures wider than their feet. */
+  torsoOverhang?: number;
   /** Damage dealt to the player on contact. */
   contactDamage: number;
   /** Walking speed while wandering, in pixels per second. */
@@ -107,6 +109,9 @@ export interface ThresherDef extends EnemyDef {
   goreSpeed: number;
   goreMs: number;
   recoverMs: number;
+  /** Walking distance at which it stops bothering, and how long before it lies down again. */
+  giveUpAt: number;
+  settleMs: number;
 }
 
 /**
@@ -118,6 +123,7 @@ export const THRESHER: ThresherDef = {
   name: 'Thresher',
   texture: 'thresher',
   torsoHeight: 24,
+  torsoOverhang: 12,
   maxHp: 74,
   contactDamage: 11,
   wanderSpeed: 0,
@@ -136,20 +142,26 @@ export const THRESHER: ThresherDef = {
   goreSpeed: 205,
   goreMs: 420,
   recoverMs: 1300,
+  giveUpAt: 420,
+  settleMs: 2600,
 };
 
 export interface RootlingDef extends EnemyDef {
   /** How long it has to be left alone to finish digging. */
   digMs: number;
-  /** Everything asleep within this distance wakes when it does. */
+  /** How far off a sleeper can be, and how far it would have to walk, to be worth waking. */
   callRange: number;
+  callWalk: number;
+  /** How close the player can get before it backs away. */
+  shyRange: number;
   fleeSpeed: number;
   fleeMs: number;
 }
 
 /**
  * The Rootling. It hardly fights. It digs, and if it is allowed to finish, whatever is asleep
- * nearby is not asleep any more. The question is whether you can leave the bigger thing alone
+ * nearby is not asleep any more, and the rootling is gone into the hole. With nothing to wake it
+ * keeps out of the way. The question is whether you can leave the bigger thing alone
  * long enough to deal with the smaller one.
  */
 export const ROOTLING: RootlingDef = {
@@ -160,8 +172,8 @@ export const ROOTLING: RootlingDef = {
   maxHp: 20,
   contactDamage: 3,
   wanderSpeed: 16,
-  aggroRange: 135,
-  leashRange: 210,
+  aggroRange: 110,
+  leashRange: 170,
   xp: 9,
   loot: {
     gold: [2, 6],
@@ -170,6 +182,8 @@ export const ROOTLING: RootlingDef = {
   },
   digMs: 4200,
   callRange: 250,
+  callWalk: 360,
+  shyRange: 58,
   fleeSpeed: 82,
   fleeMs: 1500,
 };

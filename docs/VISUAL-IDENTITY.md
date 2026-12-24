@@ -171,7 +171,8 @@ The one in the Hollow has been dead long enough to be stone.
 Compare it at `?dev=red-road`. The first area of the Drowned Steps, and the only red place in the
 game so far. Firm banks are grey peat with a lit lip, silt is glossy red-brown and slows you, and
 water is near black. Reeds mark shallows. Keep the murk at 0.4: the ground should show and the way
-through should not. Run `npm run assets:redwash` after changing the map or its painter.
+through should not. Run `npm run assets:redwash` after changing the map or its painter. The creatures
+face four ways and are laid out by [build-redwash-art.py](../tools/build-redwash-art.py).
 
 ## Class select
 

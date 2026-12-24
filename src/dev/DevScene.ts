@@ -5,7 +5,6 @@ import { MAP_IDS, type MapId } from '../data/maps';
 import { isBoss } from '../entities/enemies/Boss';
 import { GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE } from '../config';
 import { QUESTS } from '../data/quests';
-import { barrierFlag, crystalFlag } from '../scenes/world/DungeonFeatures';
 import { LIGHT_ORB, spellFlag } from '../data/spells';
 import { GameState } from '../state/GameState';
 import { InputMap } from '../systems/InputMap';
@@ -14,7 +13,13 @@ import { MenuList, type MenuItem } from '../ui/MenuList';
 import { panel } from '../ui/panel';
 import { OUTLINE, TEXT } from '../ui/text';
 import type { WorldScene } from '../scenes/WorldScene';
-import { CHECKPOINTS, findCheckpoint, saveForCheckpoint, type Checkpoint } from './checkpoints';
+import {
+  CHECKPOINTS,
+  findCheckpoint,
+  saveForCheckpoint,
+  type Checkpoint,
+  WARP_SPAWNS,
+} from './checkpoints';
 
 export const DEV_SCENE_KEY = 'Dev';
 
@@ -31,14 +36,6 @@ const PAGE_NAMES: Record<Page, string> = {
   story: 'Story checkpoints',
   warp: 'Warp',
   cheats: 'Cheats',
-};
-
-/** Where to put the player in each map. Not every map has a spawn called "start". */
-const WARP_SPAWNS: Partial<Record<MapId, string>> = {
-  'whispering-woods': 'from-village',
-  'whisperroot-hollow': 'from-woods',
-  'ashen-glade': 'from-village',
-  home: 'bedside',
 };
 
 /**
@@ -253,10 +250,9 @@ export class DevScene extends Phaser.Scene {
     this.startWorld(checkpoint.map, checkpoint.spawn);
   }
 
-  /** Lamps lit, ward down, clues read, nothing left alive, and only Rowan still to be told. */
+  /** Ruins searched, nothing left alive, and only Rowan still to be told. */
   private clearRedwash(): void {
     const start = findCheckpoint('red-road')!;
-    const lamps = ['lamp-west', 'lamp-east', 'lamp-north'];
     // Creatures come from the map, so they can only be cleared once it is up.
     const world = this.scene.get('World') as WorldScene;
     world.events.once(Phaser.Scenes.Events.CREATE, () => {
@@ -270,11 +266,6 @@ export class DevScene extends Phaser.Scene {
         quest: 'the-red-road',
         step: QUESTS['the-red-road'].objectives.length - 1,
       },
-      flags: [
-        ...(start.flags ?? []),
-        ...lamps.map((lamp) => crystalFlag('redwash/' + lamp)),
-        barrierFlag('redwash/steps-ward'),
-      ],
     });
   }
 

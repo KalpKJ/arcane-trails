@@ -1,3 +1,4 @@
+import { WARP_SPAWNS } from '../src/dev/checkpoints';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { MAP_IDS } from '../src/data/maps';
@@ -57,3 +58,13 @@ for (const [name, map] of maps) {
     }
   });
 }
+
+it('has somewhere to stand in every map the developer menu can warp to', () => {
+  for (const id of MAP_IDS) {
+    const spawns = JSON.parse(readFileSync('public/assets/maps/' + id + '.tmj', 'utf8'))
+      .layers.flatMap((layer) => layer.objects ?? [])
+      .filter((o) => o.type === 'spawn')
+      .map((o) => o.name);
+    expect(spawns, id).toContain(WARP_SPAWNS[id] ?? 'start');
+  }
+});

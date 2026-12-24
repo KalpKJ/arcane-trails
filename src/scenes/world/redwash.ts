@@ -8,8 +8,6 @@ const FIRM = 17;
 const SUNK: Readonly<Record<string, number>> = { lamp: 4, stone: 4, gate: 3, tree: 5 };
 /** Some things were drawn large to be legible, and are smaller than a boar. */
 const SCALE: Readonly<Record<string, number>> = {
-  satchel: 0.5,
-  cloth: 0.75,
   sign: 0.75,
   antlers: 0.75,
 };

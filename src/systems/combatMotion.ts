@@ -38,8 +38,9 @@ export function hitsSprite(
   radius: number,
   feet: { left: number; right: number; top: number; bottom: number },
   torso: number,
+  overhang = 0,
 ) {
-  const dx = Math.max(feet.left - point.x, 0, point.x - feet.right);
+  const dx = Math.max(feet.left - overhang - point.x, 0, point.x - feet.right - overhang);
   const dy = Math.max(feet.top - torso - point.y, 0, point.y - feet.bottom);
   return dx * dx + dy * dy <= radius * radius;
 }

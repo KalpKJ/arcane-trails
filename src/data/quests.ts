@@ -123,15 +123,9 @@ export const QUESTS = defineQuests({
         type: 'find',
         clues: ['redwash-contract', 'redwash-cloth', 'redwash-stone'],
         count: 3,
-        text: 'Search by the three old lamps',
+        text: 'Search the old ruins',
       },
-      {
-        type: 'reach',
-        zone: 'drowned-steps',
-        text: 'Light the three lamps and pass the ward',
-      },
-      { type: 'kill', enemyId: 'thresher', count: 2, text: 'Clear the threshers off the Steps' },
-      { type: 'find', clues: ['steps-door'], count: 1, text: 'See where the stairs go' },
+      { type: 'find', clues: ['steps-door'], count: 1, text: 'Follow the road to the old stairs' },
       { type: 'talk', npcId: 'guildmaster', text: 'Tell Rowan. All of it' },
     ],
     rewards: {

@@ -147,7 +147,7 @@ export const NPCS: Record<NpcId, NpcDef> = {
       {
         when: { quest: 'the-red-road', status: 'waiting-on-me' },
         lines: [
-          'You lit all three. I saw it from the window. I had forgotten what that road looks like with a light on it.',
+          'You went the whole way up. I had stopped thinking anybody would.',
           'And you found the Steps.',
           'What is that you are holding? Ah. Give that here a moment.',
           'It is only old paper. The guild has always needed people. Of course the wording is the same.',
@@ -159,7 +159,7 @@ export const NPCS: Record<NpcId, NpcDef> = {
       {
         when: { quest: 'the-red-road', status: 'active' },
         lines: [
-          'North, past what is left of the roots. Your orb will wake the lamps, if anything will.',
+          'North, past what is left of the roots. Look at anything we left behind, then follow the road to its end.',
           'Keep off the red ground where you can. It holds on. And if something is asleep out there, let it sleep.',
         ],
       },
@@ -170,9 +170,9 @@ export const NPCS: Record<NpcId, NpcDef> = {
           'Sit down. You are shaking and pretending you are not.',
           'A man in grey broke one of the great roots, and a whole wood died in the time it took him to vanish.',
           'I have no name to give you. I wish I had. But there is only one road out of that glade, and it goes north.',
-          'It is not Willowbrook up there. It is the Drowned Steps, and we have not kept a light on it in fifty years.',
-          'There are three guild lamps in a place called the Redwash. My own teacher had them put out.',
-          'Light them again, and see what a man like that wanted up there. Then come back and tell me. All of it.',
+          'It is not Willowbrook up there. It is the Drowned Steps, and nobody from the guild has walked it in fifty years.',
+          'The guild had a road through it, across a place called the Redwash. My own teacher had it closed.',
+          'See what is left up there, and what a man like that wanted with it. Then come back and tell me. All of it.',
         ],
       },
       {

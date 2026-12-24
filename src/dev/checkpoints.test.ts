@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ABILITY_FLAG } from '../data/classes';
 import { bossFlag } from '../data/enemies';
+import { clueFlag } from '../data/clues';
 import { GLADE_AFTERMATH_FLAG, mapVariant } from '../data/maps';
 import { QUESTS } from '../data/quests';
 import { LIGHT_ORB, spellFlag } from '../data/spells';
@@ -9,6 +10,19 @@ import { parseSave, saveStorage, useDevSave } from '../systems/save';
 import { CHECKPOINTS, findCheckpoint, saveForCheckpoint } from './checkpoints';
 
 describe('developer checkpoints', () => {
+  it('moves a Red Road from before the lamps went onto the step it amounts to', () => {
+    const save = saveForCheckpoint(findCheckpoint('red-road')!, 'arcanist');
+    const stepAfter = (step: number, flags: string[] = []) =>
+      GameState.fromSave({
+        ...save,
+        flags: [...(save.flags ?? []), ...flags],
+        quests: { ...save.quests, 'the-red-road': { step, count: 0, complete: false } },
+      }).quests.progress('the-red-road');
+    expect(stepAfter(1)).toMatchObject({ step: 1, complete: false });
+    for (const old of [2, 3, 4]) expect(stepAfter(old)).toMatchObject({ step: 2, complete: false });
+    expect(stepAfter(5, [clueFlag('steps-door')])).toMatchObject({ step: 3, complete: false });
+  });
+
   it('every checkpoint builds a save the game will actually load', () => {
     for (const checkpoint of CHECKPOINTS) {
       for (const classId of ['arcanist', 'hunter'] as const) {
