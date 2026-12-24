@@ -26,13 +26,14 @@ const RUN_TEXTURES: Partial<Record<string, string>> = {
 const ATTACK_TEXTURES: Partial<Record<string, string>> = {
   [TextureKey.PlayerArcanist]: TextureKey.PlayerArcanistAttack,
   [TextureKey.PlayerHunter]: TextureKey.PlayerHunterAttack,
-  // The hooded figure's axe swing. Only the west row was drawn; see the glade sequence.
-  [TextureKey.GreyFigure]: TextureKey.GreyFigureChop,
 };
+
+export const CHANNEL_ANIM = 'grey-figure-channel';
 
 /** Every sheet that uses the shared character layout. */
 const CHARACTER_SHEETS = [
   TextureKey.Morning,
+  TextureKey.PlayerPlain,
   TextureKey.Player,
   TextureKey.PlayerArcanist,
   TextureKey.PlayerHunter,
@@ -44,7 +45,6 @@ const CHARACTER_SHEETS = [
   TextureKey.NpcChildBoy,
   TextureKey.NpcChildGirl,
   TextureKey.NpcBram,
-  TextureKey.GreyFigure,
 ];
 
 /** Animation keys are per sheet, so each class keeps its own colours. */
@@ -135,6 +135,14 @@ export function createAnimations(scene: Phaser.Scene): void {
       });
     }
   }
+
+  // The hooded figure's spell, held for as long as he is charging it.
+  scene.anims.create({
+    key: CHANNEL_ANIM,
+    frames: scene.anims.generateFrameNumbers(TextureKey.GreyFigureChannel, { start: 2, end: 5 }),
+    frameRate: 9,
+    repeat: -1,
+  });
 
   scene.anims.create({
     key: WOLF_RUN_ANIM,

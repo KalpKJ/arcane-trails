@@ -119,6 +119,11 @@ export class Inventory {
     return true;
   }
 
+  /** How many copies of an item are in the bag. */
+  count(id: ItemId): number {
+    return this.bag.filter((item) => item === id).length;
+  }
+
   /** Unequipped items, in the order they were picked up. */
   get items(): readonly ItemId[] {
     return this.bag;

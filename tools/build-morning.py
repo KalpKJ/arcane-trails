@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Turn the PixelLab export of the hero in his pyjamas into the two sheets the opening uses.
 
-    python tools/build-morning.py <char.zip>
+    python tools/build-morning.py <pyjamas.zip> [plain-clothes.zip]
+
+With a second export it also writes player-plain.png, what he wears until he has a class.
 
 morning.png is an ordinary walking sheet. waking.png is the "wake" clip: one 64x80 cell per
 frame, on the canvas src/scenes/world/wakeAtHome.ts lays over the bed. The clip was drawn on
@@ -56,7 +58,31 @@ def open_eyes(image, left, top, right, bottom):
     raise SystemExit(f"no face found near {left},{top}")
 
 
-def main(path):
+def lift_brow(image, left, top, right):
+    """On the dressed figure the eyes survive the scaling; it is the brow that goes solid."""
+    dark = lambda p: p[3] > 50 and sum(p[:3]) < 110
+    for y in range(top + 5, top + 9):
+        xs = [x for x in range(left, right) if dark(image.getpixel((x, y)))]
+        if len(xs) < 8 or not any(sum(image.getpixel((x, y + 1))[:3]) > 380 for x in xs):
+            continue
+        for x in range(min(xs) + 2, max(xs) - 1):
+            image.putpixel((x, y), SHADED)
+        return
+    raise SystemExit(f"no brow found near {left},{top}")
+
+
+def plain(path):
+    sheets.main([path, str(OUT), "player-plain", "--walk", "walk"])
+    sheet = Image.open(OUT / "player-plain.png").convert("RGBA")
+    for x in range(0, sheet.width, sheets.CELL):
+        box = sheet.crop((x, 0, x + sheets.CELL, 14)).getbbox()
+        lift_brow(sheet, x + 18, box[1], x + 30)
+    sheet.save(OUT / "player-plain.png")
+
+
+def main(path, dressed=None):
+    if dressed:
+        plain(dressed)
     sheets.main([path, str(OUT), "morning", "--walk", "walk"])
     walk = Image.open(OUT / "morning.png").convert("RGBA")
     for x in range(0, walk.width, sheets.CELL):
@@ -92,4 +118,4 @@ def main(path):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(*sys.argv[1:3])

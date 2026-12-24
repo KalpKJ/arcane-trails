@@ -1,11 +1,19 @@
 import Phaser from 'phaser';
 import { SoundKey, TextureKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { describeBonus, getItem, isEquipment, type ItemId } from '../data/items';
-import { POTION_PRICE, sellPrice, SHOP_STOCK } from '../data/npcs';
+import {
+  describeBonus,
+  describeRemedy,
+  getItem,
+  isEquipment,
+  isRemedy,
+  type ItemId,
+} from '../data/items';
+import { POTION_PRICE, sellPrice, SHOPS, type ShopDef, type ShopId } from '../data/npcs';
 import { MAX_POTIONS } from '../systems/Inventory';
 import { iconForItem } from '../entities/Pickup';
 import type { Player } from '../entities/Player';
+import { GameState } from '../state/GameState';
 import { playSfx } from '../systems/audio';
 import { InputMap } from '../systems/InputMap';
 import { OUTLINE, TEXT } from '../ui/text';
@@ -18,6 +26,8 @@ type Tab = 'buy' | 'sell';
 interface Row {
   id: ItemId | 'potion';
   price: number;
+  /** Copies still on the shelf. Undefined means there is always another. */
+  left?: number;
 }
 
 const LEFT = 16;
@@ -30,11 +40,16 @@ const GOOD = '#8fe07a';
 const BAD = '#ff7a7a';
 const MUTED = '#9a90b0';
 
-/** Tobin's shop: buy equipment for gold and sell items from the bag for half price. */
+/**
+ * A shop counter. Tobin sells equipment and buys things back at half price; Elin only sells,
+ * and only what she has picked.
+ */
 export class ShopScene extends Phaser.Scene {
   private controls!: InputMap;
   private player!: Player;
   private world!: WorldScene;
+  private state!: GameState;
+  private shop!: ShopDef;
   private content!: Phaser.GameObjects.Container;
   private tab: Tab = 'buy';
   private selected = 0;
@@ -46,7 +61,9 @@ export class ShopScene extends Phaser.Scene {
     super('Shop');
   }
 
-  create(): void {
+  create({ shop }: { shop: ShopId }): void {
+    this.shop = SHOPS[shop];
+    this.state = GameState.get(this.game);
     this.world = this.scene.get('World') as WorldScene;
     this.player = this.world.getPlayer();
     this.controls = new InputMap(this);
@@ -58,12 +75,14 @@ export class ShopScene extends Phaser.Scene {
 
     windowPanel(this, 0, 0, GAME_WIDTH, GAME_HEIGHT);
     this.add.rectangle(RIGHT - 10, 30, 1, GAME_HEIGHT - 56, 0x5a5070).setOrigin(0);
-    this.add.text(LEFT, 10, "Tobin's Supplies", { ...TEXT.title, ...OUTLINE, color: '#e8c46a' });
+    this.add.text(LEFT, 10, this.shop.title, { ...TEXT.title, ...OUTLINE, color: '#e8c46a' });
     this.add
       .text(
         GAME_WIDTH / 2,
         GAME_HEIGHT - 14,
-        'A/D buy or sell   W/S select   Enter buy/sell   Esc leave',
+        this.shop.general
+          ? 'A/D buy or sell   W/S select   Enter buy/sell   Esc leave'
+          : 'W/S select   Enter buy   Esc leave',
         {
           ...TEXT.small,
           color: MUTED,
@@ -80,7 +99,10 @@ export class ShopScene extends Phaser.Scene {
       this.close();
       return;
     }
-    if (this.controls.justPressed('left') || this.controls.justPressed('right')) {
+    if (
+      this.shop.general &&
+      (this.controls.justPressed('left') || this.controls.justPressed('right'))
+    ) {
       this.switchTab(this.tab === 'buy' ? 'sell' : 'buy');
     }
     if (this.controls.justPressed('up')) this.select(this.selected - 1);
@@ -91,8 +113,20 @@ export class ShopScene extends Phaser.Scene {
   }
 
   private rows(): Row[] {
-    if (this.tab === 'buy') return [{ id: 'potion', price: POTION_PRICE }, ...SHOP_STOCK];
-    return this.player.inventory.items.map((id) => ({ id, price: sellPrice(id) }));
+    if (this.tab === 'sell')
+      // Story items are never for sale.
+      return this.player.inventory.items
+        .filter((id) => getItem(id).kind !== 'key')
+        .map((id) => ({ id, price: sellPrice(id) }));
+    const { quests, shelf } = this.state;
+    const stock = this.shop.stock
+      .filter(({ after }) => !after || quests.status(after) === 'complete')
+      .map(({ id, price, limit }) => ({
+        id,
+        price,
+        left: limit === undefined ? undefined : Math.max(0, limit - (shelf[id] ?? 0)),
+      }));
+    return this.shop.general ? [{ id: 'potion', price: POTION_PRICE }, ...stock] : stock;
   }
 
   private switchTab(tab: Tab): void {
@@ -126,13 +160,23 @@ export class ShopScene extends Phaser.Scene {
     const item = getItem(row.id);
 
     if (this.tab === 'buy') {
+      if (row.left === 0) {
+        this.feedback('None left. She picks more while you are out on the trails.', BAD);
+        return;
+      }
       if (!inventory.spendGold(row.price)) {
         this.feedback(`You need ${row.price - inventory.gold} more gold`, BAD);
         return;
       }
       inventory.add(row.id);
-      this.feedback(`Bought ${item.name}. Press I to equip it.`, GOOD);
+      if (row.left !== undefined) this.state.shelf[row.id] = (this.state.shelf[row.id] ?? 0) + 1;
+      const next = isRemedy(item) ? 'It is in your bag, under Loot.' : 'Press I to equip it.';
+      this.feedback(`Bought ${item.name}. ${next}`, GOOD);
     } else {
+      if (inventory.count(row.id) <= this.state.quests.promised(row.id)) {
+        this.feedback('You have promised these to someone.', BAD);
+        return;
+      }
       if (!inventory.remove(row.id)) return;
       inventory.addGold(row.price);
       this.feedback(`Sold ${item.name} for ${row.price} gold`, GOOD);
@@ -183,7 +227,7 @@ export class ShopScene extends Phaser.Scene {
       0,
     );
     this.drawTab('Buy', 'buy', LEFT);
-    this.drawTab('Sell', 'sell', LEFT + 44);
+    if (this.shop.general) this.drawTab('Sell', 'sell', LEFT + 44);
 
     if (rows.length === 0) this.text(LEFT + 4, LIST_TOP, 'Nothing to sell', MUTED);
     rows.slice(this.scroll, this.scroll + VISIBLE_ROWS).forEach((row, i) => {
@@ -212,7 +256,8 @@ export class ShopScene extends Phaser.Scene {
 
   private drawRow(row: Row, index: number, y: number): void {
     const active = index === this.selected;
-    const affordable = this.tab === 'sell' || row.price <= this.player.inventory.gold;
+    const affordable =
+      this.tab === 'sell' || (row.price <= this.player.inventory.gold && row.left !== 0);
 
     const hitArea = this.add
       .rectangle(
@@ -245,8 +290,10 @@ export class ShopScene extends Phaser.Scene {
           .setDisplaySize(13, 13)
           .setTint(icon.tint),
       );
-      const usable = this.player.inventory.canEquip(item).ok;
-      this.text(LEFT + 14, y, item.name, usable ? '#f2ead3' : MUTED);
+      const usable = !isEquipment(item) || this.player.inventory.canEquip(item).ok;
+      const count =
+        row.left === undefined ? '' : row.left ? `  (${row.left} left)` : '  (sold out)';
+      this.text(LEFT + 14, y, item.name + count, usable && row.left !== 0 ? '#f2ead3' : MUTED);
     }
     this.text(LEFT + LIST_WIDTH - 8, y, `${row.price}g`, affordable ? '#ffd75e' : BAD).setOrigin(
       1,
@@ -268,14 +315,17 @@ export class ShopScene extends Phaser.Scene {
     const description = this.text(RIGHT, y, item.description, '#d8d0e8');
     description.setWordWrapWidth(GAME_WIDTH - RIGHT - 12);
     y += description.height + 6;
-    // Tobin only ever stocks equipment; materials and key items are not for sale.
-    const bonuses = isEquipment(item) ? describeBonus(item.bonus) : [];
+    const bonuses = isEquipment(item)
+      ? describeBonus(item.bonus)
+      : isRemedy(item)
+        ? describeRemedy(item.effect)
+        : [];
     for (const line of bonuses.length > 0 ? bonuses : ['No bonuses']) {
       this.text(RIGHT, y, line, bonuses.length > 0 ? GOOD : MUTED);
       y += 11;
     }
     const check = this.player.inventory.canEquip(item);
-    if (!check.ok)
+    if (isEquipment(item) && !check.ok)
       this.text(RIGHT, y + 4, check.reason, BAD).setWordWrapWidth(GAME_WIDTH - RIGHT - 12);
   }
 

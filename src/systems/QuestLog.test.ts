@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { RECRUIT_FLAG } from '../data/classes';
 import { ELIN_HOME, NPCS, pickDialogue, placementVisible } from '../data/npcs';
 import { QuestLog } from './QuestLog';
 
@@ -21,7 +22,7 @@ describe('QuestLog', () => {
   it('allows the next contract once the last one is done', () => {
     const log = new QuestLog();
     log.start('slime-bounty');
-    for (let i = 0; i < 5; i++) log.notify({ type: 'kill', enemyId: 'slime' });
+    log.notify({ type: 'collect', itemId: 'slime-core', have: 5 });
     log.notify({ type: 'talk', npcId: 'guildmaster' });
     expect(log.status('slime-bounty')).toBe('complete');
     expect(log.start('missing-herbalist')).toBe(true);
@@ -35,15 +36,20 @@ describe('QuestLog', () => {
     expect(entry.actions ?? []).toEqual([]);
   });
 
-  it('counts kills, then moves to the next objective', () => {
+  it('counts what is in the bag, then moves to the next objective', () => {
     const log = new QuestLog();
     log.start('slime-bounty');
-    for (let i = 0; i < 4; i++) {
-      expect(log.notify({ type: 'kill', enemyId: 'slime' })).toEqual([
+    expect(log.notify({ type: 'kill', enemyId: 'slime' })).toEqual([]);
+    for (let have = 1; have <= 4; have++) {
+      expect(log.notify({ type: 'collect', itemId: 'slime-core', have })).toEqual([
         { questId: 'slime-bounty', kind: 'progress' },
       ]);
     }
-    expect(log.notify({ type: 'kill', enemyId: 'slime' })).toEqual([
+    // Saying the same thing twice is not progress, and losing one is not hidden.
+    expect(log.notify({ type: 'collect', itemId: 'slime-core', have: 4 })).toEqual([]);
+    log.notify({ type: 'collect', itemId: 'slime-core', have: 2 });
+    expect(log.progress('slime-bounty')?.count).toBe(2);
+    expect(log.notify({ type: 'collect', itemId: 'slime-core', have: 7 })).toEqual([
       { questId: 'slime-bounty', kind: 'step' },
     ]);
     expect(log.isWaitingOn('slime-bounty', 'guildmaster')).toBe(true);
@@ -62,7 +68,7 @@ describe('QuestLog', () => {
   it('completes when the final objective is done', () => {
     const log = new QuestLog();
     log.start('slime-bounty');
-    for (let i = 0; i < 5; i++) log.notify({ type: 'kill', enemyId: 'slime' });
+    log.notify({ type: 'collect', itemId: 'slime-core', have: 5 });
     expect(log.notify({ type: 'talk', npcId: 'guildmaster' })).toEqual([
       { questId: 'slime-bounty', kind: 'complete' },
     ]);
@@ -94,7 +100,7 @@ describe('pickDialogue', () => {
     // Assert which entry is chosen, not its wording: the lines get rewritten often.
     log.start('slime-bounty');
     expect(pickDialogue(rowan, log).when).toEqual({ quest: 'slime-bounty', status: 'active' });
-    for (let i = 0; i < 5; i++) log.notify({ type: 'kill', enemyId: 'slime' });
+    log.notify({ type: 'collect', itemId: 'slime-core', have: 5 });
     expect(pickDialogue(rowan, log).when).toEqual({
       quest: 'slime-bounty',
       status: 'waiting-on-me',
@@ -129,7 +135,7 @@ describe('pickDialogue', () => {
     expect(during.actions ?? []).toEqual([]);
     expect(during.when).toBeDefined();
     // once the trial is turned in she offers it
-    for (let i = 0; i < 5; i++) fresh.notify({ type: 'kill', enemyId: 'slime' });
+    fresh.notify({ type: 'collect', itemId: 'slime-core', have: 5 });
     fresh.notify({ type: 'talk', npcId: 'guildmaster' });
     expect(pickDialogue(NPCS.assistant, fresh).actions).toEqual([
       { type: 'startQuest', quest: 'missing-herbalist' },
@@ -158,14 +164,76 @@ describe('pickDialogue', () => {
   });
 });
 
+describe('favours', () => {
+  const home = () => {
+    const log = new QuestLog();
+    log.start('into-the-hollow');
+    log.notify({ type: 'reach', zone: 'hollow-entrance' });
+    log.notify({ type: 'kill', enemyId: 'mire-heart' });
+    log.notify({ type: 'talk', npcId: 'herbalist' });
+    log.notify({ type: 'talk', npcId: 'assistant' });
+    return log;
+  };
+
+  it('runs beside the story without holding it up', () => {
+    const log = home();
+    expect(pickDialogue(NPCS.herbalist, log).actions).toEqual([
+      { type: 'startQuest', quest: 'elins-elixirs' },
+    ]);
+    expect(log.start('elins-elixirs')).toBe(true);
+    // Rowan still offers the next contract, and it can be taken.
+    expect(pickDialogue(NPCS.guildmaster, log).actions).toContainEqual({
+      type: 'startQuest',
+      quest: 'the-ashen-glade',
+    });
+    expect(log.start('the-ashen-glade')).toBe(true);
+    expect(log.activeContracts()).toEqual(['the-ashen-glade']);
+  });
+
+  it('opens her shop whether or not the player says yes', () => {
+    const log = home();
+    const shop = { type: 'openShop', shop: 'elin' };
+    expect(pickDialogue(NPCS.herbalist, log).choice?.declineActions).toEqual([shop]);
+    log.start('elins-elixirs');
+    expect(pickDialogue(NPCS.herbalist, log).actions).toEqual([shop]);
+    expect(log.promised('slime-core')).toBe(4);
+    log.notify({ type: 'collect', itemId: 'slime-core', have: 4 });
+    expect(log.promised('slime-core')).toBe(4);
+    log.notify({ type: 'talk', npcId: 'herbalist' });
+    expect(log.status('elins-elixirs')).toBe('complete');
+    expect(log.promised('slime-core')).toBe(0);
+    expect(pickDialogue(NPCS.herbalist, log).actions).toEqual([shop]);
+  });
+});
+
+describe('signing on', () => {
+  const recruit = new Set([RECRUIT_FLAG]);
+
+  it('has Rowan ask first, and only then give out the test', () => {
+    const log = new QuestLog();
+    const ask = pickDialogue(NPCS.guildmaster, log, recruit);
+    expect(ask.actions).toEqual([{ type: 'chooseClass' }]);
+    expect(ask.choice?.declined.length).toBeGreaterThan(0);
+    expect(pickDialogue(NPCS.guildmaster, log).actions).toEqual([
+      { type: 'startQuest', quest: 'slime-bounty' },
+    ]);
+  });
+
+  it('keeps Tobin from selling to someone with no class', () => {
+    const log = new QuestLog();
+    expect(pickDialogue(NPCS.merchant, log, recruit).actions).toBeUndefined();
+    expect(pickDialogue(NPCS.merchant, log).actions).toEqual([{ type: 'openShop', shop: 'tobin' }]);
+  });
+});
+
 describe('quest chain', () => {
   it('Mira offers Into the Hollow only after The Missing Herbalist is done', () => {
     const log = new QuestLog();
     const mira = NPCS.assistant;
     // The trial comes first: she has nothing to hand out until the guild has signed you.
-    for (let i = 0; i < 5; i++) log.notify({ type: 'kill', enemyId: 'slime' });
+    log.notify({ type: 'collect', itemId: 'slime-core', have: 5 });
     log.start('slime-bounty');
-    for (let i = 0; i < 5; i++) log.notify({ type: 'kill', enemyId: 'slime' });
+    log.notify({ type: 'collect', itemId: 'slime-core', have: 5 });
     log.notify({ type: 'talk', npcId: 'guildmaster' });
     expect(pickDialogue(mira, log).actions).toEqual([
       { type: 'startQuest', quest: 'missing-herbalist' },

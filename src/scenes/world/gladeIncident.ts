@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { SoundKey, TextureKey } from '../../assets';
 import { GLADE_AFTERMATH_FLAG, GLADE_RISEN_FLAG, type MapVariant } from '../../data/maps';
 import type { EnemyId } from '../../data/enemies';
-import { characterAnim } from '../../entities/animations';
+import { CHANNEL_ANIM } from '../../entities/animations';
 import type { Boss } from '../../entities/enemies/Boss';
 import type { Enemy } from '../../entities/enemies/Enemy';
 import type { GameState } from '../../state/GameState';
@@ -14,6 +14,8 @@ export interface GladeHooks {
   spawnEnemy(id: EnemyId, x: number, y: number): void;
   cinematic(active: boolean): void;
   reached(): void;
+  /** Something at (x, y) that neither the player nor a shot can pass. */
+  shield(x: number, y: number): void;
   burst(x: number, y: number, tints: number[], count: number): void;
   shake(durationMs: number, intensity: number): void;
   sound(key: SoundKey, volume?: number): void;
@@ -25,12 +27,26 @@ const CURSE = [0xf480da, 0x9136ad, 0x311934];
 /** How many wolves the ambush sends. The last one to fall is the one that gets up. */
 const WOLVES = 2;
 const ASH = 0xc3c9e6;
-type Stage = 'none' | 'cutting' | 'ambush' | 'rising' | 'boss';
+type Stage = 'none' | 'charging' | 'ambush' | 'shattering' | 'rising' | 'boss';
+/** Feet of the figure in his 62px frame, and the height he holds the spell at. */
+const FIGURE_FEET = 52 / 62;
+const SPELL = { x: 12, y: -24 };
 
+/**
+ * The end of Willowbrook Glade. In the living forest the hooded figure is already charging a
+ * spell at the roots. He calls two wolves to buy himself time, and it is only when both are
+ * down that he finishes, shatters the roots and goes. The forest dies, and the curse gets the
+ * second wolf up again.
+ */
 export class GladeIncident {
   private stage: Stage = 'none';
   private bodies: Phaser.GameObjects.Image[] = [];
   private roots!: Vec2;
+  private figure?: Phaser.GameObjects.Sprite;
+  private crown?: Phaser.GameObjects.Image;
+  private orb?: Phaser.GameObjects.Image;
+  /** 0 to 1: how much of the spell is ready. Rises as the wolves fall. */
+  private charge = 0;
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly variant: MapVariant,
@@ -40,7 +56,7 @@ export class GladeIncident {
   ) {}
 
   get inCombat() {
-    return this.stage === 'ambush' || this.stage === 'rising';
+    return this.stage !== 'none' && this.stage !== 'boss';
   }
   get controlsBoss() {
     return this.variant === 'glade-aftermath' && this.stage !== 'boss';
@@ -51,7 +67,7 @@ export class GladeIncident {
     if (this.variant !== 'ashen-glade' && this.variant !== 'glade-aftermath') return;
     this.roots = this.hooks.marker('roots');
     if (this.variant === 'ashen-glade') {
-      if (this.state.quests.status('the-ashen-glade') === 'active') this.shatter();
+      if (this.state.quests.status('the-ashen-glade') === 'active') this.confront();
       return;
     }
     this.scene.add
@@ -80,64 +96,115 @@ export class GladeIncident {
     });
   }
 
+  /** The living forest, with the figure at the roots. */
+  private confront() {
+    const { scene, hooks, roots, state } = this;
+    const { x, y } = roots;
+    this.stage = 'charging';
+    this.crown = scene.add.image(x, y, 'root-crown').setOrigin(0.5, 1).setDepth(y);
+    this.figure = scene.add
+      .sprite(x - 40, y + 4, TextureKey.GreyFigureChannel, 0)
+      .setOrigin(0.5, FIGURE_FEET)
+      .setDepth(y + 4)
+      .play(CHANNEL_ANIM);
+    this.orb = scene.add
+      .image(this.figure.x + SPELL.x, this.figure.y + SPELL.y, TextureKey.LightGlow)
+      .setTint(0xd94be8)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(y + 5);
+    hooks.shield(this.figure.x, this.figure.y - 10);
+    const fallen = state.fallenWolves.length;
+    this.charge = 0.25 + 0.35 * fallen;
+    hooks.cinematic(true);
+    // Both down already: the player left between the last wolf and the spell going off.
+    if (fallen >= WOLVES) {
+      scene.time.delayedCall(700, () => this.shatter());
+      return;
+    }
+    // Seen it, and came back after a defeat or a reload.
+    if ((state.quests.progress('the-ashen-glade')?.step ?? 0) > 0) {
+      scene.time.delayedCall(700, () => {
+        hooks.cinematic(false);
+        this.ambush();
+      });
+      return;
+    }
+    const cam = scene.cameras.main.stopFollow();
+    cam.pan(x - 14, y + 10, 950, 'Sine.easeInOut');
+    scene.time.delayedCall(1300, () => {
+      hooks.sound(SoundKey.OrbCast, 0.5);
+      hooks.shake(500, 0.003);
+    });
+    // He hears the player, and throws a hand back without looking round.
+    scene.time.delayedCall(2500, () => {
+      hooks.sound(SoundKey.SporeBurst, 0.55);
+      const from = { x: this.figure!.x, y: this.figure!.y - 18 };
+      hooks.burst(from.x, from.y, CURSE, 22);
+      cam.pan(320, 236, 800, 'Sine.easeInOut');
+      for (let i = 1; i <= WOLVES; i++) this.hurl(from, hooks.marker('wolf-' + i));
+    });
+    scene.time.delayedCall(3500, () => {
+      hooks.reached();
+      this.ambush();
+      hooks.shake(260, 0.006);
+    });
+    scene.time.delayedCall(4100, () => hooks.cinematic(false));
+  }
+
+  /** A spark of the curse, thrown to where a wolf is about to be. */
+  private hurl(from: Vec2, to: Vec2) {
+    const spark = this.scene.add
+      .image(from.x, from.y, TextureKey.LightGlow)
+      .setTint(0xe94acf)
+      .setScale(0.14)
+      .setDepth(600);
+    this.scene.tweens.add({
+      targets: spark,
+      x: to.x,
+      y: to.y,
+      duration: 900,
+      ease: 'Quad.easeIn',
+      onComplete: () => spark.destroy(),
+    });
+  }
+
+  /** The spell is ready. Nothing the player did stopped it; it only took longer. */
   private shatter() {
-    this.stage = 'cutting';
-    const {
-      scene,
-      hooks,
-      roots: { x, y },
-    } = this;
+    this.stage = 'shattering';
+    const { scene, hooks, figure, crown, orb, roots } = this;
+    if (!figure || !crown || !orb) return;
+    const { x, y } = roots;
     hooks.cinematic(true);
     const cam = scene.cameras.main.stopFollow();
-    cam.pan(x, y, 950, 'Sine.easeInOut');
-    const crown = scene.add.image(x, y, 'root-crown').setOrigin(0.5, 1).setDepth(y);
-    const figure = scene.add
-      .sprite(x - 32, y - 10, TextureKey.GreyFigure, 3)
-      .setFlipX(true)
-      .setDepth(y + 10);
-    const glow = scene.add
-      .image(x, y - 32, TextureKey.LightGlow)
-      .setTint(0x60ffdb)
-      .setAlpha(0.23)
-      .setDepth(y + 1);
-    for (const [index, delay] of [1200, 2080, 2960].entries()) {
-      scene.time.delayedCall(delay, () => {
-        figure.play(characterAnim.attack(TextureKey.GreyFigure, 'left'));
-        scene.time.delayedCall(218, () => {
-          const final = index === 2;
-          hooks.shake(final ? 530 : 180, final ? 0.013 : 0.004);
-          hooks.sound(final ? SoundKey.Explosion : SoundKey.Slam, 0.55);
-          hooks.burst(x - 8, y - 24, final ? CURSE : [0xffbe87, 0x96ffeb], final ? 45 : 17);
-          if (!final) {
-            scene.tweens.add({ targets: crown, angle: 3, duration: 55, yoyo: true, repeat: 1 });
-            glow.setTint(index ? 0xff4ba9 : 0xf2af62);
-            return;
-          }
-          cam.flash(290, 255, 197, 221);
-          crown.setTexture('root-stump');
-          glow.setTint(0xe94acf);
-          for (let i = 0; i < 24; i++) {
-            const chip = scene.add
-              .rectangle(x, y - 30, 3 + (i % 5), 6 + (i % 9), i % 3 ? 0x784042 : 0xf98ada)
-              .setDepth(450);
-            scene.tweens.add({
-              targets: chip,
-              x: x + Phaser.Math.Between(-88, 88),
-              y: y + Phaser.Math.Between(-95, 20),
-              angle: 360,
-              alpha: 0,
-              duration: 550 + i * 14,
-            });
-          }
-        });
+    cam.pan(x - 14, y + 10, 900, 'Sine.easeInOut');
+    scene.time.delayedCall(700, () => {
+      hooks.sound(SoundKey.OrbCast, 0.6);
+      hooks.shake(1100, 0.004);
+      scene.tweens.add({ targets: this, charge: 1.5, duration: 1200, ease: 'Quad.easeIn' });
+    });
+    scene.time.delayedCall(2000, () => {
+      figure.stop().setFrame(6);
+      hooks.sound(SoundKey.Fireball, 0.6);
+      scene.tweens.add({
+        targets: orb,
+        x,
+        y: y - 34,
+        duration: 190,
+        ease: 'Quad.easeIn',
+        onComplete: () => {
+          orb.destroy();
+          this.orb = undefined;
+          this.breakRoots(crown);
+        },
       });
-    }
-    scene.time.delayedCall(4140, () => {
+    });
+    scene.time.delayedCall(3300, () => {
+      figure.setFrame(0);
       hooks.sound(SoundKey.BarrierOpen, 0.55);
-      hooks.burst(figure.x, figure.y, CURSE, 28);
+      hooks.burst(figure.x, figure.y - 18, CURSE, 28);
       scene.tweens.add({ targets: figure, scaleX: 0.05, alpha: 0, duration: 300 });
     });
-    scene.time.delayedCall(4650, () => {
+    scene.time.delayedCall(4000, () => {
       cam.fadeOut(740, 195, 201, 230);
       cam.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
         this.state.flags.add(GLADE_AFTERMATH_FLAG);
@@ -145,6 +212,30 @@ export class GladeIncident {
         hooks.reload('clearing', ASH);
       });
     });
+  }
+
+  private breakRoots(crown: Phaser.GameObjects.Image) {
+    const { scene, hooks } = this;
+    const { x, y } = this.roots;
+    hooks.sound(SoundKey.Explosion, 0.6);
+    hooks.shake(620, 0.014);
+    hooks.burst(x, y - 24, CURSE, 45);
+    scene.cameras.main.flash(290, 255, 197, 221);
+    crown.setTexture('root-stump');
+    for (let i = 0; i < 24; i++) {
+      const chip = scene.add
+        .rectangle(x, y - 30, 3 + (i % 5), 6 + (i % 9), i % 3 ? 0x784042 : 0xf98ada)
+        .setDepth(450);
+      scene.tweens.add({
+        targets: chip,
+        x: x + Phaser.Math.Between(-88, 88),
+        y: y + Phaser.Math.Between(-95, 20),
+        angle: 360,
+        alpha: 0,
+        duration: 550 + i * 14,
+        onComplete: () => chip.destroy(),
+      });
+    }
   }
 
   private ambush() {
@@ -179,6 +270,11 @@ export class GladeIncident {
     if (this.stage !== 'ambush' || enemy.def.id !== 'wolf') return;
     const position = { x: Math.round(enemy.x), y: Math.round(enemy.y + 9) };
     this.state.fallenWolves.push(position);
+    if (this.figure) {
+      this.charge += 0.35;
+      this.hooks.shake(300, 0.004);
+      this.hooks.sound(SoundKey.OrbCast, 0.35);
+    }
     // The first one to fall leaves nothing behind. The second is the body that rises,
     // so there is one corpse in the clearing and the player watches that one stand up.
     if (this.state.fallenWolves.length >= WOLVES) this.layBody(position);
@@ -186,8 +282,16 @@ export class GladeIncident {
 
   update() {
     // Wait for hitstop to finish before taking control of the camera.
-    if (this.stage === 'ambush' && this.bodies.length === 1 && this.boss)
-      this.raise(this.boss, this.bodies[0]);
+    if (this.stage !== 'ambush' || this.bodies.length !== 1) return;
+    if (this.figure) this.shatter();
+    else if (this.boss) this.raise(this.boss, this.bodies[0]);
+  }
+
+  /** The spell in his hands, swelling with every wolf. Runs through the cutscenes too. */
+  pulse(time: number) {
+    if (!this.orb) return;
+    const beat = 0.05 * Math.sin(time / 90) + 0.03 * Math.sin(time / 37);
+    this.orb.setScale(0.1 + 0.32 * this.charge + beat * this.charge).setAlpha(0.55 + beat * 3);
   }
 
   private raise(boss: Boss, body: Phaser.GameObjects.Image) {

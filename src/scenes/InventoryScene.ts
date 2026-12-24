@@ -4,9 +4,11 @@ import { SoundKey, TextureKey } from '../assets';
 import { CLASSES } from '../data/classes';
 import {
   describeBonus,
+  describeRemedy,
   EQUIP_SLOTS,
   getItem,
   isEquipment,
+  isRemedy,
   type EquipSlot,
   type ItemDef,
 } from '../data/items';
@@ -14,7 +16,7 @@ import { iconForItem } from '../entities/Pickup';
 import type { Player } from '../entities/Player';
 import { playSfx } from '../systems/audio';
 import { InputMap, type Action } from '../systems/InputMap';
-import { computeStats, type Stats } from '../systems/stats';
+import type { Stats } from '../systems/stats';
 import { BRASS, frame, GOLD, LINE, MUTED, PaperDoll, TEXT_COLOUR } from '../ui/inventoryArt';
 import { keyFor } from '../ui/keys';
 import {
@@ -46,7 +48,13 @@ const sockets: Record<EquipSlot, { x: number; y: number; label: string }> = {
 const cell = (i: number) => ({ x: 377 + (i % COLUMNS) * 31, y: 94 + Math.floor(i / COLUMNS) * 31 });
 const tabs = ['Gear', 'Loot', 'Quest'];
 const slotName = (item: ItemDef) =>
-  isEquipment(item) ? sockets[item.slot].label : item.kind === 'key' ? 'Key item' : 'Material';
+  isEquipment(item)
+    ? sockets[item.slot].label
+    : item.kind === 'key'
+      ? 'Key item'
+      : item.kind === 'remedy'
+        ? 'Remedy'
+        : 'Material';
 
 export class InventoryScene extends Phaser.Scene {
   private controls!: InputMap;
@@ -210,6 +218,15 @@ export class InventoryScene extends Phaser.Scene {
     const stack = this.bag[this.selected - SLOT_COUNT];
     if (!stack) return;
     const item = getItem(stack.id);
+    if (isRemedy(item)) {
+      const refusal = this.player.useRemedy(stack.id);
+      if (refusal) {
+        playSfx(this, SoundKey.NoMana, 0.3);
+        this.message = refusal;
+        this.render();
+      } else this.refresh();
+      return;
+    }
     if (!isEquipment(item) || this.player.inventory.equippedIn(item.slot)?.id === stack.id) return;
     const result = this.player.equip(stack.id);
     if (!result.ok) {
@@ -239,9 +256,7 @@ export class InventoryScene extends Phaser.Scene {
     const proposed = tryOn(inv, stack?.id);
     this.model.dress(proposed ?? inv.equippedItems());
     this.header();
-    this.stats(
-      proposed ? computeStats(this.player.classDef, this.player.progression.level, proposed) : null,
-    );
+    this.stats(proposed ? this.player.statsWith(proposed) : null);
     this.equipment(proposed && item && isEquipment(item) ? item.slot : null);
     this.drawBag();
     if (this.selected < 0) {
@@ -423,7 +438,11 @@ export class InventoryScene extends Phaser.Scene {
         ? describeBonus(item.bonus)
             .map((b) => b.replace('mana/focus', this.player.classDef.resource.name))
             .join('   ')
-        : '';
+        : item && isRemedy(item)
+          ? describeRemedy(item.effect)
+              .map((b) => b.replace('mana/focus', this.player.classDef.resource.name))
+              .join('   ')
+          : '';
     const fallback = !item
       ? ''
       : isEquipment(item)
@@ -438,19 +457,22 @@ export class InventoryScene extends Phaser.Scene {
       this.message ? BAD : bonuses ? GOOD : MUTED,
     );
     let action = kind;
+    const drinkable = item && isRemedy(item);
     if (canSwap) action = 'Compare';
+    else if (drinkable) action = 'Use';
     else if (preview) action = 'Equip';
     else if (usable) action = 'Equipped';
     else if (!item) action = 'Empty';
     else if (isEquipment(item)) action = 'Class locked';
-    if (canSwap || preview) {
+    const live = canSwap || preview || drinkable;
+    if (live) {
       this.art
         .fillStyle(0x544028)
         .fillRect(374, 201, 84, 22)
         .lineStyle(1, 0xf1ba67)
         .strokeRect(374.5, 201.5, 83, 21);
     }
-    this.label(416, 211, action, canSwap || preview ? GOLD : usable ? GOOD : MUTED, 0.5, 10);
+    this.label(416, 211, action, live ? GOLD : usable ? GOOD : MUTED, 0.5, 10);
   }
   private hints() {
     const hint = (x: number, key: string, name: string) => {

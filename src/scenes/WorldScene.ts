@@ -1,7 +1,7 @@
 import { hitsSprite } from '../systems/combatMotion';
 import { impact } from '../entities/combatFx';
 import type { LivingMap } from './world/living';
-import { footing, obscuresSpeaker, regions } from '../data/visuals';
+import { footing, obscuresSpeaker, regions, GRID } from '../data/visuals';
 import Phaser from 'phaser';
 import { SoundKey, TextureKey, TILESET_NAME } from '../assets';
 import { ABILITY_FLAG } from '../data/classes';
@@ -13,6 +13,7 @@ import {
   isNpcId,
   NPCS,
   pickDialogue,
+  type ShopId,
   placementVisible,
   type DialogueEntry,
 } from '../data/npcs';
@@ -56,7 +57,12 @@ export interface WorldSceneData {
   wakeUp?: boolean;
   /** Colour to fade in from. Defaults to black; the glade fades in from ash. */
   fade?: number;
+  /** Just back from choosing a class: Rowan speaks first. */
+  enlisted?: boolean;
 }
+
+/** Tiled id of the wall tile that makes the glade's roots solid. */
+const ROOT_FOOTPRINT = 13;
 
 type TileLayer = NonNullable<ReturnType<Phaser.Tilemaps.Tilemap['createLayer']>>;
 
@@ -176,6 +182,11 @@ export class WorldScene extends Phaser.Scene {
       }
       landmarks(this, map, obstacles, this.variant);
     } else {
+      // The great roots are a prop; this is only the ground they stand on.
+      if (this.variant === 'ashen-glade')
+        obstacles.forEachTile((tile) => {
+          if (tile.index === ROOT_FOOTPRINT) tile.setVisible(false);
+        });
       living = dressGround(this, ground, obstacles, this.variant);
     }
     this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
@@ -198,6 +209,17 @@ export class WorldScene extends Phaser.Scene {
       burst: (x, y, tints, count) => this.burst(x, y, tints, count),
       shake: (ms, intensity) => this.cameras.main.shake(ms, intensity),
       sound: (key, volume) => playSfx(this, key, volume),
+      shield: (x, y) => {
+        const ward = this.add.zone(x, y, 22, 26);
+        this.physics.add.existing(ward, true);
+        this.physics.add.collider(this.player, ward);
+        this.physics.add.collider(this.projectiles, ward, (a, b) => {
+          const shot = a instanceof Projectile ? a : b;
+          if (!(shot instanceof Projectile)) return;
+          this.burst(shot.x, shot.y, [0xf480da, 0x9136ad], 6);
+          this.endProjectile(shot);
+        });
+      },
       reload: (spawn, fade) => this.scene.restart({ map: this.mapId, spawn, fade }),
       save: () => this.saveGame(),
     });
@@ -282,8 +304,13 @@ export class WorldScene extends Phaser.Scene {
       this.burst(this.player.x, this.player.y, [0x8fe07a, 0xd4f5b0], 10);
     });
 
+    this.player.on(PlayerEvent.WornOff, (name: string) => this.toast(`${name} has worn off`));
+
     this.restoreSatchel();
-    const rested = mapProperty(map, 'safe') === 'true' && this.restInSafeArea();
+    const safe = mapProperty(map, 'safe') === 'true';
+    const rested = safe && this.restInSafeArea();
+    // Elin picks more whenever the player has been out on the trails.
+    if (!safe) this.state.shelf = {};
 
     const onResume = () => this.controls.reset();
     this.events.on(Phaser.Scenes.Events.RESUME, onResume);
@@ -301,8 +328,10 @@ export class WorldScene extends Phaser.Scene {
       // Defer one frame so the HUD has finished setting up its listeners.
       this.time.delayedCall(0, () => {
         this.game.events.emit(GameEvent.AreaEntered, mapDisplayName(map, this.mapId), this.mapId);
+        this.syncCollections();
         this.broadcastQuestTracker();
         this.glade.start();
+        if (data.enlisted) this.welcome();
         if (rested) this.toast('You rest in the village. Health and mana restored.', '#8fe07a');
       });
     };
@@ -310,6 +339,27 @@ export class WorldScene extends Phaser.Scene {
       this.transitioning = true;
       wakeAtHome(this, this.player, ready);
     } else ready();
+  }
+
+  /** The outfit changes with a flourish, and then Rowan gives out the test unprompted. */
+  private welcome(): void {
+    const rowan = this.npcs.find((npc) => npc.def.id === 'guildmaster');
+    this.player.setVelocity(0, 0);
+    // The world is about to hold still, before the first frame would have sorted them.
+    this.player.setDepth(this.player.y + GRID.feet - GRID.person / 2);
+    this.player.play(characterAnim.idle(TextureKey.PlayerPlain, 'up'));
+    this.transitioning = true;
+    this.game.events.emit(GameEvent.PlayerStatus, this.player.status(this.time.now));
+    this.time.delayedCall(700, () => {
+      this.player.face('up');
+      playSfx(this, SoundKey.LevelUp, 0.4);
+      this.ring(this.player.x, this.player.y, 0xffd75e, 44, 500);
+      this.burst(this.player.x, this.player.y, LEVEL_UP_TINTS, 22);
+    });
+    this.time.delayedCall(1700, () => {
+      this.transitioning = false;
+      if (rowan) this.talkTo(rowan);
+    });
   }
 
   /** Puts back the satchel dropped on the last defeat, if it was dropped in this map. */
@@ -339,6 +389,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.transitioning) {
       // A cutscene still needs the darkness to follow its camera.
       this.hollow.update();
+      this.glade.pulse(time);
       this.dungeon.relight(this.player);
       return;
     }
@@ -346,7 +397,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.physics.world.isPaused) this.unfreeze();
 
     this.controls.update();
-    if (!this.state.needsOutfit && this.controls.justPressed('inventory') && this.player.isAlive) {
+    if (!this.state.isRecruit && this.controls.justPressed('inventory') && this.player.isAlive) {
       this.openOverlay('Inventory');
       return;
     }
@@ -372,6 +423,7 @@ export class WorldScene extends Phaser.Scene {
     this.updateAreas(time);
     this.hollow.update();
     this.dungeon.update(time, this.player, this.controls);
+    this.glade.pulse(time);
     if (this.player.isAlive) this.glade.update();
     this.updateBossBar();
 
@@ -720,13 +772,13 @@ export class WorldScene extends Phaser.Scene {
       ...this.dungeon.interactables(),
     ];
     for (const candidate of candidates) {
-      // The clerk is behind a solid desk. Talk from the visitor's edge.
+      // Some of them are behind a solid counter. Talk from the visitor's edge.
+      const counter = candidate instanceof Npc ? candidate.def.counter : undefined;
       if (
-        candidate instanceof Npc &&
-        (candidate.def.id === 'guildmaster' || candidate.def.id === 'merchant') &&
+        counter &&
         Math.abs(feet.x - candidate.x) <= 48 &&
-        feet.y >= 128 &&
-        feet.y <= 148
+        feet.y >= candidate.y + counter.near &&
+        feet.y <= candidate.y + counter.far
       )
         return candidate;
       // Measure from the nearest part of the tall plinth, including its ends.
@@ -778,12 +830,13 @@ export class WorldScene extends Phaser.Scene {
       player.setAlpha(0.25);
       this.events.once(Phaser.Scenes.Events.RESUME, () => player.setAlpha(alpha));
     }
-    const entry = pickDialogue(npc.def, this.state.quests);
+    const entry = pickDialogue(npc.def, this.state.quests, this.state.flags);
     const data: DialogueSceneData = {
       speaker: npc.def.name,
       portrait: npc.def.texture,
       lines: entry.lines,
-      onClose: () => this.finishDialogue(npc, entry),
+      choice: entry.choice,
+      onClose: (accepted) => this.finishDialogue(npc, entry, accepted),
     };
     const alarm = entry.actions?.some((a) => a.type === 'setFlag' && a.flag === GLADE_CALLED);
     const interruption = entry.lines.findIndex(
@@ -851,30 +904,67 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** Runs after the dialogue box closes (the dialogue scene resumes this one first). */
-  private finishDialogue(npc: Npc, entry: DialogueEntry): void {
+  private finishDialogue(npc: Npc, entry: DialogueEntry, accepted: boolean): void {
     npc.resetFacing();
-    let openShop = false;
-    for (const action of entry.actions ?? []) {
+    let shop: ShopId | null = null;
+    for (const action of (accepted ? entry.actions : entry.choice?.declineActions) ?? []) {
+      if (action.type === 'chooseClass') {
+        this.chooseClass();
+        return;
+      }
       if (action.type === 'startQuest' && this.state.quests.start(action.quest)) {
         playSfx(this, SoundKey.UiConfirm, 0.4);
         this.toast(`New quest: ${QUESTS[action.quest].name}`, '#ffd75e');
       }
-      if (action.type === 'openShop') openShop = true;
+      if (action.type === 'openShop') shop = action.shop;
       if (action.type === 'setFlag') this.state.flags.add(action.flag);
     }
+    this.handOver(npc);
     this.notifyQuests({ type: 'talk', npcId: npc.def.id });
+    this.syncCollections();
     this.refreshQuestMarkers();
     this.broadcastQuestTracker();
     this.saveGame();
-    if (openShop) this.openOverlay('Shop');
+    if (shop) this.openOverlay('Shop', { shop });
+  }
+
+  /** Off to the class cards. They start this scene again at Rowan's desk either way. */
+  private chooseClass(): void {
+    this.transitioning = true;
+    this.saveGame();
+    this.cameras.main.fadeOut(TRANSITION_FADE_MS, 0, 0, 0);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      this.scene.stop('Hud');
+      this.scene.start('ClassSelect');
+    });
+  }
+
+  /** Takes whatever the finished objective said it would hand to this NPC. */
+  private handOver(npc: Npc): void {
+    const { quests } = this.state;
+    for (const id of quests.activeQuests()) {
+      const objective = quests.currentObjective(id);
+      if (objective?.type !== 'talk' || objective.npcId !== npc.def.id || !objective.hands)
+        continue;
+      const { itemId, count } = objective.hands;
+      // Saves from when the trial counted kills may be short. The kills were still made.
+      for (let i = 0; i < count; i++) this.player.inventory.remove(itemId);
+    }
+  }
+
+  /** Tells the quests what is in the bag, for objectives that ask for items. */
+  private syncCollections(): void {
+    for (const { itemId } of this.state.quests.collecting())
+      this.notifyQuests({ type: 'collect', itemId, have: this.player.inventory.count(itemId) });
   }
 
   private refreshQuestMarkers(): void {
     for (const npc of this.npcs) {
-      const entry = pickDialogue(npc.def, this.state.quests);
+      const entry = pickDialogue(npc.def, this.state.quests, this.state.flags);
       let marker: QuestMarker = null;
       if (entry.when?.status === 'waiting-on-me') marker = '?';
-      else if (entry.actions?.some((a) => a.type === 'startQuest')) marker = '!';
+      else if (entry.actions?.some((a) => a.type === 'startQuest' || a.type === 'chooseClass'))
+        marker = '!';
       npc.setMarker(marker);
     }
   }
@@ -896,7 +986,8 @@ export class WorldScene extends Phaser.Scene {
     for (const { questId, kind } of updates) {
       const progress = this.state.quests.progress(questId);
       const objective = this.state.quests.currentObjective(questId);
-      if (kind === 'progress' && objective?.type === 'kill' && progress) {
+      const counted = objective?.type === 'kill' || objective?.type === 'collect';
+      if (kind === 'progress' && counted && progress) {
         this.toast(`${objective.text}: ${progress.count}/${objective.count}`);
       } else if (kind === 'step' && objective) {
         playSfx(this, SoundKey.UiConfirm, 0.35);
@@ -915,6 +1006,10 @@ export class WorldScene extends Phaser.Scene {
     this.toast(`Quest complete: ${name}`, '#ffd75e');
     playSfx(this, SoundKey.LevelUp, 0.45);
     this.player.inventory.addGold(rewards.gold);
+    for (const id of rewards.extras ?? []) {
+      this.player.inventory.add(id);
+      this.toast(`Received ${getItem(id).name}`, '#9fe8ff');
+    }
     const itemId = rewards.item?.[this.player.classDef.id];
     if (itemId) {
       this.player.inventory.add(itemId);
@@ -939,7 +1034,7 @@ export class WorldScene extends Phaser.Scene {
     if (questId && objective) {
       const progress = this.state.quests.progress(questId);
       const count =
-        objective.type === 'kill' && progress ? ` (${progress.count}/${objective.count})` : '';
+        'count' in objective && progress ? ` (${progress.count}/${objective.count})` : '';
       tracker = { name: QUESTS[questId].name, objective: `${objective.text}${count}` };
     }
     this.game.events.emit(GameEvent.QuestTracker, tracker);
@@ -1006,6 +1101,7 @@ export class WorldScene extends Phaser.Scene {
     const item = getItem(id);
     const usable = this.player.inventory.canEquip(id).ok;
     this.toast(`Found ${item.name}${usable ? ' - press I to equip' : ''}`, '#9fe8ff');
+    this.syncCollections();
   }
 
   private collect(pickup: Pickup): void {
@@ -1244,6 +1340,9 @@ export class WorldScene extends Phaser.Scene {
     playSfx(this, SoundKey.EnemyDie, 0.4);
 
     const loot = rollLoot(enemy.def.loot);
+    // A quest that wants something off this creature always finds it.
+    for (const { itemId, from } of this.state.quests.collecting())
+      if (from === enemy.def.id && !loot.items.includes(itemId)) loot.items.push(itemId);
     this.dropLoot(enemy.x, enemy.y, loot.gold, loot.items, loot.potions);
     this.player.gainXp(enemy.def.xp);
     this.glade.enemyDefeated(enemy);

@@ -29,9 +29,10 @@ export interface StatBonus {
 
 /**
  * What an item is for. Equipment is worn; a material is loot that proves what you killed
- * and will be spent later; a key item is story, and is never sold or thrown away.
+ * and will be spent later; a remedy is used up from the bag; a key item is story, and is
+ * never sold or thrown away.
  */
-export type ItemKind = 'equipment' | 'material' | 'key';
+export type ItemKind = 'equipment' | 'material' | 'remedy' | 'key';
 
 interface ItemBase {
   id: string;
@@ -62,10 +63,28 @@ export interface StashDef extends ItemBase {
   kind: 'material' | 'key';
 }
 
-export type ItemDef = EquipmentDef | StashDef;
+/** What using a remedy does: something at once, something for a while, or both. */
+export interface RemedyEffect {
+  /** Share of max mana or focus given back at once. */
+  restores?: number;
+  /** Bonuses that last for `seconds`. */
+  tonic?: { bonus: StatBonus; seconds: number };
+}
+
+/** Elin's work. Used from the bag, one at a time. */
+export interface RemedyDef extends ItemBase {
+  kind: 'remedy';
+  effect: RemedyEffect;
+}
+
+export type ItemDef = EquipmentDef | StashDef | RemedyDef;
 
 export function isEquipment(item: ItemDef): item is EquipmentDef {
   return item.kind === 'equipment';
+}
+
+export function isRemedy(item: ItemDef): item is RemedyDef {
+  return item.kind === 'remedy';
 }
 
 /**
@@ -77,7 +96,11 @@ type Defined<T> = T extends ItemDef ? Omit<T, 'id'> : never;
 
 const defineItems = <T extends Record<string, Defined<ItemDef>>>(items: T) =>
   Object.fromEntries(Object.entries(items).map(([id, item]) => [id, { ...item, id }])) as {
-    [K in keyof T]: T[K] extends { kind: 'equipment' } ? EquipmentDef : StashDef;
+    [K in keyof T]: T[K] extends { kind: 'equipment' }
+      ? EquipmentDef
+      : T[K] extends { kind: 'remedy' }
+        ? RemedyDef
+        : StashDef;
   };
 
 /**
@@ -374,7 +397,7 @@ export const ITEMS = defineItems({
   'slime-core': {
     kind: 'material',
     name: 'Slime Core',
-    description: 'Still faintly warm. Fern says they are good for the garden.',
+    description: 'Still faintly warm. Rowan takes them as proof, and Elin takes them for the pot.',
     icon: 'item-slime-core',
     tint: 0x55903e,
   },
@@ -393,11 +416,37 @@ export const ITEMS = defineItems({
     tint: 0xe8c46a,
   },
 
+  // --- Elin's shelf. Gathered or brewed, and gone once used -----------------------------------
+  moonleaf: {
+    kind: 'remedy',
+    name: 'Moonleaf',
+    description: 'Chew it slowly. Tastes like cold water and clears the head.',
+    icon: 'item-moonleaf',
+    effect: { restores: 0.5 },
+    tint: 0xb9d4e0,
+  },
+  bitterroot: {
+    kind: 'remedy',
+    name: 'Bitterroot',
+    description: 'Horrible. Blows land softer for a while, and you will be too busy to notice.',
+    icon: 'item-bitterroot',
+    effect: { tonic: { bonus: { defense: 4 }, seconds: 90 } },
+    tint: 0x9a6a3c,
+  },
+  'slime-elixir': {
+    kind: 'remedy',
+    name: 'Slime Elixir',
+    description: 'Brewed from five kinds of patience and a great deal of slime.',
+    icon: 'item-slime-elixir',
+    effect: { tonic: { bonus: { attack: 3 }, seconds: 90 } },
+    tint: 0x7fb04a,
+  },
+
   // --- Story. Kept, not spent -----------------------------------------------------------------
   'root-shard': {
     kind: 'key',
     name: 'Severed Root',
-    description: 'Cut clean, with an axe, by someone who knew where to cut.',
+    description: 'Split from the inside out. Nothing ever touched the bark.',
     icon: 'item-root-shard',
     tint: 0xc15cff,
   },
@@ -455,5 +504,14 @@ export function describeBonus(bonus: StatBonus): string[] {
   if (bonus.maxResource) lines.push(`+${bonus.maxResource} max mana/focus`);
   if (bonus.critChance) lines.push(`+${pct(bonus.critChance)} crit`);
   if (bonus.moveSpeed) lines.push(`+${pct(bonus.moveSpeed)} speed`);
+  return lines;
+}
+
+/** What a remedy does, e.g. ["Restores 50% mana/focus"]. */
+export function describeRemedy({ restores, tonic }: RemedyEffect): string[] {
+  const lines: string[] = [];
+  if (restores) lines.push(`Restores ${Math.round(restores * 100)}% mana/focus`);
+  if (tonic)
+    lines.push(...describeBonus(tonic.bonus).map((line) => `${line} for ${tonic.seconds}s`));
   return lines;
 }

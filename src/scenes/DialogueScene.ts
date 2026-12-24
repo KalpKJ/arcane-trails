@@ -3,9 +3,9 @@ import { panel } from '../ui/panel';
 import Phaser from 'phaser';
 import { SoundKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { NPCS, type DialogueLine } from '../data/npcs';
+import { NPCS, type DialogueChoice, type DialogueLine } from '../data/npcs';
 import { playSfx } from '../systems/audio';
-import { InputMap } from '../systems/InputMap';
+import { InputMap, type Action } from '../systems/InputMap';
 import { TEXT } from '../ui/text';
 import { keyFor } from '../ui/keys';
 
@@ -14,8 +14,10 @@ export interface DialogueSceneData {
   /** Character sheet shown as a portrait. */
   portrait: string;
   lines: DialogueLine[];
-  /** Called after the box closes and the world has resumed. */
-  onClose: () => void;
+  /** Asked once the last line is out. */
+  choice?: DialogueChoice;
+  /** Called after the box closes and the world has resumed. False if a choice was declined. */
+  onClose: (accepted: boolean) => void;
 }
 
 /** One line with the name and face that go with it, after the speakers are resolved. */
@@ -47,6 +49,11 @@ export class DialogueScene extends Phaser.Scene {
   private lineIndex = 0;
   private shownChars = 0;
   private lineStartedAt = 0;
+  /** The question still to be answered, and the two answers while they are on screen. */
+  private choice: DialogueChoice | null = null;
+  private answers: Phaser.GameObjects.Text[] = [];
+  private accepting = true;
+  private accepted = true;
 
   constructor() {
     super('Dialogue');
@@ -55,11 +62,11 @@ export class DialogueScene extends Phaser.Scene {
   create(data: DialogueSceneData): void {
     this.data_ = data;
     // A line that names an NPC is said by them, so one conversation can change hands.
-    this.spoken = data.lines.map((line) =>
-      typeof line === 'string'
-        ? { speaker: data.speaker, portrait: data.portrait, text: line }
-        : { speaker: NPCS[line.npc].name, portrait: NPCS[line.npc].texture, text: line.text },
-    );
+    this.spoken = this.cast(data.lines);
+    this.choice = data.choice ?? null;
+    this.answers = [];
+    this.accepting = true;
+    this.accepted = true;
     this.controls = new InputMap(this);
     this.lineIndex = 0;
     this.input.setDefaultCursor('default');
@@ -110,8 +117,24 @@ export class DialogueScene extends Phaser.Scene {
     this.startLine(0);
   }
 
+  private cast(lines: DialogueLine[]): Spoken[] {
+    const { speaker, portrait } = this.data_;
+    return lines.map((line) =>
+      typeof line === 'string'
+        ? { speaker, portrait, text: line }
+        : { speaker: NPCS[line.npc].name, portrait: NPCS[line.npc].texture, text: line.text },
+    );
+  }
+
   override update(time: number): void {
     this.controls.update();
+    if (this.answers.length) {
+      if (['left', 'right', 'up', 'down'].some((key) => this.controls.justPressed(key as Action)))
+        this.lean(!this.accepting);
+      if (this.controls.justPressed('interact') || this.controls.justPressed('confirm'))
+        this.answer(this.accepting);
+      return;
+    }
     if (
       this.controls.justPressed('interact') ||
       this.controls.justPressed('confirm') ||
@@ -131,7 +154,8 @@ export class DialogueScene extends Phaser.Scene {
       this.body_.setText(line.slice(0, chars));
     }
     const finished = this.shownChars >= line.length;
-    this.more.setVisible(finished);
+    if (finished && this.choice && this.lineIndex === this.spoken.length - 1) this.ask(this.choice);
+    else this.more.setVisible(finished);
   }
 
   private currentLine(): string {
@@ -165,8 +189,54 @@ export class DialogueScene extends Phaser.Scene {
     if (line) line.text = this.body_.getWrappedText(line.text).join('\n');
   }
 
+  /** Puts the two answers where the Next label goes. */
+  private ask(choice: DialogueChoice): void {
+    this.more.setVisible(false);
+    const y = GAME_HEIGHT - BOX_MARGIN - 11;
+    let right = GAME_WIDTH - BOX_MARGIN - 13;
+    this.answers = [choice.decline, choice.accept].map((label, i) => {
+      const accept = i === 1;
+      const text = this.add
+        .text(right, y, '◆ ' + label, { ...TEXT.small, fontSize: UI.body + 'px' })
+        .setOrigin(1, 0.5)
+        .setInteractive({ useHandCursor: true });
+      text.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OVER, () => this.lean(accept));
+      text.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.answer(accept));
+      right -= text.width + 18;
+      return text;
+    });
+    this.lean(true, false);
+  }
+
+  private lean(accept: boolean, sound = true): void {
+    if (sound && accept !== this.accepting) playSfx(this, SoundKey.UiMove, 0.25);
+    this.accepting = accept;
+    this.answers.forEach((text, i) => {
+      const active = (i === 1) === accept;
+      text.setColor(css(active ? UI.gold : UI.muted)).setAlpha(active ? 1 : 0.8);
+      text.setText((active ? '◆ ' : '   ') + text.text.replace(/^(◆ | {3})/, ''));
+    });
+  }
+
+  private answer(accept: boolean): void {
+    const choice = this.choice;
+    if (!choice) return;
+    playSfx(this, SoundKey.UiConfirm, 0.3);
+    for (const text of this.answers) text.destroy();
+    this.answers = [];
+    this.choice = null;
+    this.accepted = accept;
+    if (accept) {
+      this.close();
+      return;
+    }
+    this.spoken = this.cast(choice.declined);
+    this.startLine(0);
+  }
+
   /** First press finishes the typing; the next moves to the next line or closes. */
   private advance(): void {
+    if (this.answers.length) return;
     const line = this.currentLine();
     if (this.shownChars < line.length) {
       this.shownChars = line.length;
@@ -179,7 +249,8 @@ export class DialogueScene extends Phaser.Scene {
       this.startLine(this.lineIndex + 1);
       return;
     }
-    this.close();
+    if (this.choice) this.ask(this.choice);
+    else this.close();
   }
 
   private close(): void {
@@ -187,6 +258,6 @@ export class DialogueScene extends Phaser.Scene {
     const { onClose } = this.data_;
     this.scene.stop();
     this.scene.resume('World');
-    onClose();
+    onClose(this.accepted);
   }
 }

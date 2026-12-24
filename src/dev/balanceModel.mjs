@@ -96,8 +96,9 @@ export function route(count) {
       xp += quest.rewards.xp;
       rewards += quest.rewards.gold;
       for (const objective of quest.objectives) {
-        if (objective.type !== 'kill') continue;
-        const enemy = ENEMIES[objective.enemyId];
+        // A core is guaranteed while it is being collected, so one kill is one core.
+        const enemy = ENEMIES[objective.enemyId ?? objective.from];
+        if (!enemy) continue;
         const [low, high] = enemy.loot.gold;
         drops += (objective.count * (low + high)) / 2;
         xp += objective.count * enemy.xp;

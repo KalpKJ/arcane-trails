@@ -1,13 +1,14 @@
 import Phaser from 'phaser';
 import { SoundKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { ARCANIST, HUNTER, type ClassDef } from '../data/classes';
+import { ARCANIST, HUNTER, type ClassDef, type ClassId } from '../data/classes';
 import { characterAnim } from '../entities/animations';
 import { GameState } from '../state/GameState';
 import { playSfx } from '../systems/audio';
 import { InputMap } from '../systems/InputMap';
 import { OUTLINE, TEXT } from '../ui/text';
 import { panel } from '../ui/panel';
+import type { WorldSceneData } from './WorldScene';
 
 const CHOICES: ClassDef[] = [ARCANIST, HUNTER];
 const CARD_WIDTH = 176;
@@ -21,8 +22,8 @@ interface Card {
 }
 
 /**
- * Where the player picks their permanent class. Framed as Rowan asking what they trained
- * as, rather than a menu asking them to pick a build.
+ * Where the player picks their permanent class, at Rowan's desk. Framed as him asking which
+ * weapon sits best in their hands, rather than a menu asking them to pick a build.
  */
 export class ClassSelectScene extends Phaser.Scene {
   private controls!: InputMap;
@@ -48,7 +49,7 @@ export class ClassSelectScene extends Phaser.Scene {
       .setDisplaySize(GAME_WIDTH, GAME_HEIGHT)
       .setAlpha(0.22);
     this.add
-      .text(GAME_WIDTH / 2, 16, '"So. What did they train you as?"', {
+      .text(GAME_WIDTH / 2, 16, '"Which are you most comfortable with?"', {
         ...TEXT.title,
         ...OUTLINE,
         color: '#e8c46a',
@@ -69,7 +70,7 @@ export class ClassSelectScene extends Phaser.Scene {
       .text(
         GAME_WIDTH / 2,
         GAME_HEIGHT - 14,
-        'Arrows or A/D to choose - Enter or click to begin - Esc to go back',
+        'Arrows or A/D to choose - Enter or click to sign on - Esc to think about it',
         { ...TEXT.small, color: '#b8b0c8' },
       )
       .setOrigin(0.5, 0);
@@ -82,7 +83,7 @@ export class ClassSelectScene extends Phaser.Scene {
     this.controls.update();
     if (this.leaving) return;
     if (this.controls.justPressed('pause')) {
-      this.leaveTo('Title');
+      this.leave();
       return;
     }
     if (this.controls.justPressed('left')) this.select(this.selected - 1);
@@ -165,22 +166,26 @@ export class ClassSelectScene extends Phaser.Scene {
     });
   }
 
-  /** Starts a new game. Any existing save is replaced by the first autosave. */
+  /** Signs the recruit on and hands them back to Rowan in their new kit. */
   private begin(): void {
     const classDef = CHOICES[this.selected];
     if (!classDef) return;
-    this.leaveTo('World', () => GameState.set(this.game, GameState.newGame(classDef.id)));
+    this.leave(classDef.id);
   }
 
-  private leaveTo(scene: string, before?: () => void): void {
+  private leave(classId?: ClassId): void {
     if (this.leaving) return;
     this.leaving = true;
     this.input.enabled = false;
     playSfx(this, SoundKey.UiConfirm, 0.4);
     this.cameras.main.fadeOut(400, 0, 0, 0);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      before?.();
-      this.scene.start(scene, scene === 'World' ? { wakeUp: true } : {});
+      if (classId) GameState.set(this.game, GameState.get(this.game).enlist(classId));
+      this.scene.start('World', {
+        map: 'guild-hall',
+        spawn: 'desk',
+        enlisted: classId !== undefined,
+      } satisfies WorldSceneData);
     });
   }
 }

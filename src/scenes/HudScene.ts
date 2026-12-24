@@ -216,6 +216,7 @@ export class HudScene extends Phaser.Scene {
     // Status arrives every frame; only redraw when something visible changed.
     const key = [
       status.needsOutfit,
+      status.recruit,
       status.hp,
       status.resource,
       status.basic.cooldown.toFixed(2),
@@ -233,7 +234,7 @@ export class HudScene extends Phaser.Scene {
     if (newlyLearned) this.showFullHint();
     // The first status says where in the game we are: a locked ability slot means the trial
     // contract has not been turned in, so this is still the opening.
-    if (this.hintMode === 'unstarted' && !status.needsOutfit) {
+    if (this.hintMode === 'unstarted' && !status.recruit) {
       if (status.ability.locked) this.beginOpening(this.lastStatusKey !== '');
       else this.showFullHint();
     }
@@ -256,12 +257,18 @@ export class HudScene extends Phaser.Scene {
     this.hpText.setText(`${status.hp}/${status.maxHp}`);
     this.resourceText.setText(`${status.resource}`);
 
-    this.wheel.setVisible(!status.needsOutfit);
+    this.wheel.setVisible(!status.recruit);
     if (status.needsOutfit) {
       this.hint
         .setText(
           `${keyFor('up')} ${keyFor('left')} ${keyFor('down')} ${keyFor('right')}  Walk to the wardrobe to get dressed`,
         )
+        .setAlpha(1);
+      return;
+    }
+    if (status.recruit) {
+      this.hint
+        .setText(`${keyFor('interact')} to enter doors and talk  •  Rowan is in the big hall`)
         .setAlpha(1);
       return;
     }

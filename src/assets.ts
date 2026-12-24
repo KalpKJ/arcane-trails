@@ -12,6 +12,7 @@ export const TextureKey = {
   /** Generic placeholder sheet; classes use their own palette-swapped sheets. */
   Player: 'player',
   Morning: 'morning',
+  PlayerPlain: 'player-plain',
   PlayerArcanist: 'player-arcanist',
   PlayerHunter: 'player-hunter',
   /** Optional 8-frame run cycles, played while moving when present (else the walk-bob). */
@@ -28,8 +29,7 @@ export const TextureKey = {
   NpcChildGirl: 'npc-child-girl',
   NpcBram: 'npc-bram',
   /** The hooded figure in the glade. Not an NPC: he never speaks to anyone. */
-  GreyFigure: 'grey-figure',
-  GreyFigureChop: 'grey-figure-attack',
+  GreyFigureChannel: 'grey-figure-channel',
   NpcChildBoyRun: 'npc-child-boy-run',
   NpcChildGirlRun: 'npc-child-girl-run',
   Crystal: 'crystal',

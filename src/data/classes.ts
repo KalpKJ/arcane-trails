@@ -68,6 +68,12 @@ export type WeaponType = 'staff' | 'bow';
 export type ClassId = 'arcanist' | 'hunter';
 
 /**
+ * Set from waking up until Rowan signs the player on. Until then there is no class: the save
+ * carries a stand-in, and this flag is what says not to believe it.
+ */
+export const RECRUIT_FLAG = 'class:unchosen';
+
+/**
  * Story flag set when the class ability is taught. You arrive with your basic attack and
  * nothing else; see docs/STORY.md for why every power past it has to be handed over.
  */
