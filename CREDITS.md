@@ -40,8 +40,8 @@ project art. Run `npm run assets:inventory` to rebuild them from
 The game uses original sound effects from `tools/generate-sfx.mjs` and original
 music from `src/data/music.ts`, played by the game's own sequencer.
 
-The prologue has its own score, _Last Light_, and a synchronised effects track.
-Both are synthesised from scratch by [`tools/score-prologue.py`](tools/score-prologue.py).
+The prologue has its own score and a synchronised effects track. Both are synthesised from
+scratch by [`tools/score-prologue.mjs`](tools/score-prologue.mjs).
 
 ## Title screen
 
@@ -50,6 +50,6 @@ The original theme, _At the Wood's Edge_, plays through the game's Web Audio syn
 
 ## Prologue paintings
 
-The five original paintings in `public/assets/cutscene/` were generated for Arcane Trails
-with ChatGPT image generation and converted to 480 × 270 pixels with 32 colours per frame.
-No third-party stock art or separately licensed assets were used in these frames.
+`public/assets/cutscene/bedroom.png` was generated with ChatGPT image generation and converted
+to 480 × 270 pixels. The other paintings and figures there were generated with PixelLab.
+No third-party stock art or separately licensed assets were used.

@@ -142,7 +142,7 @@ This is our weakest area and we know it. Current state:
   **This is the single biggest reason the game looks cheap.** Not the characters — the ground.
 - **Lighting**: the cave has a real light model. The overworld has contact shadows and no global
   tint (deliberately, like Pokémon FireRed). It is flat but honest.
-- **Prologue** uses five pixel paintings with articulated characters and procedural fire.
+- **Prologue** uses pixel paintings with procedural fire, weather and camera moves.
   See [the animation notes](VISUAL-TASKS.md#3-animated-prologue) for timing and audio.
 
 What we need, in priority order, is in `docs/ART-BRIEF.md`. How to actually produce it — including

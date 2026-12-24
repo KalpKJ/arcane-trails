@@ -13,7 +13,7 @@ export function random(seed: number) {
   return n - Math.floor(n);
 }
 
-export function surface(width = W, height = H) {
+export function surface(width: number = W, height: number = H) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;

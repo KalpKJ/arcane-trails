@@ -3,8 +3,8 @@
 The mythology, the power system, the regions, the bestiary, and the endgame.
 `STORY.md` covers the opening and the act-by-act structure; this is the thing underneath it.
 
-Built out from the prologue Kalp and his co-author designed: the dragon, the glitched
-accusation, and the cut to a bedroom. Everything here is downstream of that idea.
+Built out from the prologue Kalp and his co-author designed: the dragon, the failed
+vessel, and the cut to a bedroom. Everything here is downstream of that idea.
 
 ---
 
@@ -18,7 +18,7 @@ a hero who got strong — you are a **cup that got full**, and someone has been 
 you to finish filling.
 
 The dragon in the prologue is not razing the world. It came for the **vessel** — and the
-Heartwood burns because somebody full of light was standing next to it.
+capital burns because somebody full of light was standing in it.
 
 The prologue is a past event: the vessel before you, fifty years ago, broken open by the
 Master when he turned out not to be strong enough. The player will assume they are watching
@@ -46,8 +46,6 @@ stir. Nobody alive knows this. Two people in the game know it. One of them is th
 **The Heartwood** is the only place the Whisperroot still breaks the surface as a living
 tree. It is a day's walk from nowhere, it is the size of a cathedral, and it is the last
 thing standing between the world and a very long night.
-
-It is the tree the dragon tears down in the prologue.
 
 ### The Kindlers
 
@@ -241,15 +239,13 @@ method, and about you. What flips him is **having to watch it happen a second ti
 
 ### The Master — endgame, never named
 
-Rowan's teacher. The voice in the prologue. Still alive, unhurried, patient in the way of a
-man who has already failed once and expects to be right eventually. He does not think of a
-vessel as a person, and his first line in the game tells you so: he accuses his dying vessel
-of the sin of **weakness**.
+Rowan's teacher. The man in the black hood in the prologue. Still alive, unhurried, patient in
+the way of a man who has already failed once and expects to be right eventually. He does not
+think of a vessel as a person, and his first lines in the game tell you so: he calls his own a
+disappointment and a failure, and says he will find another.
 
-**You never learn his name because Rowan will not say it.** That is what keeps the
-censorship alive for twenty hours instead of five minutes. Keep the glitch to his name and
-the sin, in the prologue only, and **nowhere else in the game** — if every ominous line is
-censored it stops being eerie and becomes a tic.
+**You never learn his name because Rowan will not say it.** That keeps him a figure for twenty
+hours instead of five minutes.
 
 The berserk final form belongs to him, not to the man you forgave.
 
@@ -257,44 +253,30 @@ The berserk final form belongs to him, not to the man you forgave.
 
 ## 7. The prologue
 
-A **cutscene**, about half a minute, skippable. **Fifty years ago**, though nothing says so.
+A **cutscene**, about ninety seconds, skippable. **Fifty years ago**, though nothing says so.
+Captions, music and effects; nobody speaks aloud. The shots and their timings are in
+[timeline.ts](../src/scenes/prologue/timeline.ts).
 
-It was specced as a playable scene; Kalp decided it plays as a cutscene instead. The beats
-are unchanged, but nobody holds the controller for them, so there is no vessel to steer, no
-arena to walk and no attack that does nothing. It is built in `src/scenes/CutsceneScene.ts`
-with overlapping animation and sound cues in `src/scenes/prologue/`.
+1. **Black:** _The incident that went unnoticed, but changed how the world flows._
+2. **A capital city burning**, people running and screaming.
+3. **Ashling over the city**, throwing fire.
+4. **The young adventurer's face**, frightened and desperate. He faces the dragon with a spell
+   gathering in his palm.
+5. **A man in a black hood** floats down onto the dragon's head. _A disappointment, that's
+   what you are. A failure. Alas, I shall remove you from existence and seek for another
+   vessel._ His staff rises and the dragon begins to charge.
+6. **From behind the adventurer:** _I've failed... But I hope... if not me, then someday,
+   someone will put an end to this misery._
+7. **The attack.** The screen is swallowed by flame, then black, with a second of silence.
+8. **Morning in Willowbrook.** The player's character asleep, birds and wind. He sits up,
+   yawns: _Today is the day, I begin my adventure._
+9. **Lessons with Rowan**, remembered: as a boy, the practice sword, meditation, a spell.
+   _Old man Rowan has taught me a lot. Now it's time I become an adventurer, when he needs
+   someone to help out the guild and the village._
+10. **He gets out of bed**, and the game begins.
 
-1. **Black. One line of text:** _The last night of the world, and you are the brightest thing
-   in it._
-2. **The Heartwood, burning.** Held long enough to be read, and no longer. The vessel is small
-   against it.
-3. **Ashling comes down and tears the Heartwood apart.** Scripted. It is not a boss, it is
-   weather.
-4. **The voice.** `I ███████ shall punish you for your grave sin of ████████.`
-5. **The vessel, large, mid-screen** — the shot his co-author called for. Not frightened:
-   **ready.** A person who knows exactly what is about to happen to him.
-6. **He is broken open.** The screen blows white, then goes almost black, and holds there
-   while his last thought comes up:
-
-   > ...not me, then. Someone after me.
-   >
-   > Whoever you are — don't let him tell you it's a job.
-
-7. **Hard cut. A bedroom in Willowbrook. Morning.** No fade: the jump to the present only
-   lands if it is abrupt. A different character, small, with no light in him at all.
-
-Four minutes later Rowan hands him the trial contract. Five slimes, south road. A job.
-
-### Three craft notes
-
-- **The vessel fights with light, not a weapon.** No staff and no bow — a full vessel has
-  motes, not gear. That is what lets the scene read as "me, later" whichever Discipline the
-  player picked, while staying a fair clue that it never was.
-- **The glitch must not leak a letter count.** Render it as a fixed-width block of noise that
-  re-randomises every few frames. If the player can count the characters, a mystery with a
-  fixed-length name does not stay one.
-- **Give both of them a voice.** A silent protagonist cannot be accused of anything, and the
-  dying thought is the single highest-value piece of text in the game.
+The man says "vessel" out loud. The word is heard once, unexplained; what a vessel is and who
+chose this one stay hidden.
 
 ---
 

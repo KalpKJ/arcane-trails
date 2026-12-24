@@ -165,13 +165,12 @@ the story is quietly arranging to have happen to them.
 
 ## Why the game opens with somebody else's death
 
-Five minutes in, you are standing at the Heartwood, full of light, every power you will ever
-have, and the whole thing is burning. Ashling comes down. A voice says it is going to punish
-you for your grave sin — both the name and the sin censored, so you learn nothing. The
-dragon breaks you open.
+The game opens on a capital burning. A young adventurer stands before the dragon, a man in
+a black hood calls him a disappointment and a failed vessel, and the fire takes him and the
+city with him.
 
-Then it cuts to a bedroom in Willowbrook, on an ordinary morning, and you have one spell and
-no light in you at all.
+Then it cuts to a bedroom in Willowbrook, on an ordinary morning, and you are somebody else,
+with one spell and no light in you at all.
 
 **It was not you.** It already happened, fifty years ago, to the vessel before you. You are
 the replacement.
@@ -188,26 +187,20 @@ was never their character. A fair clue, hidden in plain sight.
 
 ### The accusation
 
-The voice is the Master, blaming his vessel for not being strong enough to survive what he
-did to him. The sin he names is **weakness**.
+The man in the hood calls the adventurer a disappointment and a failure, and says he will
+remove him and seek another vessel.
 
 That is the first thing the player learns about the final villain and it is worth more than
-any amount of menace: he is a man who blames his tools.
+any amount of menace: he is a man who throws away what does not work.
 
-### The dying thought
+### The dying hope
 
-Control doesn't cut away when the vessel breaks. The screen goes almost black, you can still
-move a few steps, and his last thought comes up:
+> I've failed... But I hope... if not me, then someday, someone will put an end to this
+> misery.
 
-> ...not me, then. Someone after me.
->
-> Whoever you are — don't let him tell you it's a job.
-
-Four minutes later, Guildmaster Rowan hands you the trial contract. Five slimes, south road.
-**A job.**
-
-The player was warned in the first five minutes of the game and spent twenty hours ignoring
-it. Nothing else in this document is as cheap to build or as effective.
+Then somebody wakes up, pleased that today is the day their adventure begins, and Guildmaster
+Rowan has a contract waiting. The player heard that someone would have to end it, and walks
+straight into becoming the next one asked to.
 
 ## How it ends
 
@@ -222,8 +215,8 @@ into the Heartwood, which is alive. Which means giving up every single thing you
 Every spell, every mote, all of it, on purpose, in the last ten minutes of the game.
 
 The vessel in the prologue never got that far. He was broken before he had the chance, and
-all he managed was to call for somebody else. **The one thing you have that he didn't is the
-choice** — which is exactly what his dying thought bought you.
+all he managed was to hope for somebody else. **The one thing you have that he didn't is the
+choice** — which is exactly what his dying hope bought you.
 
 ---
 
@@ -247,7 +240,7 @@ choice in every conversation and none of them will mean anything.
 
 His voice: plainspoken, understated, no speeches. It contrasts against Rowan, who is
 eloquent and uses it to avoid saying things — and it is why the dying vessel's blunt little
-warning sounds like it came from the same kind of person.
+hope sounds like it came from the same kind of person.
 
 ---
 

@@ -84,21 +84,16 @@ if you can see where the tiles meet, it isn't finished.
 
 ## 3. Animated prologue
 
-Choose **New Game** on the title screen. The seven story beats run for 27.2 seconds
-before class selection. Press any key or click to skip. Esc at class selection returns
-to the title for another viewing.
+Choose **New Game** on the title screen. The opening runs for about 89 seconds, then the
+player gets out of bed and the game begins. Press any key or click to skip.
 
-- Keep the five source paintings in `public/assets/cutscene/` at **480 × 270**. The
-  joint outlines in `src/scenes/prologue/actors.ts` follow these exact coordinates.
-  If a silhouette changes, check the outlines through the full range of motion.
-- `src/scenes/prologue/film.ts` stages the actors, camera, weather and transitions.
-  `pixels.ts` draws the fire, sparks and light. All animation times are seconds.
-- `src/scenes/CutsceneScene.ts` handles captions, playback, skipping and cleanup.
-  Keep the two censored phrases the same fixed width regardless of their contents.
-- The score and effects are separate files in `public/assets/audio/`. Rebuild both
-  with `python3 tools/score-prologue.py` using NumPy, SciPy and FFmpeg. These tools
-  are only needed to change the audio. Keep the tree strike at 10.35 seconds,
-  light burst at 19.2 and hard cut to morning at 24.4 in sync across both files.
+- The paintings and figures are in `public/assets/cutscene/`. Outlines and positions in
+  `src/scenes/prologue/film.ts` follow their pixel coordinates.
+- `timeline.ts` holds the shot times and captions, `film.ts` the shots, `pixels.ts` the fire,
+  sparks and light. `src/scenes/CutsceneScene.ts` handles playback, skipping and cleanup.
+- Music and effects are two files in `public/assets/audio/`, rebuilt with
+  `node tools/score-prologue.mjs` (needs FFmpeg on PATH, or `FFMPEG` pointing at it). Move a
+  cue there whenever you move a shot.
 
 ## 4. Overworld tiles: variants and edges
 
