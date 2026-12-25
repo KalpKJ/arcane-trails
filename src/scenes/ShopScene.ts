@@ -16,6 +16,7 @@ import type { Player } from '../entities/Player';
 import { GameState } from '../state/GameState';
 import { playSfx } from '../systems/audio';
 import { InputMap } from '../systems/InputMap';
+import { keyFor } from '../ui/keys';
 import { OUTLINE, TEXT } from '../ui/text';
 import type { WorldScene } from './WorldScene';
 import { windowPanel } from '../ui/panel';
@@ -81,8 +82,8 @@ export class ShopScene extends Phaser.Scene {
         GAME_WIDTH / 2,
         GAME_HEIGHT - 14,
         this.shop.general
-          ? 'A/D buy or sell   W/S select   Enter buy/sell   Esc leave'
-          : 'W/S select   Enter buy   Esc leave',
+          ? `${keyFor('left')} ${keyFor('right')}  Buy or sell      ${keyFor('confirm')}  Choose      Esc  Leave`
+          : `${keyFor('confirm')}  Buy      Esc  Leave`,
         {
           ...TEXT.small,
           color: MUTED,
@@ -170,11 +171,10 @@ export class ShopScene extends Phaser.Scene {
       }
       inventory.add(row.id);
       if (row.left !== undefined) this.state.shelf[row.id] = (this.state.shelf[row.id] ?? 0) + 1;
-      const next = isRemedy(item) ? 'It is in your bag, under Loot.' : 'Press I to equip it.';
-      this.feedback(`Bought ${item.name}. ${next}`, GOOD);
+      this.feedback(`Bought ${item.name}`, GOOD);
     } else {
       if (inventory.count(row.id) <= this.state.quests.promised(row.id)) {
-        this.feedback('You have promised these to someone.', BAD);
+        this.feedback('You need these for a quest.', BAD);
         return;
       }
       if (!inventory.remove(row.id)) return;
@@ -305,8 +305,8 @@ export class ShopScene extends Phaser.Scene {
     let y = 32;
     if (row.id === 'potion') {
       this.text(RIGHT, y, 'Health Potion', '#f2ead3');
-      this.text(RIGHT, y + 14, 'Restores 40% of your health.', '#d8d0e8');
-      this.text(RIGHT, y + 28, 'Press Q to drink one.', GOOD);
+      this.text(RIGHT, y + 14, 'Restores 40% health.', '#d8d0e8');
+      this.text(RIGHT, y + 28, keyFor('potion') + '  Drink', GOOD);
       return;
     }
     const item = getItem(row.id);

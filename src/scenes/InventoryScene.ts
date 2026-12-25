@@ -480,9 +480,9 @@ export class InventoryScene extends Phaser.Scene {
       this.label(x + keys.width + 5, 250, name, MUTED);
     };
     hint(21, [keyFor('up'), keyFor('left'), keyFor('down'), keyFor('right')].join(' '), 'Select');
-    hint(140, keyFor('confirm') + ' / Click', 'Choose');
-    hint(259, keyFor('potion') + ' / ' + keyFor('ability1') + ' / Scroll', 'Section');
-    hint(386, keyFor('inventory') + ' / ' + keyFor('pause'), 'Close');
+    hint(140, keyFor('confirm'), 'Choose');
+    hint(259, keyFor('potion') + ' ' + keyFor('ability1'), 'Section');
+    hint(386, keyFor('inventory'), 'Close');
   }
   private label(
     x: number,

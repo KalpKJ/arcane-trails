@@ -83,7 +83,7 @@ export const ABILITY_FLAG = 'ability-learned';
 export const ARCANIST: ClassDef = {
   id: 'arcanist',
   name: 'Arcanist',
-  tagline: 'Slow, powerful spells that hit everything nearby. Mind your mana.',
+  tagline: 'Slow, heavy spells. Watch your mana.',
   texture: TextureKey.PlayerArcanist,
   weapon: 'staff',
   maxHp: 26,
@@ -133,7 +133,7 @@ export const ARCANIST: ClassDef = {
 export const HUNTER: ClassDef = {
   id: 'hunter',
   name: 'Hunter',
-  tagline: 'Fast, rapid shots and critical hits. Keep moving.',
+  tagline: 'Quick shots and critical hits.',
   texture: TextureKey.PlayerHunter,
   weapon: 'bow',
   maxHp: 30,

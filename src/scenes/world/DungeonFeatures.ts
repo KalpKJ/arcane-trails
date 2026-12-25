@@ -8,6 +8,7 @@ import type { GameState } from '../../state/GameState';
 import { playSfx } from '../../systems/audio';
 import type { InputMap } from '../../systems/InputMap';
 import { Lighting, type LightSource } from '../../systems/Lighting';
+import { keyFor } from '../../ui/keys';
 import { distance } from '../../utils/vector';
 
 /** What the dungeon needs from the world scene. */
@@ -110,8 +111,7 @@ export class DungeonFeatures {
     shrine.use();
     this.state.flags.add(spellFlag(shrine.spellId));
     playSfx(this.scene, SoundKey.SpellLearn, 0.5);
-    this.services.toast(`Learned ${LIGHT_ORB.name}!`, '#ffd75e');
-    this.services.toast('Press L to cast it', '#ffd75e');
+    this.services.toast(`Learned ${LIGHT_ORB.name}. Press ${keyFor('spell1')}`, '#ffd75e');
     this.services.save();
   }
 
@@ -216,8 +216,8 @@ export class DungeonFeatures {
         this.crystalHintShown = true;
         this.services.toast(
           this.knowsLightOrb
-            ? 'The crystal is cold. Bring your Light Orb close.'
-            : 'The crystal is cold and dark. Perhaps light would wake it.',
+            ? 'This crystal has gone out. Bring your Light Orb close.'
+            : 'This crystal has gone out. It needs light.',
         );
       }
     }
@@ -229,7 +229,7 @@ export class DungeonFeatures {
     playSfx(this.scene, SoundKey.Crystal, 0.5);
     const lit = this.crystals.filter((c) => c.isLit).length;
     for (const barrier of this.barriers) barrier.setProgress(lit);
-    this.services.toast(`A crystal awakens (${lit}/${this.crystals.length})`, '#9fe8ff');
+    this.services.toast(`Crystal lit  ${lit}/${this.crystals.length}`, '#9fe8ff');
 
     if (lit === this.crystals.length) {
       for (const barrier of this.barriers) {
@@ -239,7 +239,7 @@ export class DungeonFeatures {
       if (this.barriers.length > 0) {
         playSfx(this.scene, SoundKey.BarrierOpen, 0.5);
         this.scene.cameras.main.shake(300, 0.004);
-        this.services.toast('Somewhere, a barrier fades away.', '#c9a8ff');
+        this.services.toast('The barrier is down', '#c9a8ff');
       }
     }
     this.services.save();

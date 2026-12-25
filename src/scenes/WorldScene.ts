@@ -334,11 +334,7 @@ export class WorldScene extends Phaser.Scene {
         .setPosition(240, 155)
         .setAlign('center')
         .setLineSpacing(6)
-        .setText(
-          'Too dark to go further. I need the Light Orb.\n' +
-            keyFor('interact') +
-            '  Climb back up',
-        )
+        .setText('Too dark without the Light Orb.\n' + keyFor('interact') + '  Climb back up')
         .setVisible(true);
     }
 
@@ -396,7 +392,7 @@ export class WorldScene extends Phaser.Scene {
         this.broadcastQuestTracker();
         this.glade.start();
         if (data.enlisted) this.welcome();
-        if (rested) this.toast('You rest in the village. Health and mana restored.', '#8fe07a');
+        if (rested) this.toast('Fully rested', '#8fe07a');
       });
     };
     if (data.wakeUp && this.mapId === 'home') {
@@ -804,7 +800,7 @@ export class WorldScene extends Phaser.Scene {
   private exitRefusal(target: MapId): string | null {
     if (this.glade.inCombat) return 'The wolves are blocking the trail.';
     if (this.boss?.isActive && this.player.isAlive) {
-      return 'The roots have closed over the way out.';
+      return 'Roots have closed the way out.';
     }
     const gate = MAP_REQUIRES[target];
     if (!gate) return null;
@@ -1187,14 +1183,14 @@ export class WorldScene extends Phaser.Scene {
     const itemId = rewards.item?.[this.player.classDef.id];
     if (itemId) {
       this.player.inventory.add(itemId);
-      this.toast(`Received ${getItem(itemId).name} - press I to equip`, '#9fe8ff');
+      this.toast(`Received ${getItem(itemId).name}`, '#9fe8ff');
     }
     this.toast(`+${rewards.gold} gold  +${rewards.xp} XP`);
     this.player.gainXp(rewards.xp);
     if (rewards.unlocksAbility && !this.state.flags.has(ABILITY_FLAG)) {
       this.state.flags.add(ABILITY_FLAG);
       this.toast(
-        `${this.player.classDef.ability.name} learned - press ${keyFor('ability1')}`,
+        `Learned ${this.player.classDef.ability.name}. Press ${keyFor('ability1')}`,
         '#9fe8ff',
       );
     }
@@ -1268,8 +1264,7 @@ export class WorldScene extends Phaser.Scene {
     this.player.inventory.add(id);
     playSfx(this, SoundKey.ItemPickup, 0.4);
     const item = getItem(id);
-    const usable = this.player.inventory.canEquip(id).ok;
-    this.toast(`Found ${item.name}${usable ? ' - press I to equip' : ''}`, '#9fe8ff');
+    this.toast(`Found ${item.name}`, '#9fe8ff');
     this.syncCollections();
   }
 
@@ -1297,7 +1292,7 @@ export class WorldScene extends Phaser.Scene {
           return;
         }
         playSfx(this, SoundKey.ItemPickup, 0.4);
-        this.toast('Found a health potion', '#ff9a9a');
+        this.toast('Found Health Potion', '#ff9a9a');
         break;
       case 'item': {
         this.receiveItem(contents.id);
@@ -1481,7 +1476,7 @@ export class WorldScene extends Phaser.Scene {
     this.satchel = this.spawnPickup(x, y, { kind: 'satchel', amount: lost });
     this.state.satchel = { map: this.mapId, x, y, amount: lost };
     this.time.delayedCall(DEATH_FADE_MS + 900, () => {
-      this.toast(`Dropped ${lost} gold - recover your satchel`, '#ffd75e');
+      this.toast(`You dropped ${lost} gold where you fell`, '#ffd75e');
     });
   }
 
@@ -1544,7 +1539,7 @@ export class WorldScene extends Phaser.Scene {
     this.burst(enemy.x, enemy.y, [0xc15cff, 0x3d5a3a, 0xffd75e], 40);
     this.cameras.main.shake(500, 0.012);
     playSfx(this, SoundKey.BarrierOpen, 0.5);
-    this.toast(`${enemy.def.name} is defeated!`, '#ffd75e');
+    this.toast(`${enemy.def.name} defeated`, '#ffd75e');
     this.saveGame();
   }
 

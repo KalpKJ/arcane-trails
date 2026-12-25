@@ -73,14 +73,6 @@ export class TitleScene extends Phaser.Scene {
     this.items.push({ label: 'Credits', onSelect: () => this.openCredits() });
     this.items.forEach((item, i) => this.labels.push(this.createLabel(item, i)));
 
-    this.add
-      .text(MENU_X, GAME_HEIGHT - 22, 'W/S or arrows  ·  Enter to confirm', {
-        ...TEXT.small,
-        ...OUTLINE,
-        color: '#c3d4cf',
-      })
-      .setOrigin(0.5, 0);
-
     // Coming back from settings or credits, which pause this scene rather than stopping it.
     const onResume = (): void => {
       this.controls.reset();
