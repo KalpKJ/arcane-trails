@@ -1208,7 +1208,9 @@ export class WorldScene extends Phaser.Scene {
     if (questId && objective) {
       const progress = this.state.quests.progress(questId);
       const count =
-        'count' in objective && progress ? ` (${progress.count}/${objective.count})` : '';
+        'count' in objective && objective.count > 1 && progress
+          ? `  ${progress.count}/${objective.count}`
+          : '';
       tracker = { name: QUESTS[questId].name, objective: `${objective.text}${count}` };
     }
     this.game.events.emit(GameEvent.QuestTracker, tracker);
