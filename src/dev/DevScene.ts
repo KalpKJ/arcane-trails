@@ -84,14 +84,9 @@ export class DevScene extends Phaser.Scene {
     // The story page is a long list; the usual spacing runs off the panel.
     const items = this.items();
     this.balanceIndex = this.page === 'cheats' ? items.length - 2 : -1;
-    this.menu = new MenuList(
-      this,
-      items,
-      GAME_WIDTH / 2,
-      36,
-      'center',
-      this.page === 'story' ? 9 : 11,
-    );
+    this.menu = new MenuList(this, items, GAME_WIDTH / 2, 36, {
+      rowHeight: this.page === 'story' ? 9 : 11,
+    });
   }
 
   override update(): void {

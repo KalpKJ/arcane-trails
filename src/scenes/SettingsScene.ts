@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { SoundKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { css, UI } from '../data/visuals';
 import { playSfx } from '../systems/audio';
-import { DEFAULT_BINDINGS, InputMap, type Action } from '../systems/InputMap';
+import { InputMap, type Action } from '../systems/InputMap';
 import {
   ACTION_LABELS,
   defaultSettings,
@@ -23,7 +24,7 @@ export interface SettingsSceneData {
 /** Keys kept for menus and mute, which can't be assigned to gameplay actions. */
 const RESERVED_KEYS = new Set(['ESC', 'ENTER', 'M', 'P']);
 const VOLUME_STEP = 0.1;
-const MUTED = '#9a90b0';
+const MUTED = css(UI.muted);
 
 /** Volume, mute and key remapping. Changes apply and save immediately. */
 export class SettingsScene extends Phaser.Scene {
@@ -46,7 +47,7 @@ export class SettingsScene extends Phaser.Scene {
 
     windowPanel(this, 0, 0, GAME_WIDTH, GAME_HEIGHT);
     this.add
-      .text(GAME_WIDTH / 2, 12, 'Settings', { ...TEXT.title, ...OUTLINE, color: '#e8c46a' })
+      .text(GAME_WIDTH / 2, 12, 'Settings', { ...TEXT.title, ...OUTLINE, color: css(UI.gold) })
       .setOrigin(0.5, 0);
     this.prompt = this.add
       .text(GAME_WIDTH / 2, GAME_HEIGHT - 14, '', { ...TEXT.small, color: MUTED })
@@ -55,29 +56,34 @@ export class SettingsScene extends Phaser.Scene {
 
     const items: MenuItem[] = [
       {
-        label: () => `Music volume: ${percent(settings.get().musicVolume)}`,
+        label: () => 'Music',
+        value: () => percent(settings.get().musicVolume),
         onAdjust: (d) => settings.update({ musicVolume: step(settings.get().musicVolume, d) }),
       },
       {
-        label: () => `Effects volume: ${percent(settings.get().sfxVolume)}`,
+        label: () => 'Sound effects',
+        value: () => percent(settings.get().sfxVolume),
         onAdjust: (d) => settings.update({ sfxVolume: step(settings.get().sfxVolume, d) }),
       },
       {
-        label: () => `Sound: ${settings.get().muted ? 'off' : 'on'}`,
+        label: () => 'Mute',
+        value: () => (settings.get().muted ? 'On' : 'Off'),
         onSelect: () => settings.update({ muted: !settings.get().muted }),
         onAdjust: () => settings.update({ muted: !settings.get().muted }),
       },
-      ...REMAPPABLE_ACTIONS.map((action): MenuItem => ({
-        label: () => `${ACTION_LABELS[action]}: ${this.keyLabel(action)}`,
+      ...REMAPPABLE_ACTIONS.map((action, i): MenuItem => ({
+        label: () => ACTION_LABELS[action],
+        value: () => settings.get().bindings[action].map(prettyKey).join(' / '),
         onSelect: () => this.startCapture(action),
+        gap: i === 0 ? 5 : 0,
       })),
       {
-        label: () => 'Reset controls to default',
+        label: () => 'Reset controls',
+        gap: 5,
         onSelect: () => settings.update({ bindings: defaultSettings().bindings }),
       },
-      { label: () => 'Back', onSelect: () => this.close() },
     ];
-    this.menu = new MenuList(this, items, 120, 36, 'left');
+    this.menu = new MenuList(this, items, 150, 35, { align: 'left', rowHeight: 12, width: 180 });
 
     this.input.keyboard?.on(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, this.onKeyDown, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -95,17 +101,11 @@ export class SettingsScene extends Phaser.Scene {
     this.menu.update(this.controls);
   }
 
-  private keyLabel(action: Action): string {
-    const keys = settings.get().bindings[action];
-    const changed = keys[0] !== DEFAULT_BINDINGS[action][0];
-    return keys.map(prettyKey).join(' / ') + (changed ? ' *' : '');
-  }
-
   private startCapture(action: Action): void {
     this.capturing = action;
     this.menu.enabled = false;
     this.prompt
-      .setText(`Press a key for "${ACTION_LABELS[action]}" (Esc to cancel)`)
+      .setText(`Press a key for ${ACTION_LABELS[action].toLowerCase()}. Esc cancels.`)
       .setColor('#ffd75e');
   }
 
@@ -121,7 +121,7 @@ export class SettingsScene extends Phaser.Scene {
     if (!name || RESERVED_KEYS.has(name)) {
       playSfx(this, SoundKey.NoMana, 0.3);
       this.prompt
-        .setText(`${name ?? 'That key'} is reserved. Try another key.`)
+        .setText(`${name ? prettyKey(name) : 'That key'} is taken. Try another.`)
         .setColor('#ff7a7a');
       return;
     }
@@ -140,9 +140,7 @@ export class SettingsScene extends Phaser.Scene {
   }
 
   private showHint(): void {
-    this.prompt
-      .setText('W/S select   A/D adjust   Enter change key   Esc back   * = changed')
-      .setColor(MUTED);
+    this.prompt.setText('Enter  Change      Esc  Back').setColor(MUTED);
   }
 
   private close(): void {
