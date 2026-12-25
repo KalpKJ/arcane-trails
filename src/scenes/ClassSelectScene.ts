@@ -354,6 +354,7 @@ export class ClassSelectScene extends Phaser.Scene {
   private begin(): void {
     const { def, accent } = this.sides[this.selected];
     if (this.leaving) return;
+    this.cameras.main.flashEffect.alpha = 0.45;
     this.cameras.main.flash(260, (accent >> 16) & 0xff, (accent >> 8) & 0xff, accent & 0xff);
     this.tweens.add({
       targets: this.shift,

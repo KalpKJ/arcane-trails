@@ -1423,7 +1423,10 @@ export class WorldScene extends Phaser.Scene {
     this.freeze(HITSTOP_PLAYER_MS);
     const heavy = damage >= this.player.health.max * 0.2;
     this.cameras.main.shake(heavy ? 145 : 85, heavy ? 0.008 : 0.003);
-    if (heavy) this.cameras.main.flash(100, 140, 30, 30);
+    if (!heavy) return;
+    // A tint over the fight, never a solid red screen in the middle of dodging.
+    this.cameras.main.flashEffect.alpha = 0.3;
+    this.cameras.main.flash(140, 190, 30, 30);
   }
 
   private handlePlayerDeath(): void {
