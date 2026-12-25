@@ -123,7 +123,7 @@ export class InventoryScene extends Phaser.Scene {
     const dx = Number(pressed('right')) - Number(pressed('left'));
     const dy = Number(pressed('down')) - Number(pressed('up'));
     if (pressed('potion')) this.cycle(-1);
-    else if (pressed('ability1') && !this.controls.mouseAimFor('ability1')) this.cycle(1);
+    else if (pressed('ability1')) this.cycle(1);
     else if (dx || dy)
       this.select(
         this.selected < 0

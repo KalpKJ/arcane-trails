@@ -10,7 +10,7 @@ vi.mock('phaser', () => ({
     Core: { Events: { BLUR: 'blur', HIDDEN: 'hidden' } },
     Scenes: { Events: { PAUSE: 'pause', SLEEP: 'sleep', SHUTDOWN: 'shutdown' } },
     Input: {
-      Events: { POINTER_DOWN: 'pointerdown' },
+      Events: { POINTER_DOWN: 'pointerdown', POINTER_MOVE: 'pointermove' },
       Keyboard: {
         Events: { ANY_KEY_DOWN: 'keydown' },
         KeyCodes: { D: 68, A: 65, SPACE: 32, TAB: 9 },
@@ -43,12 +43,13 @@ function createMap(gameEvents = new EventEmitter()) {
       });
     },
   });
-  const pointer = { button: 0, leftButtonDown: () => true, rightButtonDown: () => false };
+  const pointer = { x: 40, y: 30, button: 0, leftButtonDown: () => true, rightButtonDown: () => false };
   const input = Object.assign(new EventEmitter(), { keyboard, activePointer: pointer });
   const map = new InputMap({
     events,
     game: { events: gameEvents },
     input,
+    cameras: { main: { getWorldPoint: (x: number, y: number) => ({ x, y }) } },
   } as unknown as Phaser.Scene);
   const down = (event: { keyCode: number; repeat?: boolean }) => {
     const key = keys[event.keyCode];
@@ -62,10 +63,21 @@ function createMap(gameEvents = new EventEmitter()) {
     down,
     up: (code: number) => keys[code].reset(),
     click: (button = 0) => input.emit('pointerdown', { ...pointer, button }),
+    move: () => input.emit('pointermove', pointer),
   };
 }
 
 describe('input across frames and scene changes', () => {
+  it('aims an ability at the cursor until the player attacks from the keyboard', () => {
+    const { map, move, down } = createMap();
+    expect(map.mouseAimFor('ability1')).toBeNull();
+    move();
+    expect(map.mouseAimFor('ability1')).toEqual({ x: 40, y: 30 });
+    down({ keyCode: 32 });
+    map.update();
+    expect(map.mouseAimFor('ability1')).toBeNull();
+  });
+
   it('ignores right-clicks and keeps left-click attacks', () => {
     const { map, events, click } = createMap();
     click(2);
