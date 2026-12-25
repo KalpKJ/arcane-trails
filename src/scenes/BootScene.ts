@@ -3,6 +3,7 @@ import { REDWASH_ART } from '../data/redwash';
 import { hollowStrips } from '../data/hollow';
 import { woodStrips } from '../data/woods';
 import Phaser from 'phaser';
+import { cutKey, SHEETS, STILLS, type Sheet } from './prologue/art';
 import { PROLOGUE_AUDIO, DISPLAY_FONT, UI_FONT, SoundKey, TextureKey } from '../assets';
 import { GRID } from '../data/visuals';
 import { classIdFromUrl } from '../data/classes';
@@ -79,17 +80,12 @@ export class BootScene extends Phaser.Scene {
     for (const name of REDWASH_ART)
       this.load.image('redwash-' + name, 'assets/redwash/' + name + '.png');
     for (const key of SCENERY) this.load.image(key, 'assets/sprites/' + key + '.png');
-    this.load.image(TextureKey.CutCity, 'assets/cutscene/city-burning.png');
-    this.load.image(TextureKey.CutFace, 'assets/cutscene/face.png');
-    this.load.image(TextureKey.CutAdventurer, 'assets/cutscene/adventurer.png');
-    this.load.image(TextureKey.CutDragon, 'assets/cutscene/dragon.png');
-    this.load.image(TextureKey.CutHooded, 'assets/cutscene/hooded-man.png');
-    this.load.image(TextureKey.CutBedroom, 'assets/cutscene/bedroom.png');
-    this.load.image(TextureKey.CutAsleep, 'assets/cutscene/asleep.png');
-    this.load.image(TextureKey.CutYawning, 'assets/cutscene/yawning.png');
-    this.load.image(TextureKey.CutSpar, 'assets/cutscene/train-spar.png');
-    this.load.image(TextureKey.CutMeditate, 'assets/cutscene/train-meditate.png');
-    this.load.image(TextureKey.CutMagic, 'assets/cutscene/train-magic.png');
+    for (const name of STILLS) this.load.image(cutKey(name), 'assets/cutscene/' + name + '.png');
+    for (const [name, [frameWidth, frameHeight]] of Object.entries(SHEETS))
+      this.load.spritesheet(cutKey(name as Sheet), 'assets/cutscene/' + name + '.png', {
+        frameWidth,
+        frameHeight,
+      });
     for (const key of Object.values(PROLOGUE_AUDIO))
       this.load.audio(key, 'assets/audio/' + key + '.mp3');
     for (const id of ['arcanist', 'hunter'])

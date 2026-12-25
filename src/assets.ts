@@ -3,17 +3,6 @@
 export const PROLOGUE_AUDIO = { score: 'prologue-score', effects: 'prologue-effects' } as const;
 
 export const TextureKey = {
-  CutCity: 'cut-city',
-  CutFace: 'cut-face',
-  CutAdventurer: 'cut-adventurer',
-  CutDragon: 'cut-dragon',
-  CutHooded: 'cut-hooded',
-  CutBedroom: 'cut-bedroom',
-  CutAsleep: 'cut-asleep',
-  CutYawning: 'cut-yawning',
-  CutSpar: 'cut-spar',
-  CutMeditate: 'cut-meditate',
-  CutMagic: 'cut-magic',
   Tiles: 'tiles-placeholder',
   /** Generic placeholder sheet; classes use their own palette-swapped sheets. */
   Player: 'player',

@@ -13,20 +13,61 @@ export function random(seed: number) {
   return n - Math.floor(n);
 }
 
-export function surface(width: number = W, height: number = H) {
+export function surface(width: number, height: number) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  const c = canvas.getContext('2d')!;
+  const c = canvas.getContext('2d', { willReadFrequently: true })!;
   c.imageSmoothingEnabled = false;
   return c;
 }
 
+/** A copy of `image` washed with one colour, for figures standing against the light. */
+export function shaded(image: CanvasImageSource, width: number, height: number, wash: string) {
+  const c = surface(width, height);
+  c.drawImage(image, 0, 0);
+  c.globalCompositeOperation = 'source-atop';
+  c.fillStyle = wash;
+  c.fillRect(0, 0, width, height);
+  return c.canvas;
+}
+
+/**
+ * Doubles a picture for a close-up (the Scale2x rule). Corners are filled in from their
+ * neighbours, so the outlines stay one pixel wide instead of turning into blocks.
+ */
+export function doubled(image: CanvasImageSource, x: number, y: number, w: number, h: number) {
+  const small = surface(w, h);
+  small.drawImage(image, x, y, w, h, 0, 0, w, h);
+  const from = new Uint32Array(small.getImageData(0, 0, w, h).data.buffer);
+  const large = surface(w * 2, h * 2);
+  const pixels = large.createImageData(w * 2, h * 2);
+  const to = new Uint32Array(pixels.data.buffer);
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      const k = j * w + i;
+      const here = from[k];
+      const up = j ? from[k - w] : here;
+      const down = j < h - 1 ? from[k + w] : here;
+      const left = i ? from[k - 1] : here;
+      const right = i < w - 1 ? from[k + 1] : here;
+      const corner = left !== right && up !== down;
+      const o = j * 4 * w + i * 2;
+      to[o] = corner && left === up ? left : here;
+      to[o + 1] = corner && up === right ? right : here;
+      to[o + 2 * w] = corner && left === down ? left : here;
+      to[o + 2 * w + 1] = corner && down === right ? right : here;
+    }
+  large.putImageData(pixels, 0, 0);
+  return large.canvas;
+}
+
 export function fill(c: Brush, colour: string, amount = 1) {
+  if (amount <= 0) return;
   c.save();
   c.globalAlpha *= clamp(amount);
   c.fillStyle = colour;
-  c.fillRect(0, 0, W, H);
+  c.fillRect(-8, -40, W + 16, H + 80);
   c.restore();
 }
 
@@ -41,77 +82,6 @@ export function glow(c: Brush, x: number, y: number, r: number, colour: string, 
   c.fillStyle = g;
   c.fillRect(x - r, y - r, r * 2, r * 2);
   c.restore();
-}
-
-export function pivot(c: Brush, x: number, y: number, angle: number, scale = 1) {
-  c.translate(x, y);
-  c.rotate(angle);
-  c.scale(scale, scale);
-  c.translate(-x, -y);
-}
-
-// A tile of turbulent noise. Two currents at different speeds deform the flame
-// fronts. Quantise to a handful of colours to keep the edges on the pixel grid.
-function turbulence() {
-  const tile = new Float32Array(256 * 256);
-  const at = (x: number, y: number) => ((y & 255) << 8) + (x & 255);
-  for (let step = 64; step >= 1; step /= 2) {
-    const weight = Math.pow(step / 64, 0.72);
-    for (let y = 0; y < 256; y++)
-      for (let x = 0; x < 256; x++) {
-        const l = x - (x % step),
-          top = y - (y % step);
-        const u = ease(0, step, x - l),
-          v = ease(0, step, y - top);
-        const row = (j: number) => (1 - u) * random(at(l, j)) + u * random(at(l + step, j));
-        tile[at(x, y)] += weight * ((1 - v) * row(top) + v * row(top + step) - 0.5);
-      }
-  }
-  return tile;
-}
-
-export class Fire {
-  private noise = turbulence();
-  private ctx = surface();
-  private pixels = this.ctx.createImageData(W, H);
-  private data = new Uint32Array(this.pixels.data.buffer);
-  private colours = [
-    0x37132b, 0x672135, 0x9c3031, 0xd94624, 0xfa7525, 0xffad43, 0xffde7b, 0xfff5bc, 0xfffee6,
-  ].map((rgb) => {
-    const colour = new Uint8Array([rgb >> 16, rgb >> 8, rgb, 255]);
-    return new Uint32Array(colour.buffer)[0];
-  });
-
-  // height is measured from the bottom. Only draw the part above the sill.
-  draw(c: Brush, t: number, x: number, y: number, w: number, h: number, height: number, wind = 0) {
-    const a = Math.floor(t * 83),
-      b = Math.floor(t * 138);
-    const noise = this.noise;
-    for (let j = 0; j < h; j++) {
-      const drift = Math.floor(wind * (h - j) + Math.sin(j / 14 + t * 7) * 4);
-      const row = ((j + a) & 255) << 8,
-        fine = ((j * 2 + b) & 255) << 8;
-      const base = height + (j / h - 1) * 1.35;
-      for (let i = 0; i < w; i++) {
-        const roll = noise[row + (((i >> 1) + drift) & 255)];
-        const v =
-          base +
-          noise[row + ((i + drift + Math.floor(roll * 29)) & 255)] * 0.57 +
-          noise[fine + ((i * 3 + drift) & 255)] * 0.24 +
-          roll * 0.23;
-        let colour = v < 0 ? 0 : this.colours[Math.min(8, Math.floor(v * 8))];
-        if (w < W && colour) {
-          // Taper local fires where they meet the bark.
-          const edge =
-            clamp((Math.min(i, w - 1 - i) / w) * 4) * clamp((Math.min(j, h - 1 - j) / h) * 3.8);
-          colour = (colour & 0xffffff) | (Math.round(edge * 255) << 24);
-        }
-        this.data[j * W + i] = colour;
-      }
-    }
-    this.ctx.putImageData(this.pixels, 0, 0, 0, 0, w, h);
-    c.drawImage(this.ctx.canvas, 0, 0, w, h, x, y, w, h);
-  }
 }
 
 export function sparks(c: Brush, t: number, count: number, wind: number) {

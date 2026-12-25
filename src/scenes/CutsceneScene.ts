@@ -6,7 +6,7 @@ import { TITLE_MUSIC } from '../data/music';
 import { getMusic } from '../systems/music/MusicPlayer';
 import { settings } from '../systems/settings';
 import { OUTLINE, TEXT } from '../ui/text';
-import { Prologue } from './prologue/film';
+import { FILM_SCALE, Prologue } from './prologue/film';
 import { ease } from './prologue/pixels';
 import { AT, CAPTIONS, type Voice } from './prologue/timeline';
 
@@ -34,9 +34,16 @@ export class CutsceneScene extends Phaser.Scene {
     this.leaving = false;
     this.input.enabled = true;
     this.input.setDefaultCursor('default');
-    this.film = new Prologue((key) => this.textures.get(key).getSourceImage() as HTMLImageElement);
-    this.frame = this.textures.createCanvas(FRAME, GAME_WIDTH, GAME_HEIGHT)!;
-    this.add.image(0, 0, FRAME).setOrigin(0);
+    this.film = new Prologue(this.textures);
+    this.frame = this.textures.createCanvas(
+      FRAME,
+      GAME_WIDTH * FILM_SCALE,
+      GAME_HEIGHT * FILM_SCALE,
+    )!;
+    this.add
+      .image(0, 0, FRAME)
+      .setOrigin(0)
+      .setScale(1 / FILM_SCALE);
     this.captions();
     this.draw(0);
     getMusic(this.game).stop();
@@ -105,7 +112,7 @@ export class CutsceneScene extends Phaser.Scene {
     };
     this.lines = CAPTIONS.map(({ voice, text }) =>
       this.add
-        .text(GAME_WIDTH / 2, voice === 'card' ? GAME_HEIGHT / 2 : GAME_HEIGHT - 34, text, {
+        .text(GAME_WIDTH / 2, voice === 'card' ? GAME_HEIGHT / 2 : GAME_HEIGHT - 27, text, {
           ...TEXT.title,
           ...OUTLINE,
           fontSize: '13px',
