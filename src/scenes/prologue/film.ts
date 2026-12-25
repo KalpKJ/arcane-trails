@@ -76,7 +76,7 @@ const JAWS_OPEN = [
   [49.8, 12],
   [AT.stand - 0.01, 13],
   [AT.stand, 12],
-  [55, 23],
+  [55, 22],
 ] as const;
 const VILLAIN = [
   [AT.landing, 12],
@@ -137,6 +137,11 @@ export class Prologue {
 
   private still(c: Brush, name: Still, x = 0, y = 0) {
     c.drawImage(this.image(name), Math.round(x), Math.round(y));
+  }
+
+  /** A painting whose edges run on a little, so a shaken camera never sees past them. */
+  private backdrop(c: Brush, name: Still) {
+    for (const x of [-4, 4, 0]) this.still(c, name, x);
   }
 
   private sprite(c: Brush, name: Sheet, frame: number, x: number, y: number) {
@@ -206,7 +211,7 @@ export class Prologue {
   // ---- The city -------------------------------------------------------------
 
   private city(c: Brush, t: number, dark = 0) {
-    this.still(c, 'city-burning');
+    this.backdrop(c, 'city-burning');
     this.sprite(c, 'city-west', loop(t, 10, 12), 0, 0);
     this.sprite(c, 'city-east', loop(t + 0.5, 10, 12), 224, 100);
     glow(c, 100, 150, 110, '#ff6a18', 0.1 + 0.05 * Math.sin(t * 11));
@@ -294,7 +299,7 @@ export class Prologue {
     const u = ease(AT.face, AT.summon, t);
     // A held breath: the tremor grows.
     c.translate(Math.round(Math.sin(t * 23) * u) / 2, 0);
-    this.still(c, 'face');
+    this.backdrop(c, 'face');
     this.sprite(c, 'face-move', once(t, AT.face, AT.summon, 40), 112, 0);
     glow(c, 0, 150, 240, '#ff6a18', 0.12 + 0.07 * Math.sin(t * 9) * Math.sin(t * 2.3));
     // Wings pass between him and the fire.
@@ -308,12 +313,12 @@ export class Prologue {
 
   /** The dragon's face looks over the wall; most of it stays below. */
   private castle(c: Brush, t: number, wall: number, dragon: () => void) {
-    this.still(c, 'city-far');
+    this.backdrop(c, 'city-far');
     haze(c, 90, wall + 40, '#94573c', 0.5);
     sparks(c, t + 40, 30, -0.2);
     dragon();
     haze(c, wall + 26, wall + 70, '#6b3f3a', 0.6);
-    this.still(c, 'battlement', 0, wall);
+    this.still(c, 'battlement', -8, wall);
   }
 
   private bigFace(c: Brush, t: number, y: number, frame: number) {
@@ -383,21 +388,30 @@ export class Prologue {
 
   /** On the dragon's head, between the horns. */
   private crown(c: Brush, t: number) {
-    const land = ease(AT.master + 0.2, AT.landing, t);
+    // He gathers speed, so the stop is felt.
+    const land = Math.min(1, (t - AT.master) / (AT.landing - AT.master)) ** 1.4;
     const dip = 5 * ease(AT.landing, 33.55, t) * (1 - ease(33.6, 34.3, t));
     const rumble = ease(AT.staff + 0.8, AT.behind, t);
     this.shake(c, t, 2.5 * rumble);
-    // Framed higher once the staff goes up.
+    // The view follows him down out of the sky, and is framed higher once the staff goes up.
     const left = -4;
-    const raised = t < AT.staff ? -45 : -12 + 12 * ease(AT.staff, AT.staff + 1, t);
+    const raised = t < AT.staff ? 125 - 170 * land : -12 + 12 * ease(AT.staff, AT.staff + 1, t);
     const top = raised + dip + 1.5 * Math.sin(t * 1.6);
     this.still(c, 'dragon-crown', left, top);
+    if (top > 0) {
+      // Above the painting its own sky is turned over, so the clouds carry on.
+      c.save();
+      c.translate(left, Math.round(top));
+      c.scale(1, -1);
+      c.drawImage(this.image('dragon-crown'), 0, 0, 488, 130, 0, 0, 488, 130);
+      c.restore();
+    }
     // Fire on the horizon behind him keeps his outline clear.
     glow(c, left + 320, top + 190, 130, '#ff7a30', 0.3);
     sparks(c, t, 36, -0.3);
     const x = left + 144 + Math.round(Math.sin(t * 1.9) * 7 * (1 - land));
     const feet = top + 29 + BOOTS.y;
-    const y = feet - BOOTS.y - 230 * (1 - land);
+    const y = feet - BOOTS.y - 184 * (1 - land);
     // His shadow gathers under him as he comes down.
     c.fillStyle = '#07040c';
     c.save();
@@ -485,7 +499,7 @@ export class Prologue {
       this.sprite(c, 'hooded-far', 16 + loop(t, 8, 11), fx, fy);
       this.spark(c, t, fx + 11, fy + 3, '#c86bff');
     });
-    glow(c, mx, my, 34 + 30 * v, '#ff4a10', 0.3 + 0.35 * v);
+    glow(c, mx, my, 34 + 30 * v, '#ff2a00', 0.3 + 0.35 * v);
     this.sprite(c, 'hero-stand', played(t, STANDING), -36, 58);
   }
 
@@ -592,7 +606,7 @@ export class Prologue {
   private spar(c: Brush, t: number) {
     const jolt = [71.8, 73.3, 74.8].some((hit) => t >= hit && t < hit + 0.12);
     c.translate(jolt ? 1 : 0, 4 - 8 * ease(AT.spar, AT.meditate, t));
-    this.still(c, 'train-spar');
+    this.backdrop(c, 'train-spar');
     this.sprite(c, 'spar-move', played(t, SPAR), 112, 94);
     this.clash(c, t - 71.8, 247, 130);
     this.clash(c, t - 73.3, 240, 142);
