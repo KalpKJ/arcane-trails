@@ -260,8 +260,8 @@ Captions, music and effects; nobody speaks aloud. The shots and their timings ar
 1. **Black:** _The incident that went unnoticed, but changed how the world flows._
 2. **A capital city burning**, people running and screaming.
 3. **Ashling over the city**, throwing fire.
-4. **The young adventurer's face**, frightened and desperate. He faces the dragon with a spell
-   gathering in his palm.
+4. **The young adventurer's face**, frightened and desperate. On the castle wall the dragon's
+   face rises over the battlements while his spell fails twice, then catches.
 5. **A man in a black hood** floats down onto the dragon's head. _A disappointment, that's
    what you are. A failure. Alas, I shall remove you from existence and seek for another
    vessel._ His staff rises and the dragon begins to charge.
@@ -270,7 +270,7 @@ Captions, music and effects; nobody speaks aloud. The shots and their timings ar
 7. **The attack.** The screen is swallowed by flame, then black, with a second of silence.
 8. **Morning in Willowbrook.** The player's character asleep, birds and wind. He sits up,
    yawns: _Today is the day, I begin my adventure._
-9. **Lessons with Rowan**, remembered: as a boy, the practice sword, meditation, a spell.
+9. **Lessons with Rowan**, remembered: as a boy, a spar he loses, meditation, a spell.
    _Old man Rowan has taught me a lot. Now it's time I become an adventurer, when he needs
    someone to help out the guild and the village._
 10. **He gets out of bed**, and the game begins.
