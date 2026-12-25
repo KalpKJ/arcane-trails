@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
 import { breeze, brookStrips, elevations } from '../src/data/willowbrook';
-import { meadow, villageMap } from './willowbrook/meadow.mjs';
+import { glade, gladeMap, meadow, villageMap } from './willowbrook/meadow.mjs';
 
 const image = (name) => PNG.sync.read(readFileSync('public/assets/willowbrook/' + name + '.png'));
 const map = villageMap();
@@ -15,6 +15,7 @@ describe('Willowbrook artwork', () => {
       map.height * map.tileheight,
     ]);
     expect(ground.data.equals(meadow(map).png.data)).toBe(true);
+    expect(image('glade').data.equals(glade(gladeMap()).png.data)).toBe(true);
   });
   it('aligns each facade with its solid tiles and entrance', () => {
     const walls = map.layers.find((l) => l.name === 'Obstacles').data;

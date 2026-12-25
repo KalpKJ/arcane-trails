@@ -64,10 +64,6 @@ export class WhisperrootHollow extends LivingMap {
   }
 
   /** The Hollow has no trees and no houses. */
-  scenery() {
-    return false;
-  }
-
   /** Nothing down here keeps a routine. Elin waits where she is until she is let out. */
   daily(_npcs: Npc[], _player: Player) {}
 }

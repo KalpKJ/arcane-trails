@@ -57,8 +57,8 @@ export abstract class LivingMap {
     return false;
   }
 
-  /** Draws the tree or house whose base is centred on (x, y). False leaves it to the shared art. */
-  abstract scenery(tree: boolean, x: number, y: number, width: number): boolean;
+  /** Draws the tree or house whose base is centred on (x, y). */
+  scenery(_tree: boolean, _x: number, _y: number, _width: number): void {}
 
   /** What the residents do with their day, once they exist. */
   abstract daily(npcs: Npc[], player: Player): void;

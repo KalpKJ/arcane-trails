@@ -184,7 +184,6 @@ function snag(id) {
       branch(mx, my, -sign * (2 + n(6)), -10 - n(9), Math.max(1, w - 4), depth - 1);
     }
   }
-  t.ellipse(48, 91, 22, 8, '#12152166');
   for (const s of [-1, 1])
     for (let k = 0; k < 3; k++) branch(47, 85, s * (9 + n(12)), n(9) + 2, 5, 0);
   const bend = [-6, 6, -1][id - 1];
@@ -214,7 +213,6 @@ const trees = [
 for (const [x, y, id] of trees) {
   obstacles[y][x] = obstacles[y][x + 1] = T.WALL;
   objects.rect('snag-' + id, 'landmark', x, y, 2, 1);
-  c.ellipse((x + 1) * 16, y * 16 + 8, 25, 10, '#464c55');
 }
 // The guild's old road north, into the Redwash. It has its own seed, so nothing above it moved.
 const north = seededRandom(77),
@@ -274,7 +272,8 @@ writeMap('glade-aftermath', {
   properties: { displayName: 'Ashen Glade' },
 });
 
-// Willowbrook turf and oak sprites keep the trail continuous across the map boundary.
+// Willowbrook's turf and oaks carry on across the map boundary. The ground is painted by
+// tools/willowbrook/meadow.mjs, trail included.
 const meadow = grid(W, H, T.GRASS),
   grove = new ObjectLayer();
 const green = seededRandom(34);
@@ -282,14 +281,7 @@ for (let y = 0; y < H; y++)
   for (let x = 0; x < W; x++) {
     if (green() < 0.07) meadow[y][x] = T.FLOWERS;
   }
-for (let y = H - 1; y >= 11; y--) {
-  const x = y >= H - 2 ? 19 : 19 + Math.round(1.4 * Math.sin((H - y - 0.5) / 3));
-  meadow[y][x] = T.PATH;
-  if (y >= 14) meadow[y][x + 1] = T.PATH;
-}
-function oak(x, y, h = 1) {
-  grove.rect(green() < 0.5 ? 'oak-1' : 'oak-2', 'landmark', x, y, 2, h);
-}
+const oak = (x, y, h = 1) => grove.rect('oak', 'landmark', x, y, 2, h);
 for (const [x, y] of trees) oak(x, y);
 // Hide the boundary's solid tiles beneath layered woodland, leaving the southern trail open.
 for (let x = 0; x < W; x += 2) {

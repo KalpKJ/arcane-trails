@@ -88,10 +88,6 @@ export class Redwash extends LivingMap {
     }
   }
 
-  scenery() {
-    return false;
-  }
-
   /** Nobody lives here. */
   daily(_npcs: Npc[], _player: Player) {}
 }

@@ -1,6 +1,7 @@
 import { TextureKey } from '../../assets';
 import type { LivingMap } from './living';
 import { WhisperrootHollow } from './hollow';
+import { Glade } from './glade';
 import { Redwash } from './redwash';
 import { Willowbrook } from './willowbrook';
 import { WhisperingWoods } from './woods';
@@ -8,31 +9,17 @@ import Phaser from 'phaser';
 import type { MapVariant } from '../../data/maps';
 import { GRID, regions, FOOTPRINT } from '../../data/visuals';
 
-export const SCENERY = [
-  'well',
-  'snag-1',
-  'snag-2',
-  'snag-3',
-  'pip',
-  'pip-run',
-  'hollow-steps',
-  'oak-1',
-  'oak-2',
-  'house-8',
-  'house-9',
-  'house-12',
-];
+export const SCENERY = ['well', 'snag-1', 'snag-2', 'snag-3', 'pip', 'pip-run', 'hollow-steps'];
 
 // Tiled global IDs start at 1. Keep the underlying tiles for collision and pathfinding.
 const CROWN = 25;
 const ROOF = 11;
 
 function dressScenery(
-  scene: Phaser.Scene,
   layer: MapLayer,
   detail: Phaser.GameObjects.Graphics,
   id: MapVariant,
-  living?: LivingMap,
+  living: LivingMap | undefined,
 ): void {
   layer.forEachTile((tile) => {
     if (!tile.visible || (tile.index !== CROWN && tile.index !== ROOF)) return;
@@ -42,10 +29,6 @@ function dressScenery(
       width = 1;
       while (layer.getTileAt(tile.x + width, tile.y)?.index === ROOF) width++;
     }
-    const key = tree
-      ? 'oak-' + (1 + (Math.abs(Math.floor(tile.x / 2) + tile.y * 7) % 2))
-      : 'house-' + width;
-    if (!SCENERY.includes(key)) return;
     // The road cuts the trunk row off the last tree at each map entrance.
     const height = tree
       ? layer.getTileAt(tile.x, tile.y + FOOTPRINT.treeRows - 1)?.index === CROWN + 4
@@ -64,11 +47,7 @@ function dressScenery(
     const cx = tile.pixelX + (width * GRID.tile) / 2;
     const base = tile.pixelY + height * GRID.tile;
     castShadow(detail, id, cx, base, width * GRID.tile, tree);
-    if (living?.scenery(tree, cx, base, width * GRID.tile)) return;
-    scene.add
-      .image(cx, base, key)
-      .setOrigin(0.5, 1)
-      .setDepth(base - 1);
+    living?.scenery(tree, cx, base, width * GRID.tile);
   });
 }
 
@@ -103,14 +82,9 @@ function castShadow(
 }
 
 type MapLayer = Phaser.Tilemaps.TilemapLayer | Phaser.Tilemaps.TilemapGPULayer;
-const GRASS = 1,
-  PATH = 3,
-  PLAZA = 9,
-  CAVE_FLOOR = 17,
-  MOSS = 18,
-  MOUTH = 22;
+const MOUTH = 22;
 
-/** Scatter small details once per map, so the 16px texture doesn't repeat in lockstep. */
+/** Lays a map's painted ground over its tiles and stands its scenery up. */
 export function dressGround(
   scene: Phaser.Scene,
   ground: MapLayer,
@@ -126,11 +100,12 @@ export function dressGround(
           ? new WhisperrootHollow(scene, obstacles)
           : id === 'redwash'
             ? new Redwash(scene, ground, obstacles)
-            : undefined;
+            : id === 'ashen-glade'
+              ? new Glade(scene, ground, obstacles)
+              : undefined;
   const detail = scene.add.graphics();
   caveMouth(scene, ground, obstacles);
-  if (!living) scatterDetail(ground, obstacles, detail, id);
-  dressScenery(scene, obstacles, detail, id, living);
+  dressScenery(obstacles, detail, id, living);
   landmarks(scene, ground.tilemap, obstacles, id, living);
   // Composite the painted floor, remaining static tiles and shadows once per visit.
   // Keep the original layers alive for collisions and tile queries.
@@ -192,71 +167,5 @@ function caveMouth(scene: Phaser.Scene, ground: MapLayer, obstacles: MapLayer) {
     // Retain the physical side walls and the walkable three-tile exit between them.
     for (const part of obstacles.getTilesWithin(x - 1, y, 5, 2)) part.visible = false;
     scene.add.image(pixelX - width, pixelY, 'hollow-steps').setOrigin(0);
-  });
-}
-
-function scatterDetail(
-  ground: MapLayer,
-  obstacles: MapLayer,
-  detail: Phaser.GameObjects.Graphics,
-  id: MapVariant,
-) {
-  const random = new Phaser.Math.RandomDataGenerator(['trail-edges', id]);
-  const palette = regions[id];
-  ground.forEachTile((tile) => {
-    const { x, y, pixelX: left, pixelY: top, index } = tile;
-    if (obstacles.getTileAt(x, y)) return;
-    const px = left + random.between(3, 11),
-      py = top + random.between(4, 12);
-    if (index === GRASS) {
-      if (random.frac() >= palette.detail) return;
-      // Short broken patches read as a cluster, leaving most of the lawn quiet.
-      const flower = random.frac() < 0.14;
-      detail
-        .fillStyle(palette.shade, 0.15)
-        .fillRect(px - 4, py, 10, 2)
-        .fillRect(px - 2, py - 1, 5, 1);
-      for (let i = -1; i <= 1; i++) {
-        const h = random.between(1, 4);
-        const tip = px + i * 3;
-        detail.fillStyle(palette.shade, 0.52).fillRect(px + i * 2, py - h + 1, 1, h);
-        detail.fillStyle(palette.edge, 0.86).fillRect(tip, py - h, 1, 2);
-        if (flower && i !== 1)
-          detail
-            .fillStyle(palette.accent)
-            .fillRect(tip - 1, py - h - 1, 2, 2)
-            .fillStyle(0xfff6d8)
-            .fillRect(tip, py - h - 2, 1, 2);
-      }
-      return;
-    }
-    if (index === PATH || index === PLAZA) {
-      // Break up the perfectly straight boundary where grass meets the road.
-      for (const [dx, dy] of [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ] as const) {
-        if (![GRASS, 2, 8].includes(ground.getTileAt(x + dx, y + dy)?.index ?? 0)) continue;
-        for (let i = 0; i < 16; i += 2) {
-          const d = random.between(1, 3);
-          const u = left + (dx === 0 ? i : dx > 0 ? 16 - d : 0);
-          const v = top + (dy === 0 ? i : dy > 0 ? 16 - d : 0);
-          detail.fillStyle(palette.shade, 0.45).fillRect(u, v, dx === 0 ? 2 : d, dy === 0 ? 2 : d);
-          detail.fillStyle(palette.edge, 0.63).fillRect(u, v, 2, 1);
-        }
-      }
-      if (random.frac() < 0.25) {
-        detail.fillStyle(0x44332f, 0.38).fillRect(px, py, 4, 2);
-        detail.fillStyle(0xdbc296, 0.7).fillRect(px, py, 3, 1);
-      }
-    } else if ((index === CAVE_FLOOR || index === MOSS) && random.frac() < palette.detail) {
-      detail
-        .fillStyle(palette.shade, 0.6)
-        .fillRect(px - 2, py, 8, 2)
-        .fillRect(px, py - 1, 4, 4);
-      detail.fillStyle(palette.edge, 0.5).fillRect(px, py, 3, 1);
-    }
   });
 }

@@ -14,13 +14,13 @@ edges and 16 × 16 tiles. Draw scenery at its final size. Keep movement continuo
 and round at draw time. The camera's integer 2–4× zoom gives type a sharper raster while
 preserving the same field of view.
 
-| Subject  | Art at 1×                                               | Placement and solid area                            |
-| -------- | ------------------------------------------------------- | --------------------------------------------------- |
-| Hero     | 48 × 48 frame, roughly 37–40 px tall standing           | 14 × 12 body at (17, 30)                            |
-| Villager | Same frame, children roughly 21–24 px tall              | 14 × 8 body at (17, 34)                             |
-| Chest    | Two 32 × 32 frames side by side                         | 16 × 30 body at (8, 2)                              |
-| Tree     | 56 × 72 in Willowbrook and the Woods, 44 × 62 elsewhere | 2 × 3 tiles, 2 × 2 where the road cuts the last row |
-| House    | 128, 144 or 192 px wide × 106 high                      | 8, 9 or 12 tiles across, 6 deep                     |
+| Subject  | Art at 1×                                     | Placement and solid area                            |
+| -------- | --------------------------------------------- | --------------------------------------------------- |
+| Hero     | 48 × 48 frame, roughly 37–40 px tall standing | 14 × 12 body at (17, 30)                            |
+| Villager | Same frame, children roughly 21–24 px tall    | 14 × 8 body at (17, 34)                             |
+| Chest    | Two 32 × 32 frames side by side               | 16 × 30 body at (8, 2)                              |
+| Tree     | 56 × 72                                       | 2 × 3 tiles, 2 × 2 where the road cuts the last row |
+| House    | 128, 144 or 192 px wide × 106 high            | 8, 9 or 12 tiles across, 6 deep                     |
 
 Count rows from zero. On a new standing figure, place the soles on row **41** and leave the
 six rows below clear. The body ends at y = 42. Use the body bottom for ground contact even
@@ -73,12 +73,19 @@ Stagger the resting pose by 147 ms per sheet. Keep the neck and shoulders above 
 ### Combat motion
 
 Carry the planted foot through turns and ramp between walking and running over 105 ms.
-The 170 ms dodge has a quick push, a longer brake and a dust mark at each end.
+The 170 ms dodge has a quick push, a longer brake and one puff of dust
+as it starts.
 
 Use the [combat timing functions](../src/systems/combatMotion.ts) for the attack poses.
 Basic shots leave on the third pose at 125 ms. Abilities hold the draw until 187.5 ms.
-Pay on release. A dodge or hit before release cancels the shot. Draw the trail only
-behind the projectile, with sparks continuing in the direction of impact.
+Pay on release. A dodge or hit before release cancels the shot. Show the wake
+only once there is room for it behind the shot, with sparks continuing in the direction of
+impact.
+
+Powers, hits, dust and coins are strips in `public/assets/effects/`, sized and timed in
+[effects.ts](../src/data/effects.ts). Paint a shot flying right. The game works out the other
+headings pixel by pixel, so never rotate one on screen. The Arcanist's basic bolt is ice blue.
+Purple and pink belong to the curse.
 
 Keep ground collisions at the feet. Extend the target for arrows and spells up the
 visible torso using `torsoHeight` in [enemy data](../src/data/enemies.ts). When
@@ -121,9 +128,9 @@ clock across its decorative animation. The clock pauses with the scene and reset
 The [strip sizes and wind](../src/data/willowbrook.ts) are independent of character timing.
 The [art source](../tools/willowbrook/index.mjs) uses the existing local pixel tools.
 
-Run `npm run assets:willowbrook` after changing the village ground, fountain position
-or art source. It reads the Tiled map and writes only `public/assets/willowbrook/`.
-Check the hand-drawn paths in `meadow.mjs` when moving doors. Commit the rebuilt PNGs
+Run `npm run assets:willowbrook` after changing the ground of the village or the living glade,
+the fountain position or the art source. It reads the Tiled maps and writes only `public/assets/willowbrook/`.
+Check the hand-drawn paths in `meadow.mjs` when moving doors or the glade's trail. Commit the rebuilt PNGs
 with their source. The map remains authoritative for collision.
 
 ## Whispering Woods

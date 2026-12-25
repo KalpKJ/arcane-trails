@@ -61,7 +61,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
-    for (const name of ['ground', 'sun', ...Object.values(elevations)])
+    for (const name of ['ground', 'glade', 'sun', ...Object.values(elevations)])
       this.load.image('brook-' + name, 'assets/willowbrook/' + name + '.png');
     for (const [name, [frameWidth, frameHeight]] of Object.entries(brookStrips))
       this.load.spritesheet('brook-' + name, 'assets/willowbrook/' + name + '.png', {
