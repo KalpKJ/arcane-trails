@@ -3,11 +3,13 @@ import { SoundKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { CLASSES, RECRUIT_FLAG } from '../data/classes';
 import { TITLE_MUSIC } from '../data/music';
+import { UI } from '../data/visuals';
 import { GameState } from '../state/GameState';
 import { playSfx } from '../systems/audio';
 import { InputMap } from '../systems/InputMap';
 import { getMusic } from '../systems/music/MusicPlayer';
 import { saveStorage, type SaveData } from '../systems/save';
+import { diamond } from '../ui/glyphs';
 import { OUTLINE, TEXT } from '../ui/text';
 import type { SettingsSceneData } from './SettingsScene';
 
@@ -61,10 +63,12 @@ export class TitleScene extends Phaser.Scene {
         })
         .setOrigin(0.5);
     }
-    for (const side of [-1, 1]) {
-      this.add.rectangle(MENU_X + side * 33, 116, 48, 1, 0xc49a52, 0.75);
-    }
-    this.add.rectangle(MENU_X, 116, 6, 6, 0xffda84).setAngle(45);
+    const rule = this.add.graphics();
+    rule
+      .fillStyle(UI.trim)
+      .fillRect(MENU_X - 57, 116, 48, 1)
+      .fillRect(MENU_X + 10, 116, 48, 1);
+    diamond(rule, MENU_X, 116, 3, UI.gold);
 
     const save = saveStorage.load();
     if (save) this.items.push({ label: continueLabel(save), onSelect: () => this.continue(save) });
@@ -106,9 +110,9 @@ export class TitleScene extends Phaser.Scene {
       const x = Phaser.Math.Between(165, GAME_WIDTH);
       const y = Phaser.Math.Between(95, 262);
       const light = this.add.container(x, y, [
-        this.add.circle(0, 0, 4, 0xffbf4f, 0.12),
-        this.add.circle(0, 0, 2, 0xffcf57, 0.35),
-        this.add.rectangle(0, 0, 1.5, 1.5, 0xfff8c7),
+        this.add.rectangle(0, 0, 5, 3, 0xffbf4f, 0.16),
+        this.add.rectangle(0, 0, 3, 5, 0xffbf4f, 0.16),
+        this.add.rectangle(0, 0, 1, 1, 0xfff8c7),
       ]);
       this.tweens.add({
         targets: light,
@@ -129,17 +133,24 @@ export class TitleScene extends Phaser.Scene {
     }
 
     for (let i = 0; i < 7; i++) {
-      const leaf = this.add.ellipse(
+      const leaf = this.add.rectangle(
         Phaser.Math.Between(215, 470),
         -5,
-        4,
-        1.6,
+        1,
+        1,
         i % 2 ? 0x8ba752 : 0xc19a49,
       );
+      // It tumbles by changing shape: flat, tilted, edge on, tilted.
+      const poses = [
+        [3, 1],
+        [2, 2],
+        [1, 2],
+        [2, 2],
+      ] as const;
       this.tweens.add({
         targets: leaf,
         y: GAME_HEIGHT + 5,
-        angle: 380,
+        onUpdate: () => leaf.setScale(...poses[Math.floor(leaf.y / 7 + 9) % 4]!),
         duration: 11500 + i * 460,
         delay: i * 1750,
         repeat: -1,
