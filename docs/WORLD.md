@@ -43,6 +43,11 @@ It is not a plant. It is the **root system of something buried and sleeping**, a
 is what keeps it asleep. Take the light out of the ground and the thing beneath begins to
 stir. Nobody alive knows this. Two people in the game know it. One of them is the villain.
 
+**Two energies run through it.** The **light** is pure: it gives life and power, and it holds
+the sleeper down. The **dark** leaks up from the sleeper and turns minds and bodies savage. They
+run together, and nobody has separated them. Break a root and the light drains while the dark
+gets out, which is why a forest without light fills with monsters.
+
 **The Heartwood** is the only place the Whisperroot still breaks the surface as a living
 tree. It is a day's walk from nowhere, it is the size of a cathedral, and it is the last
 thing standing between the world and a very long night.
@@ -53,16 +58,17 @@ Somebody did all of this before.
 
 The Kindlers were the civilisation that worked out how to draw the light up out of the roots
 and hold it in a human body. They built lantern-cities. They were, by every account that
-survives, magnificent.
+survives, magnificent. They were never satisfied, and they took too much.
 
-They are still here. They never finished dying. The light they swallowed keeps their bodies
-walking around their buried city with nothing behind the eyes — **lumen-lit husks**, glowing
-from the inside, going through the motions of a civilisation that ended six hundred years
-ago.
+Six hundred years ago the dark that came with it turned most of them. They are still down in
+their buried city: **mindless savages**, glowing from the inside.
 
-They are what the player is becoming, and the player meets them two regions before the game
+They are what the player could become, and the player meets them two regions before the game
 says so out loud. That is on purpose. **The best version of this twist is the one the player
 works out before a character explains it.**
+
+**The ones who fled** gave the power up and hid. Their descendants still hide. Rowan is one of
+them, and they think he is dead.
 
 ### The dragon
 
@@ -120,6 +126,15 @@ you take makes the world more dangerous. **Flagged as optional on purpose:** it 
 difficulty knob and could easily feel like a punishment for playing well. Prototype it in one
 region before committing.
 
+### Temper — what keeps you yourself
+
+How well a body resists the dark. Some of the old Kindlers had enough to use the power all
+their lives; many of the later ones turned almost at once. The player has a great deal of it,
+which is why Rowan chose them.
+
+It is a word in the story, not a stat. Rowan may praise the player's temper early on, and it
+should pass for small talk.
+
 ### Levelling
 
 Levels give small stat growth and act as gates. They are not the progression — the motes and
@@ -139,7 +154,7 @@ built. The second has its first area. [regions.ts](../src/data/regions.ts) holds
 | 1   | **Willowbrook**           | The village. Around it, **Whispering Woods** (animals behaving like they're being told to), **Whisperroot Hollow** under them, and the **Glade** above. Home, until you look at it properly.        | **Light Orb**                                        | Built            |
 | 2   | **The Drowned Steps**     | A flooded stone stairway going down further than it should, with the roots running _through_ the masonry. Reached through **the Redwash**, a drowned guild road. First proof you are not the first. | Something that parts or stills water                 | The Redwash only |
 | 3   | **Cinderfen**             | A burned region where nothing has rotted. Everything is still standing, and all of it is black. A dragon was kept here. Its name is carved on the kennel wall.                                      | Something that survives or redirects fire            | —                |
-| 4   | **The Lantern Sepulchre** | The Kindlers' buried city, lit from inside by its own dead. They greet you. They have been expecting a recruit. **This is where the player works out the twist.**                                   | Something taken off a thing that used to be a person | —                |
+| 4   | **The Lantern Sepulchre** | The Kindlers' buried city, lit by the savages they turned into, who glow the way you do. **This is where the player works out the twist.**                                                          | Something taken off a thing that used to be a person | —                |
 | 5   | **The Heartwood**         | Daylight, open sky, the largest living thing in the world — and the player already knows exactly how this ends, because they watched it in the first five minutes.                                  | —                                                    | —                |
 
 ### Great roots
@@ -148,8 +163,8 @@ Where a great root breaks the surface alive, the ground around it is ordinary. W
 it isn't. Willowbrook has had two. The one in the **Hollow** was cut so long ago that it has gone
 to stone: the slimes, the wolves and the Mire Heart are all what grew up around it. The one in the
 **Glade** is alive when the player first sees it, and they watch it broken. Its light takes about
-a minute to drain, and then the two look the same. They are roots, never trees. The Heartwood is
-the only tree.
+a minute to drain, and then the two look the same. The violet that raises the wolf there is the
+dark getting out. They are roots, never trees. The Heartwood is the only tree.
 
 ### What the Redwash tells the player
 
@@ -202,17 +217,17 @@ new creature communicates its own threat level before it moves.
 
 Ordinary creatures give no warning before they attack. Bosses always do, on the ground.
 
-| Enemy               | Family        | The question it asks                                                                                                                  |
-| ------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| **Slime**           | Feral         | Can you keep your distance? (Hops without warning, then has to gather itself.) — built                                                |
-| **Wolf**            | Feral         | Can you keep moving? (Leap, punishes standing still.) — built                                                                         |
-| **Mire Heart**      | Lumen-touched | Can you fight in the dark? — built                                                                                                    |
-| **Thresher**        | Feral         | Can you fight something that doesn't flinch? Step out of the marked charge lane and hit it while it turns. — built                    |
-| **Wisp-hound**      | Lumen-touched | Can you fight something faster than you? Only vulnerable right after it lunges.                                                       |
-| **Rootling**        | Lumen-touched | Can you prioritise? Interrupt its digging to stop a call. With no sleepers nearby it flashes amber and lunges. — built                |
-| **Husk-bearer**     | Lumen-touched | Can you give up your light? Shielded until you spend a mote on it. Makes the resource a tactical choice, not a key.                   |
-| **Choirman**        | Lumen-touched | Will you kill something that talks to you politely? A walking Kindler. It greets you by the name of a recruit six hundred years dead. |
-| **Cinder-wyrmling** | Lumen-touched | Can you handle the dragon's shape at a small scale? Teaches Ashling's moveset so the final fight is read, not memorised.              |
+| Enemy               | Family        | The question it asks                                                                                                     |
+| ------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **Slime**           | Feral         | Can you keep your distance? (Hops without warning, then has to gather itself.) — built                                   |
+| **Wolf**            | Feral         | Can you keep moving? (Leap, punishes standing still.) — built                                                            |
+| **Mire Heart**      | Lumen-touched | Can you fight in the dark? — built                                                                                       |
+| **Thresher**        | Feral         | Can you fight something that doesn't flinch? Step out of the marked charge lane and hit it while it turns. — built       |
+| **Wisp-hound**      | Lumen-touched | Can you fight something faster than you? Only vulnerable right after it lunges.                                          |
+| **Rootling**        | Lumen-touched | Can you prioritise? Interrupt its digging to stop a call. With no sleepers nearby it flashes amber and lunges. — built   |
+| **Husk-bearer**     | Lumen-touched | Can you give up your light? Shielded until you spend a mote on it. Makes the resource a tactical choice, not a key.      |
+| **Choirman**        | Lumen-touched | Can you kill what you might turn into? A fallen Kindler: savage, mindless, and glowing the way you do.                   |
+| **Cinder-wyrmling** | Lumen-touched | Can you handle the dragon's shape at a small scale? Teaches Ashling's moveset so the final fight is read, not memorised. |
 
 That last one is a real design trick worth keeping: **teach the final boss's vocabulary in
 the region before it**, so the hardest fight in the game feels legible instead of unfair.
@@ -221,7 +236,8 @@ the region before it**, so the hardest fight in the game feels legible instead o
 
 ## 6. The villains
 
-Two of them, on two tiers. The separation is what makes the story work.
+Two of them, on two tiers, and a third man working against them both. The separation is what
+makes the story work.
 
 Their shared goal: gather the Whisperroot's light into a single body, break that body to
 release it, and wake what the light has been keeping asleep. The player is the cup. Ashling
@@ -234,12 +250,19 @@ walk the trails himself," which is a flawless reason to need someone else to car
 The man who gives you every power is assembling a vessel, and the player can check this
 themselves: every entry on their mote list came from a job he gave them.
 
+**He is a Kindler**, from a late generation of the ones who fled. He thought they were wrong to
+give the power up. He wanted it for himself, to grow strong and not to die, so he disappeared
+and began to study the roots. He found the two energies, and that he could neither handle them
+nor pull them apart. Then he found Temper, and that he did not have enough of it. So he needs
+someone who does.
+
 **He did not break the last vessel — he watched his master do it and said nothing.**
 Complicity, not murder. That distinction is doing a lot of work: it is the only reason a
 player who saw the prologue can later accept him as a companion.
 
-His cause is genuinely good and he may be right about the stakes. He is wrong about the
-method, and about you. What flips him is **having to watch it happen a second time**.
+He now tells himself it is all to save the roots, and he half believes it. He may be right
+about the stakes. He is wrong about the method, and about you. The reveal is which reason came
+first. What flips him is **having to watch it happen a second time**.
 
 ### The Master — endgame, never named
 
@@ -252,6 +275,17 @@ disappointment and a failure, and says he will find another.
 hours instead of five minutes.
 
 The berserk final form belongs to him, not to the man you forgave.
+
+### The man in grey — wrong, not wicked
+
+He destroys roots, and means to destroy them all. He knows what their power does to people, and
+if there are no roots, nobody can use it and lose themselves. **He is right about the power and
+wrong about the cost:** the roots are what keeps the world ordinary, so every one he breaks
+fills another forest with monsters.
+
+He is not the Master. The Master wants the light gathered; he wants it gone. At the flooded steps
+he knows Rowan's name and asks him to turn back. That is all the game has said about the two of
+them so far.
 
 ---
 
@@ -324,8 +358,10 @@ happens, with one real branch at the very end. See `PITCH.md`.
 ## 9. Decisions
 
 Settled, and nothing in Act 1 is blocked any more: the prologue is a past event, the villains
-are Rowan (complicit, redeemable) and the Master (never named), the sin is the player's own
-collecting, and the hero speaks. `PITCH.md` holds the story those decisions add up to.
+are Rowan (a Kindler, complicit, redeemable) and the Master (never named), the man in grey
+breaks roots to protect people, the roots carry light and dark, resisting the dark is Temper,
+the sin is the player's own collecting, and the hero speaks. `PITCH.md` holds the story those
+decisions add up to.
 
 Still open:
 
@@ -337,3 +373,6 @@ Still open:
    where Rowan starts having to talk about him.
 4. **What is buried under the Whisperroot.** Region 1 hints, Region 4 frightens, and nothing
    answers it until we know what the second arc is for.
+5. **Where the man in grey gets his magic**, given what he thinks of the roots' power, and **how he
+   knows Rowan**.
+6. **Whether light and dark can be separated**, and what Rowan himself gets out of a full vessel.

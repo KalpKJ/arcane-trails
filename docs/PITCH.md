@@ -25,12 +25,18 @@ a thing that's simply there, and lucky.
 
 The Whisperroot is not a plant.
 
-It is the **root system of something enormous, buried, and asleep.** The light isn't a gift
-and it isn't magic. It is what leaks off a sleeping thing — like warmth off a sleeping
-animal.
+It is the **root system of something enormous, buried, and asleep**, and two things run
+through it:
+
+- **The light** is pure. It gives life and it gives power, and it holds the sleeping thing down.
+- **The dark** leaks up from the thing itself. It gets into minds and bodies and turns whatever
+  it touches savage.
+
+They run together, and nobody has found a way to take one without the other.
 
 And here is the part that matters: **as long as the light stays in the ground, the thing
-stays asleep.** Take the light out, and it begins to wake up.
+stays asleep.** Take the light out, or break a root, and the dark gets loose. That is why a
+forest with no light in it fills up with monsters.
 
 Nobody in Willowbrook knows this. Two living men do: the guildmaster, and the man who taught
 him.
@@ -42,19 +48,31 @@ body can hold that light. And if you hold it, you can do impossible things. Real
 not tricks.
 
 So they took it. They built cities that glowed from the inside. They were, by everything
-left of them, magnificent.
+left of them, magnificent. And it was never enough for them.
 
 Two things went wrong.
 
-**The light doesn't come back out.** It filled them and it kept filling them, and it burned
-away whatever a person is. They didn't quite die. Their bodies are still walking around
-their buried city, lit up from inside, politely going through the routines of a civilisation
-that ended six centuries ago. You will meet them. They will be kind to you. It is the most
-frightening thing in the game.
+**The dark came with it, and none of it comes back out.** The more they took, the more it ate
+away whatever a person is. Most of them ended as mindless savages, still glowing, still down
+in their buried city. You will meet them, and they will look a little like you.
 
 **And they took enough light out of the ground that the thing below stirred** — once,
-briefly. That is almost certainly what ended them. Nobody remembers, because nobody who
-remembers is really alive.
+briefly. That finished them.
+
+A few got away. They swore never to touch the power again and went into hiding, and their
+descendants have kept that promise. Nearly all of them.
+
+## Temper
+
+Some Kindlers used the power all their lives and stayed themselves. Others, mostly the later
+ones, turned almost at once. The difference is how well a body resists the dark, and the
+word for it is **Temper**, as in steel.
+
+Lose your temper and you lose yourself. People say it every day in Willowbrook without knowing
+where it comes from.
+
+Rowan does know. When he tells you early on that you have a good temper, it sounds like
+kindness. He is measuring you.
 
 ## What's happening now
 
@@ -64,17 +82,17 @@ the treeline. People are starting to leave.
 
 Everyone thinks this is a natural disaster.
 
-It isn't. **Somebody is draining the Whisperroot on purpose.**
+It isn't. **Somebody is putting the Whisperroot out on purpose.** That is the man in grey, and
+he thinks he is saving everyone.
 
-But there's a problem with draining it, and the problem is the whole plot: you cannot
-_collect_ the light. Pull it out of the ground and it just disperses. There is only one
-container in the world that holds it.
+Somebody else wants the light for himself, and he has a problem, and the problem is the whole
+plot: you cannot _collect_ it. Pull it out of the ground and it just disperses. There is only
+one container in the world that holds it.
 
-A person.
+A person, with enough Temper not to turn.
 
-So the plan was never to drain the roots. The plan is to **make a person who holds all of
-it** — and then break that person open, so it comes out at once, in one place. That is
-enough to wake what's underneath.
+So that plan is to **make a person who holds all of it** — and then break that person open, so
+it comes out at once, in one place. That is enough to wake what's underneath.
 
 ## What you are doing
 
@@ -97,7 +115,8 @@ not notice, because getting stronger is supposed to feel good, and in this game 
 
 ## Who is pulling the strings, and why
 
-Two people, and keeping them separate is what makes the whole story work.
+Two people, and keeping them separate is what makes the whole story work. A third, the man in
+grey, is working against them both.
 
 ### Rowan — the one you know
 
@@ -107,21 +126,25 @@ not an excuse, it's the entire point. **He needs someone else to carry it.**
 
 He is not evil, and he should never once sound like it.
 
-Rowan is the last of a line of guild-keepers whose actual job, generations back, was tending
-the crystals along the trails. He has watched the Whisperroot die for fifty years. He has
-reported it, and been humoured, and been ignored, and buried the people who didn't leave the
-village in time. He has read what the Kindlers left behind, and he understands more about
-what is under his feet than anyone alive.
+The village thinks he comes from a long line of guild-keepers. **He is a Kindler**, descended
+from the few who fled. He grew up among people who had sworn off the power, and he thought they
+were wrong. He wanted it for himself: to be strong, and not to die. One day he disappeared. The
+hidden Kindlers believe he is dead.
 
-And he has concluded — not unreasonably — that the roots are failing on their own, that
+He went looking for how it worked. He found the two energies in the roots, and that he could
+neither handle them nor pull them apart. Then he found Temper, and that he did not have enough
+of it.
+
+That was a long time ago. Since then he has watched the Whisperroot die for fifty years. He has
+reported it, and been humoured, and been ignored, and buried the people who didn't leave the
+village in time. And he has concluded — not unreasonably — that the roots are failing, that
 nothing human can stop it, and that **the only thing strong enough to fix the Whisperroot is
 the thing that grew it.**
 
-So he intends to wake it up. He thinks he is saving the world.
+So he intends to wake it up, and he tells himself it is to save the roots. He half believes
+it. Both reasons are true. **What the player finds out is which one came first.**
 
-He may even be right.
-
-He is lying about one thing only, and it's you.
+He is lying about two things: what you are for, and what he is.
 
 **And he was there the first time.** Fifty years ago he was the apprentice who stood and
 watched his own master fill a man with light and then have him broken open — and did
@@ -140,6 +163,20 @@ for the whole game instead of being a five-minute tease.
 
 He wants what Rowan wants, minus the fifty years of guilt. He does not think of a vessel as a
 person. The prologue tells you so in his first line.
+
+### The man in grey — the one who is trying to help
+
+He breaks roots. He broke the one in the Glade in front of you, and in the Redwash he empties
+the lamps and shuts them carefully afterwards.
+
+He knows what the power does to people, and he means to destroy every root in the world so that
+nobody can ever use it and lose themselves again. **He is right about the power and wrong about
+the cost.** The roots are what keeps everything ordinary. Each one he breaks lets the dark out,
+and another forest fills with monsters.
+
+He is not the Master. The Master wants the light gathered. This man wants it gone. He also knows
+Rowan. At the flooded steps he knocks you down, and when Rowan steps in he tells him there is
+still time to turn back.
 
 ### How Rowan turns
 
@@ -264,8 +301,13 @@ hope sounds like it came from the same kind of person.
   preventable or otherwise.
 - **Two villains.** Rowan is complicit, revealed mid-game, and fights beside you by the end.
   The Master did it, is still alive, and is never named.
-- **Rowan's cause is genuinely good** and he may be right about the stakes. He is wrong about
-  the method, and about you.
+- **Rowan began by wanting power, and not to die.** Now he tells himself it is to save the
+  roots. He may be right about the stakes. He is wrong about the method, and about you.
+- **Rowan is a Kindler**, descended from the few who fled. They think he is dead.
+- **Two energies run through the roots.** The light holds the sleeping thing down, the dark
+  leaks up from it, and **Temper** is how well a body resists the dark.
+- **The fallen Kindlers are savage**, not polite.
+- **The man in grey** destroys roots to stop anyone being corrupted, and makes things worse.
 - **The hero speaks**, rarely, with two-option choices at six to ten points and one real
   branch at the end.
 - **The ending** is giving the light back to the Heartwood, which costs the player everything
@@ -280,3 +322,7 @@ hope sounds like it came from the same kind of person.
    start talking about him.
 3. **Act 4's mote.** Decide the obstacle first, then the mote that clears it, then where that
    obstacle gets retrofitted into the regions we already have.
+4. **Where the man in grey gets his magic, and how he knows Rowan.** He hates the roots' power,
+   and he still casts a spell to break one and calls up wolves.
+5. **Whether the light and the dark can be separated**, and what Rowan himself gets out of a
+   full vessel.
