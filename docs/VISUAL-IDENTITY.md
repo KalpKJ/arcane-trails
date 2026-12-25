@@ -50,8 +50,8 @@ The last column is the chance of adding a tuft or chip on a free, plain tile.
 
 - Light comes from the upper left. Cast stepped shadows towards the lower right. Use 17%
   opacity with an 18% core for trees and 19% with a 26% core for buildings.
-- Centre a short pool one pixel above each body's bottom. Multiply contact by 0.70 for
-  the pool and 0.65 for the overlapping core. Both fade with the sprite.
+- Centre a short oval pool one pixel above each body's bottom, 0.16 as tall as it is wide.
+  Multiply contact by 0.75 for the pool and 1.2 for its core. Both fade with the sprite.
 - Scatter in small groups, leaving at least two thirds of plain ground undecorated on
   average. Seed by map and bake once on entry. Reserve flowers for occasional clusters.
   Keep the aftermath bare and preserve the darkness of the well until the light spell.

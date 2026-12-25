@@ -1,5 +1,6 @@
 import { hitsSprite } from '../systems/combatMotion';
 import { impact } from '../entities/combatFx';
+import { shadow } from '../entities/pixelShapes';
 import type { LivingMap } from './world/living';
 import { footing, obscuresSpeaker, regions, GRID } from '../data/visuals';
 import Phaser from 'phaser';
@@ -1232,7 +1233,7 @@ export class WorldScene extends Phaser.Scene {
     this.shadows = this.add.graphics().setDepth(SHADOW_DEPTH);
   }
 
-  /** A stepped pool and a tight core anchored to the collision footprint. */
+  /** A pool of shadow under everything that stands, anchored to the collision footprint. */
   private renderShadows(): void {
     const g = this.shadows.clear();
     const { shade, contact } = regions[this.variant];
@@ -1243,14 +1244,7 @@ export class WorldScene extends Phaser.Scene {
     }) => {
       if (!obj.visible || !obj.body || !obj.body.enable || obj.alpha <= 0) return;
       const { x, y, width } = footing(obj.body.center.x, obj.body.bottom, obj.body.width);
-      const r = Math.floor(width / 2);
-      const h = Math.max(2, Math.round(width * 0.14));
-      g.fillStyle(shade, contact * 0.7 * obj.alpha)
-        .fillRect(x - r + 1, y - h + 1, width, 2 * h - 2)
-        .fillRect(x - r + 4, y - h, width - 6, 1)
-        .fillRect(x - r + 4, y + h - 1, width - 6, 1)
-        .fillStyle(shade, contact * 0.65 * obj.alpha)
-        .fillRect(x - r + 3, y - 1, width - 6, 2);
+      shadow(g, x, y, width, shade, contact * 0.75 * obj.alpha);
     };
     if (this.player.isAlive) draw(this.player);
     for (const npc of this.npcs) draw(npc);

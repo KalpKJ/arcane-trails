@@ -5,6 +5,7 @@ import { MIRE_HEART, type MireHeartDef } from '../../data/enemies';
 import { settleBody } from '../../utils/body';
 import { normalize, type Vec2 } from '../../utils/vector';
 import { Boss } from './Boss';
+import { shadow } from '../pixelShapes';
 import { telegraphCircle, telegraphLine } from './telegraph';
 
 type Mode =
@@ -262,9 +263,7 @@ export class MireHeart extends Boss<MireHeartDef> {
     const p = Math.min(1, 1 - (this.modeEndsAt - time) / SLAM_AIR_MS);
     const x = Phaser.Math.Linear(this.jumpFrom.x, this.slamTarget.x, p);
     const y = Phaser.Math.Linear(this.jumpFrom.y, this.slamTarget.y - FOOT_DROP, p);
-    this.effects
-      .fillStyle(0x170e28, 0.56)
-      .fillEllipse(x, y + FOOT_DROP, 40 - arcHeight(p) * 0.4, 10);
+    shadow(this.effects, x, y + FOOT_DROP, 46 - arcHeight(p) * 0.4, 0x170e28, 0.4);
     this.setPosition(x, y - arcHeight(p));
     if (p >= 1) this.landSlam(time);
   }
