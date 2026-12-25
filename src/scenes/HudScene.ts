@@ -67,6 +67,7 @@ export class HudScene extends Phaser.Scene {
   private questObjective!: Phaser.GameObjects.Text;
   private questPlate!: Phaser.GameObjects.Graphics;
   private quest: QuestTracker | null = null;
+  private questFlash?: Phaser.Time.TimerEvent;
   private nameplate!: Phaser.GameObjects.Container;
   private areaTrim!: Phaser.GameObjects.Graphics;
   private areaTitle!: Phaser.GameObjects.Text;
@@ -394,7 +395,13 @@ export class HudScene extends Phaser.Scene {
     this.banner.setVisible(false);
   }
 
+  /** A change shows in gold for a moment, so nothing else has to announce it. */
   private showQuest(tracker: QuestTracker | null): void {
+    if (tracker && this.quest?.objective !== tracker.objective) {
+      this.questObjective.setColor(css(UI.gold));
+      this.questFlash?.remove();
+      this.questFlash = this.time.delayedCall(1600, () => this.questObjective.setColor('#f2ead3'));
+    }
     this.quest = tracker;
   }
 

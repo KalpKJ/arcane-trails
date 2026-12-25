@@ -1067,10 +1067,8 @@ export class WorldScene extends Phaser.Scene {
         this.chooseClass();
         return;
       }
-      if (action.type === 'startQuest' && this.state.quests.start(action.quest)) {
+      if (action.type === 'startQuest' && this.state.quests.start(action.quest))
         playSfx(this, SoundKey.UiConfirm, 0.4);
-        this.toast(`New quest: ${QUESTS[action.quest].name}`, '#ffd75e');
-      }
       if (action.type === 'openShop') shop = action.shop;
       if (action.type === 'setFlag') this.state.flags.add(action.flag);
     }
@@ -1143,16 +1141,9 @@ export class WorldScene extends Phaser.Scene {
     if (updates.length === 0) return;
 
     for (const { questId, kind } of updates) {
-      const progress = this.state.quests.progress(questId);
-      const objective = this.state.quests.currentObjective(questId);
-      if (kind === 'progress' && objective && 'count' in objective && progress) {
-        this.toast(`${objective.text}: ${progress.count}/${objective.count}`);
-      } else if (kind === 'step' && objective) {
-        playSfx(this, SoundKey.UiConfirm, 0.35);
-        this.toast(objective.text, '#ffd75e');
-      } else if (kind === 'complete') {
-        this.completeQuest(questId);
-      }
+      // The quest box shows the new objective or count by itself.
+      if (kind === 'step') playSfx(this, SoundKey.UiConfirm, 0.35);
+      else if (kind === 'complete') this.completeQuest(questId);
     }
     this.refreshQuestMarkers();
     this.broadcastQuestTracker();
