@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { GAME_WIDTH as W, GAME_HEIGHT as H } from '../../config';
-import { cutKey, SHEETS, type Sheet, type Still } from './art';
+import { cutKey, SHEETS, STILLS, type Sheet, type Still } from './art';
 import {
   doubled,
   ease,
@@ -25,7 +25,7 @@ const JAWS = { x: 18, y: 126 };
 const EYES = { left: 188, right: 267, y: 105 };
 const FAR = { skull: { x: 164, y: 37 }, mouth: { x: 164, y: 152 } };
 const BOOTS = { x: 102, y: 192 };
-const BOOTS_FAR = { x: 32, y: 59 };
+const BOOTS_FAR = { x: 32, y: 58 };
 const CRYSTAL = { x: 61, y: 57 };
 const CRYSTAL_RAISED = { x: 68, y: 14 };
 const CRYSTAL_CLOSE = { x: 93, y: 66 };
@@ -146,9 +146,17 @@ export class Prologue {
     c.drawImage(this.image(name), cutX, cutY, w, h, snap(x), snap(y), w, h);
   }
 
+  /** Touches each picture once under the black card, so no cut waits for one to be decoded. */
+  private warmUp(c: Brush, t: number) {
+    const names = [...STILLS, ...(Object.keys(SHEETS) as Sheet[])];
+    const next = names[Math.floor(t * 10)];
+    if (next) c.drawImage(this.image(next), 0, 0, 1, 1);
+  }
+
   draw(c: Brush, t: number) {
     c.setTransform(FILM_SCALE, 0, 0, FILM_SCALE, 0, 0);
     c.imageSmoothingEnabled = false;
+    if (t < AT.city) this.warmUp(c, t);
     fill(c, '#000000');
     if (t < AT.city) return;
     c.save();
@@ -317,7 +325,7 @@ export class Prologue {
 
   private summon(c: Brush, t: number) {
     // Horns first, then the eyes, in time with the wings that lift it.
-    const lift = ease(23.9, 27.3, t);
+    const lift = ease(23.5, 27.3, t);
     const y = 36 + 200 * (1 - lift) + 5 * Math.sin(t * 4.3) * (1 - lift) + 2 * Math.sin(t * 1.7);
     this.castle(c, t, 176, () => this.bigFace(c, t, y, 0));
     const frame = played(t, CASTING);
@@ -333,7 +341,7 @@ export class Prologue {
       glow(c, palm.x, palm.y, 30 + 60 * caught, '#1f8cff', 0.6);
       glow(c, palm.x, palm.y, 16 + 12 * caught, '#c8f0ff', 0.8);
       if (caught > 0.5) this.sprite(c, 'palm-spell', loop(t, 12, 8), palm.x - 31, palm.y - 29);
-      else this.spark(c, t, palm.x, palm.y);
+      else this.spark(c, t, palm.x, palm.y, '#5cc4ff');
     }
     this.sprite(c, 'hero-cast', frame, x, top);
     if (lit) glow(c, palm.x - 8, palm.y + 6, 20 + 26 * caught, '#7fd0ff', 0.3);
@@ -354,10 +362,10 @@ export class Prologue {
   }
 
   /** A light too small to be a spell yet. */
-  private spark(c: Brush, t: number, x: number, y: number) {
+  private spark(c: Brush, t: number, x: number, y: number, colour: string) {
     const [px, py] = [Math.round(x), Math.round(y)];
     const r = 3 + loop(t, 12, 3);
-    c.fillStyle = '#5cc4ff';
+    c.fillStyle = colour;
     c.fillRect(px - r, py, r * 2 + 1, 1);
     c.fillRect(px, py - r, 1, r * 2 + 1);
     c.fillStyle = '#eafaff';
@@ -379,9 +387,10 @@ export class Prologue {
     const dip = 5 * ease(AT.landing, 33.55, t) * (1 - ease(33.6, 34.3, t));
     const rumble = ease(AT.staff + 0.8, AT.behind, t);
     this.shake(c, t, 2.5 * rumble);
-    // The view lifts with the staff.
+    // Framed higher once the staff goes up.
     const left = -4;
-    const top = -45 + 45 * ease(AT.staff, AT.staff + 1, t) + dip + 1.5 * Math.sin(t * 1.6);
+    const raised = t < AT.staff ? -45 : -12 + 12 * ease(AT.staff, AT.staff + 1, t);
+    const top = raised + dip + 1.5 * Math.sin(t * 1.6);
     this.still(c, 'dragon-crown', left, top);
     // Fire on the horizon behind him keeps his outline clear.
     glow(c, left + 320, top + 190, 130, '#ff7a30', 0.3);
@@ -474,9 +483,9 @@ export class Prologue {
       const [fx, fy] = [x + FAR.skull.x - BOOTS_FAR.x, y + FAR.skull.y - BOOTS_FAR.y];
       glow(c, fx + 10, fy + 4, 40 + 40 * v, '#8a2cff', 0.55);
       this.sprite(c, 'hooded-far', 16 + loop(t, 8, 11), fx, fy);
-      this.spark(c, t, fx + 11, fy + 3);
+      this.spark(c, t, fx + 11, fy + 3, '#c86bff');
     });
-    glow(c, mx, my, 34 + 30 * v, '#ff6a1c', 0.3 + 0.35 * v);
+    glow(c, mx, my, 34 + 30 * v, '#ff4a10', 0.3 + 0.35 * v);
     this.sprite(c, 'hero-stand', played(t, STANDING), -36, 58);
   }
 

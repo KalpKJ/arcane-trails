@@ -1,3 +1,6 @@
+import type Phaser from 'phaser';
+import { PROLOGUE_AUDIO } from '../../assets';
+
 /** Paintings that fill the view, in public/assets/cutscene. */
 export const STILLS = [
   'city-burning',
@@ -58,3 +61,20 @@ export const SHEETS = {
 export type Still = (typeof STILLS)[number];
 export type Sheet = keyof typeof SHEETS;
 export const cutKey = (name: Still | Sheet) => 'cut-' + name;
+
+/**
+ * Queues whatever of the opening is not here yet. Only New Game needs it, so the title screen
+ * fetches it in the background instead of making every player wait for it.
+ */
+export function loadOpening({ load, textures, cache }: Phaser.Scene) {
+  for (const name of STILLS)
+    if (!textures.exists(cutKey(name)))
+      load.image(cutKey(name), 'assets/cutscene/' + name + '.png');
+  for (const [name, [frameWidth, frameHeight]] of Object.entries(SHEETS)) {
+    const key = cutKey(name as Sheet);
+    if (!textures.exists(key))
+      load.spritesheet(key, 'assets/cutscene/' + name + '.png', { frameWidth, frameHeight });
+  }
+  for (const key of Object.values(PROLOGUE_AUDIO))
+    if (!cache.audio.exists(key)) load.audio(key, 'assets/audio/' + key + '.mp3');
+}

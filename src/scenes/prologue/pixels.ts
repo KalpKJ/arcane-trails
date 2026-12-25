@@ -78,6 +78,7 @@ export function glow(c: Brush, x: number, y: number, r: number, colour: string, 
   c.globalAlpha *= clamp(strength);
   const g = c.createRadialGradient(x, y, 0, x, y, r);
   g.addColorStop(0, colour);
+  g.addColorStop(0.45, colour + '55');
   g.addColorStop(1, colour + '00');
   c.fillStyle = g;
   c.fillRect(x - r, y - r, r * 2, r * 2);

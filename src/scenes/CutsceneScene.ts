@@ -6,6 +6,7 @@ import { TITLE_MUSIC } from '../data/music';
 import { getMusic } from '../systems/music/MusicPlayer';
 import { settings } from '../systems/settings';
 import { OUTLINE, TEXT } from '../ui/text';
+import { loadOpening } from './prologue/art';
 import { FILM_SCALE, Prologue } from './prologue/film';
 import { ease } from './prologue/pixels';
 import { AT, CAPTIONS, type Voice } from './prologue/timeline';
@@ -27,6 +28,10 @@ export class CutsceneScene extends Phaser.Scene {
 
   constructor() {
     super('Cutscene');
+  }
+
+  preload(): void {
+    loadOpening(this);
   }
 
   create(): void {
