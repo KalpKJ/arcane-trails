@@ -489,23 +489,25 @@ export function getItem(id: ItemId): ItemDef {
 }
 
 /** Human-readable bonus lines, e.g. ["+2 attack", "+5% crit"]. */
-export function describeBonus(bonus: StatBonus): string[] {
+export function describeBonus(bonus: StatBonus, resource: string): string[] {
   const lines: string[] = [];
   const pct = (n: number) => `${Math.round(n * 100)}%`;
   if (bonus.attack) lines.push(`+${bonus.attack} attack`);
   if (bonus.defense) lines.push(`+${bonus.defense} defence`);
   if (bonus.maxHp) lines.push(`+${bonus.maxHp} max HP`);
-  if (bonus.maxResource) lines.push(`+${bonus.maxResource} max mana/focus`);
+  if (bonus.maxResource) lines.push(`+${bonus.maxResource} max ${resource}`);
   if (bonus.critChance) lines.push(`+${pct(bonus.critChance)} crit`);
   if (bonus.moveSpeed) lines.push(`+${pct(bonus.moveSpeed)} speed`);
   return lines;
 }
 
-/** What a remedy does, e.g. ["Restores 50% mana/focus"]. */
-export function describeRemedy({ restores, tonic }: RemedyEffect): string[] {
+/** What a remedy does, e.g. ["Restores 50% mana"]. */
+export function describeRemedy({ restores, tonic }: RemedyEffect, resource: string): string[] {
   const lines: string[] = [];
-  if (restores) lines.push(`Restores ${Math.round(restores * 100)}% mana/focus`);
+  if (restores) lines.push(`Restores ${Math.round(restores * 100)}% ${resource}`);
   if (tonic)
-    lines.push(...describeBonus(tonic.bonus).map((line) => `${line} for ${tonic.seconds}s`));
+    lines.push(
+      ...describeBonus(tonic.bonus, resource).map((line) => `${line} for ${tonic.seconds}s`),
+    );
   return lines;
 }

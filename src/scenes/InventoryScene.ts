@@ -432,15 +432,13 @@ export class InventoryScene extends Phaser.Scene {
     this.art.fillStyle(LINE).fillRect(188, 196, 1, 32);
     const description = item?.description ?? 'Select a matching item to equip it here.';
     this.label(199, 197, description, TEXT_COLOUR).setOrigin(0).setWordWrapWidth(166);
-    const bonuses =
-      item && isEquipment(item)
-        ? describeBonus(item.bonus)
-            .map((b) => b.replace('mana/focus', this.player.classDef.resource.name))
-            .join('   ')
-        : item && isRemedy(item)
-          ? describeRemedy(item.effect)
-              .map((b) => b.replace('mana/focus', this.player.classDef.resource.name))
-              .join('   ')
+    const resource = this.player.classDef.resource.name.toLowerCase();
+    const bonuses = !item
+      ? ''
+      : isEquipment(item)
+        ? describeBonus(item.bonus, resource).join('   ')
+        : isRemedy(item)
+          ? describeRemedy(item.effect, resource).join('   ')
           : '';
     const fallback = !item
       ? ''

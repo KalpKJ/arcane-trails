@@ -310,10 +310,11 @@ export class ShopScene extends Phaser.Scene {
     const description = this.text(RIGHT, y, item.description, '#d8d0e8');
     description.setWordWrapWidth(GAME_WIDTH - RIGHT - 12);
     y += description.height + 6;
+    const resource = this.player.classDef.resource.name.toLowerCase();
     const bonuses = isEquipment(item)
-      ? describeBonus(item.bonus)
+      ? describeBonus(item.bonus, resource)
       : isRemedy(item)
-        ? describeRemedy(item.effect)
+        ? describeRemedy(item.effect, resource)
         : [];
     for (const line of bonuses.length > 0 ? bonuses : ['No bonuses']) {
       this.text(RIGHT, y, line, bonuses.length > 0 ? GOOD : MUTED);
