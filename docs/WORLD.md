@@ -168,14 +168,18 @@ dark getting out. They are roots, never trees. The Heartwood is the only tree.
 
 ### What the Redwash tells the player
 
-Nothing in it is locked. Three things were left behind, each gone once it has been read, and the
-road ends at the stairs.
+Rowan assigns the inspection when you report the Ashen Howl’s death. He remembers the
+cave as safe. With the Whisperroot cut, the creatures it kept below have surfaced.
 
-In order, and never more than this: there was a contract like yours fifty years ago, word for
-word, not signed by Rowan. Something older than the guild carved a person with light running out
-of their hands. The man in grey empties lamps and shuts them carefully afterwards. The stairs were
-built around the roots, and there is a light on at the bottom. Rowan explains the contract away,
-and Hessa remembers a boy who glowed.
+The three finds can come in any order. A fifty-year-old contract repeats your orders word
+for word. A carving shows light pouring from someone’s hands. Grey wool and an empty lamp
+mark a campsite. The third find triggers a voice to the north. Checking the steps early
+still leaves that encounter available.
+
+At the flooded stairs, the wounded man in grey knocks you down. Rowan intervenes. The man
+knows Rowan’s name and asks him to turn back. Leave their history unresolved. Elin treats
+you with moonleaf at home, where Rowan takes the report and awards the Fen Waders.
+The Drowned Steps remain flooded.
 
 The template, which is what makes the next region affordable:
 
@@ -213,17 +217,17 @@ new creature communicates its own threat level before it moves.
 
 Ordinary creatures give no warning before they attack. Bosses always do, on the ground.
 
-| Enemy               | Family        | The question it asks                                                                                                                        |
-| ------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Slime**           | Feral         | Can you keep your distance? (Hops without warning, then has to gather itself.) — built                                                      |
-| **Wolf**            | Feral         | Can you keep moving? (Leap, punishes standing still.) — built                                                                               |
-| **Mire Heart**      | Lumen-touched | Can you fight in the dark? — built                                                                                                          |
-| **Thresher**        | Feral         | Can you fight something that doesn't flinch? Ignores knockback, so kiting stops working. Asleep in the mud until woken. — built             |
-| **Wisp-hound**      | Lumen-touched | Can you fight something faster than you? Only vulnerable right after it lunges.                                                             |
-| **Rootling**        | Lumen-touched | Can you prioritise? Harmless alone; it is digging, and if you let it finish it wakes the nearest sleeper and is gone down the hole. — built |
-| **Husk-bearer**     | Lumen-touched | Can you give up your light? Shielded until you spend a mote on it. Makes the resource a tactical choice, not a key.                         |
-| **Choirman**        | Lumen-touched | Can you kill what you might turn into? A fallen Kindler: savage, mindless, and glowing the way you do.                                      |
-| **Cinder-wyrmling** | Lumen-touched | Can you handle the dragon's shape at a small scale? Teaches Ashling's moveset so the final fight is read, not memorised.                    |
+| Enemy               | Family        | The question it asks                                                                                                     |
+| ------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **Slime**           | Feral         | Can you keep your distance? (Hops without warning, then has to gather itself.) — built                                   |
+| **Wolf**            | Feral         | Can you keep moving? (Leap, punishes standing still.) — built                                                            |
+| **Mire Heart**      | Lumen-touched | Can you fight in the dark? — built                                                                                       |
+| **Thresher**        | Feral         | Can you fight something that doesn't flinch? Step out of the marked charge lane and hit it while it turns. — built       |
+| **Wisp-hound**      | Lumen-touched | Can you fight something faster than you? Only vulnerable right after it lunges.                                          |
+| **Rootling**        | Lumen-touched | Can you prioritise? Interrupt its digging to stop a call. With no sleepers nearby it flashes amber and lunges. — built   |
+| **Husk-bearer**     | Lumen-touched | Can you give up your light? Shielded until you spend a mote on it. Makes the resource a tactical choice, not a key.      |
+| **Choirman**        | Lumen-touched | Can you kill what you might turn into? A fallen Kindler: savage, mindless, and glowing the way you do.                   |
+| **Cinder-wyrmling** | Lumen-touched | Can you handle the dragon's shape at a small scale? Teaches Ashling's moveset so the final fight is read, not memorised. |
 
 That last one is a real design trick worth keeping: **teach the final boss's vocabulary in
 the region before it**, so the hardest fight in the game feels legible instead of unfair.
@@ -279,8 +283,9 @@ if there are no roots, nobody can use it and lose themselves. **He is right abou
 wrong about the cost:** the roots are what keeps the world ordinary, so every one he breaks
 fills another forest with monsters.
 
-He is not the Master. The Master wants the light gathered; he wants it gone. Until the game
-explains him, show only what he does: a broken root, an emptied lamp, shut carefully.
+He is not the Master. The Master wants the light gathered; he wants it gone. At the flooded steps
+he knows Rowan's name and asks him to turn back. That is all the game has said about the two of
+them so far.
 
 ---
 
@@ -368,5 +373,6 @@ Still open:
    where Rowan starts having to talk about him.
 4. **What is buried under the Whisperroot.** Region 1 hints, Region 4 frightens, and nothing
    answers it until we know what the second arc is for.
-5. **Where the man in grey gets his magic**, given what he thinks of the roots' power.
+5. **Where the man in grey gets his magic**, given what he thinks of the roots' power, and **how he
+   knows Rowan**.
 6. **Whether light and dark can be separated**, and what Rowan himself gets out of a full vessel.

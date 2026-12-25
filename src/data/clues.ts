@@ -51,7 +51,7 @@ export const CLUES = defineClues({
   },
   'steps-door': {
     lines: [
-      'Stairs, going down under the water.',
+      'The cave mouth. The stairs disappear under the water.',
       'They were built around the roots.',
       'I can’t get down there. There’s a light on at the bottom.',
     ],

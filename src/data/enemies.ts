@@ -105,6 +105,7 @@ export interface ThresherDef extends EnemyDef {
   /** It sleeps in the mud, and only this close does it wake by itself. */
   wakeRange: number;
   chaseSpeed: number;
+  windupMs: number;
   goreRange: number;
   goreSpeed: number;
   goreMs: number;
@@ -125,7 +126,7 @@ export const THRESHER: ThresherDef = {
   torsoHeight: 24,
   torsoOverhang: 12,
   maxHp: 74,
-  contactDamage: 11,
+  contactDamage: 14,
   wanderSpeed: 0,
   aggroRange: 150,
   leashRange: 230,
@@ -136,12 +137,13 @@ export const THRESHER: ThresherDef = {
     potionChance: 0.22,
   },
   staggerMs: 0,
-  wakeRange: 46,
-  chaseSpeed: 64,
-  goreRange: 62,
-  goreSpeed: 205,
+  wakeRange: 118,
+  windupMs: 330,
+  chaseSpeed: 84,
+  goreRange: 86,
+  goreSpeed: 245,
   goreMs: 420,
-  recoverMs: 1300,
+  recoverMs: 980,
   giveUpAt: 420,
   settleMs: 2600,
 };
@@ -152,27 +154,25 @@ export interface RootlingDef extends EnemyDef {
   /** How far off a sleeper can be, and how far it would have to walk, to be worth waking. */
   callRange: number;
   callWalk: number;
-  /** How close the player can get before it backs away. */
-  shyRange: number;
+  lungeRange: number;
+  lungeSpeed: number;
+  lungeMs: number;
+  braceMs: number;
+  chaseSpeed: number;
   fleeSpeed: number;
   fleeMs: number;
 }
 
-/**
- * The Rootling. It hardly fights. It digs, and if it is allowed to finish, whatever is asleep
- * nearby is not asleep any more, and the rootling is gone into the hole. With nothing to wake it
- * keeps out of the way. The question is whether you can leave the bigger thing alone
- * long enough to deal with the smaller one.
- */
+/** Rootlings call a sleeper first. Alone, they dart in and scramble back. */
 export const ROOTLING: RootlingDef = {
   id: 'rootling',
   name: 'Rootling',
   texture: 'rootling',
   torsoHeight: 12,
-  maxHp: 20,
-  contactDamage: 3,
+  maxHp: 27,
+  contactDamage: 9,
   wanderSpeed: 16,
-  aggroRange: 110,
+  aggroRange: 136,
   leashRange: 170,
   xp: 9,
   loot: {
@@ -180,12 +180,16 @@ export const ROOTLING: RootlingDef = {
     items: [{ id: 'root-heart', chance: 0.35 }],
     potionChance: 0.1,
   },
-  digMs: 4200,
+  digMs: 2200,
   callRange: 250,
   callWalk: 360,
-  shyRange: 58,
+  lungeRange: 60,
+  lungeSpeed: 204,
+  lungeMs: 340,
+  braceMs: 310,
+  chaseSpeed: 78,
   fleeSpeed: 82,
-  fleeMs: 1500,
+  fleeMs: 840,
 };
 
 /** What every boss needs: two phases, a rest beat between attacks and a recovery window. */

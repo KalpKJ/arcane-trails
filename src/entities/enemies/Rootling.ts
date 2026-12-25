@@ -12,10 +12,11 @@ import { Enemy, EnemyEvent } from './Enemy';
 /**
  * roam: pottering about
  * dig: head down in the mud, glowing brighter the nearer it is to done
+ * brace, lunge: flash amber, then spring if there is no sleeper to call
  * flee: running from whoever came too close or interrupted it
  * gone: down the hole it dug, for good
  */
-type Mode = 'roam' | 'dig' | 'flee' | 'gone';
+type Mode = 'roam' | 'dig' | 'brace' | 'lunge' | 'flee' | 'gone';
 
 /** Sheet columns: standing, then four of the run. Rows are down, left, right, up. */
 const COLUMNS = 5;
@@ -31,6 +32,7 @@ export class Rootling extends Enemy<RootlingDef> {
   private facing: Direction = 'down';
   /** Where the player last was, so it knows which way to run once it has its feet back. */
   private threat: Vec2 | null = null;
+  private aim: Vec2 = { x: 0, y: 0 };
   private readonly glow: Phaser.GameObjects.Image;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
@@ -56,7 +58,9 @@ export class Rootling extends Enemy<RootlingDef> {
   override update(time: number, target: Vec2 | null): void {
     if (this.mode === 'gone') return;
     super.update(time, target);
-    const p = this.progress;
+    const bracing = this.mode === 'brace' && !this.isDead;
+    const p = bracing ? 1 - Math.max(0, this.modeEndsAt - time) / this.def.braceMs : this.progress;
+    this.glow.setTint(bracing ? 0xff8c4b : 0x60ffdb);
     this.glow
       .setVisible(p > 0)
       .setPosition(this.x, this.y + 4)
@@ -70,19 +74,39 @@ export class Rootling extends Enemy<RootlingDef> {
   }
 
   protected think(time: number, target: Vec2 | null): void {
-    this.threat = target ? { ...target } : null;
+    this.threat = target ? { x: target.x, y: target.y } : null;
     const near = this.updateAggro(target);
     const over = time >= this.modeEndsAt;
     switch (this.mode) {
       case 'roam':
         if (near && this.hasSleeper()) this.dig(time);
-        else if (target && distance(this.body.center, target) < this.def.shyRange)
-          this.flee(time, target);
-        else this.wander(time);
+        else if (target && near) {
+          if (
+            distance(this.body.center, target) < this.def.lungeRange &&
+            this.wayTo(target)?.clear
+          ) {
+            this.aim = { x: target.x, y: target.y };
+            this.setVelocity(0);
+            this.mode = 'brace';
+            this.modeEndsAt = time + this.def.braceMs;
+          } else this.moveTowards(target, this.def.chaseSpeed);
+        } else this.wander(time);
+        break;
+      case 'brace':
+        if (!target) this.mode = 'roam';
+        else if (over) {
+          this.rush(this.aim, this.def.lungeSpeed);
+          this.setFlipX(false);
+          this.mode = 'lunge';
+          this.modeEndsAt = time + this.def.lungeMs;
+        }
+        break;
+      case 'lunge':
+        if (over || !this.body.blocked.none) this.flee(time, target);
         break;
       case 'dig':
         this.setVelocity(0);
-        if (!near) this.mode = 'roam';
+        if (!near || !this.hasSleeper()) this.mode = 'roam';
         else if (over) {
           this.burrow();
           return;
@@ -123,6 +147,10 @@ export class Rootling extends Enemy<RootlingDef> {
   override destroy(fromScene?: boolean): void {
     this.glow.destroy();
     super.destroy(fromScene);
+  }
+
+  hideGlow(): void {
+    this.glow.setVisible(false);
   }
 
   private dig(time: number): void {

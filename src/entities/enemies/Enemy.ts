@@ -136,8 +136,7 @@ export abstract class Enemy<D extends EnemyDef = EnemyDef> extends Phaser.Physic
   }
 
   /**
-   * Throws the body at where the target is standing now. Nothing announces it: ordinary
-   * creatures are read by how near they are and how long since the last one. Only bosses warn.
+   * Launches toward a fixed point. Callers can lock this point before a warning begins.
    */
   protected rush(target: Vec2, speed: number): void {
     const { x, y } = this.body.center;

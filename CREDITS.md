@@ -40,6 +40,9 @@ project art. Run `npm run assets:inventory` to rebuild them from
 The game uses original sound effects from `tools/generate-sfx.mjs` and original
 music from `src/data/music.ts`, played by the game's own sequencer.
 
+The two Redwash voice lines (`grey-call.wav` and `grey-warning.wav`) were generated with
+OpenAI Sound and edited with FFmpeg. They play from local files.
+
 The prologue has its own score and a synchronised effects track. Both are synthesised from
 scratch by [`tools/score-prologue.mjs`](tools/score-prologue.mjs).
 

@@ -114,7 +114,7 @@ export const QUESTS = defineQuests({
     },
   },
   // The first contract outside Willowbrook's own ground, and the first proof that somebody
-  // stood here before. It ends at a door nobody can open yet.
+  // stood here before. Rowan hears the report at the bedside.
   'the-red-road': {
     name: 'The Red Road',
     objectives: [
@@ -123,9 +123,14 @@ export const QUESTS = defineQuests({
         type: 'find',
         clues: ['redwash-contract', 'redwash-cloth', 'redwash-stone'],
         count: 3,
-        text: 'Search the old ruins',
+        text: 'Gather evidence in the Redwash',
       },
-      { type: 'find', clues: ['steps-door'], count: 1, text: 'Follow the road to its end' },
+      {
+        type: 'find',
+        clues: ['steps-door'],
+        count: 1,
+        text: 'Follow the voice to the northern cave',
+      },
       { type: 'talk', npcId: 'guildmaster', text: 'Tell Rowan what you found' },
     ],
     rewards: {

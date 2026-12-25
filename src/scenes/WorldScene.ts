@@ -1,3 +1,6 @@
+import { RedwashRescue } from './world/redwashRescue';
+import { followsVoice, HEARD_GREY, RESCUE } from '../data/redRoad';
+import { lane } from '../entities/enemies/telegraph';
 import { hitsSprite } from '../systems/combatMotion';
 import { impact, LIGHT_DEPTH, shockwave, spray } from '../entities/combatFx';
 import { playEffect } from '../entities/effects';
@@ -164,6 +167,7 @@ export class WorldScene extends Phaser.Scene {
   private refusedExit: MapId | null = null;
   private dungeon!: DungeonFeatures;
   private hollow!: HollowEncounter;
+  private warningLanes?: Phaser.GameObjects.Graphics;
   private glade!: GladeIncident;
   private markers = new Map<string, Vec2>();
   private boss: Boss | null = null;
@@ -354,7 +358,10 @@ export class WorldScene extends Phaser.Scene {
 
     this.restoreSatchel();
     const safe = mapProperty(map, 'safe') === 'true';
-    const rested = safe && this.restInSafeArea();
+    const recovering = this.mapId === 'home' && this.state.flags.has(RESCUE);
+    const rested = safe && !recovering && this.restInSafeArea();
+    this.warningLanes =
+      this.mapId === 'redwash' ? this.add.graphics().setDepth(LIGHT_DEPTH) : undefined;
     // Elin picks more whenever the player has been out on the trails.
     if (!safe) this.state.shelf = {};
 
@@ -386,7 +393,20 @@ export class WorldScene extends Phaser.Scene {
         if (rested) this.toast('Fully rested', '#8fe07a');
       });
     };
-    if (data.wakeUp && this.mapId === 'home') {
+    if (recovering) {
+      this.transitioning = true;
+      this.player.setVisible(false);
+      this.time.delayedCall(0, () => {
+        this.cinematic(true);
+        this.rescue().recover(() => {
+          this.state.flags.delete(RESCUE);
+          this.cinematic(false);
+          this.notifyQuests({ type: 'talk', npcId: 'guildmaster' });
+          this.saveGame();
+          ready();
+        });
+      });
+    } else if (data.wakeUp && this.mapId === 'home') {
       this.transitioning = true;
       wakeAtHome(this, this.player, ready);
     } else ready();
@@ -447,6 +467,30 @@ export class WorldScene extends Phaser.Scene {
     if (time < this.frozenUntil) return;
     if (this.physics.world.isPaused) this.unfreeze();
 
+    if (
+      this.mapId === 'redwash' &&
+      !this.cameras.main.fadeEffect.isRunning &&
+      this.player.isAlive &&
+      followsVoice(this.state.quests)
+    ) {
+      if (!this.state.flags.has(HEARD_GREY)) {
+        this.state.flags.add(HEARD_GREY);
+        this.saveGame();
+        this.openOverlay('Dialogue', {
+          speaker: 'A voice from the northern cave',
+          portrait: TextureKey.GreyFigureChannel,
+          voice: SoundKey.GreyCall,
+          lines: ['Just a moment… let me catch my breath.'],
+          onClose: () => {},
+        } satisfies DialogueSceneData);
+        return;
+      }
+      const door = this.clues.find((c) => c.clueId === 'steps-door');
+      if (door && distance(this.player.body.center, door) < 55) {
+        this.confrontGrey(door);
+        return;
+      }
+    }
     this.controls.update();
     if (!this.state.isRecruit && this.controls.justPressed('inventory') && this.player.isAlive) {
       this.openOverlay('Inventory');
@@ -461,7 +505,23 @@ export class WorldScene extends Phaser.Scene {
     this.player.footing = this.underfoot();
     this.player.update(time, delta, this.controls);
     const target = this.player.isAlive ? this.player.body.center : null;
-    for (const enemy of this.enemies) enemy.update(time, target);
+    this.warningLanes?.clear();
+    for (const enemy of this.enemies) {
+      enemy.update(time, target);
+      if (enemy instanceof Thresher && this.warningLanes) {
+        const tell = enemy.warning;
+        if (tell)
+          lane(
+            this.warningLanes,
+            enemy.body.center.x,
+            enemy.body.center.y,
+            tell.angle,
+            tell.length,
+            16,
+            tell.progress,
+          );
+      }
+    }
     for (const npc of this.npcs) npc.update(time);
     // Aim the collect-magnet at the body (feet), not the sprite origin: a 48px sprite's
     // centre is the torso, well above the small feet hitbox, so coins would otherwise park
@@ -932,6 +992,16 @@ export class WorldScene extends Phaser.Scene {
 
   /** The hero says what they see. The first time, it goes in the bag and the quest hears of it. */
   private read(clue: Clue): void {
+    // An early visit can inspect the cave, but cannot pre-complete the encounter.
+    if (clue.clueId === 'steps-door' && this.state.quests.status('the-red-road') === 'active') {
+      this.openOverlay('Dialogue', {
+        speaker: 'You',
+        portrait: this.player.classDef.texture,
+        lines: ['Flooded stairs. The boot prints stop here. I should check the rest of the road.'],
+        onClose: () => {},
+      } satisfies DialogueSceneData);
+      return;
+    }
     const { lines, item } = CLUES[clue.clueId];
     this.openOverlay('Dialogue', {
       speaker: 'You',
@@ -1007,6 +1077,33 @@ export class WorldScene extends Phaser.Scene {
     } else this.openOverlay('Dialogue', data);
   }
 
+  private rescue() {
+    return new RedwashRescue(this, this.player, (data) => this.openOverlay('Dialogue', data));
+  }
+
+  private confrontGrey(door: Clue) {
+    this.cinematic(true);
+    this.shadows.clear();
+    this.warningLanes?.clear();
+    this.pointer.setVisible(false);
+    door.read();
+    // The duel replaces normal combat until the map changes. Preserve the
+    // three finds as the retry point until the cottage is ready to load.
+    for (const enemy of this.enemies) {
+      if (enemy instanceof Rootling) enemy.hideGlow();
+      if (enemy.visible) this.tweens.add({ targets: enemy, alpha: 0, duration: 320 });
+    }
+    this.rescue().confront(door, () => {
+      this.state.flags.add(RESCUE);
+      this.state.flags.add(clueFlag('steps-door'));
+      this.state.map = 'home';
+      this.state.spawn = 'bedside';
+      this.syncCollections();
+      this.saveGame();
+      this.scene.restart({ map: 'home', spawn: 'bedside' });
+    });
+  }
+
   private cinematic(active: boolean): void {
     this.transitioning = active;
     this.scene.setVisible(!active, 'Hud');
@@ -1072,8 +1169,13 @@ export class WorldScene extends Phaser.Scene {
       if (action.type === 'openShop') shop = action.shop;
       if (action.type === 'setFlag') this.state.flags.add(action.flag);
     }
+    const report =
+      npc.def.id === 'guildmaster' &&
+      this.state.quests.isWaitingOn('the-ashen-glade', 'guildmaster');
     this.handOver(npc);
     this.notifyQuests({ type: 'talk', npcId: npc.def.id });
+    // Wait until the Glade contract releases its slot.
+    if (report) this.state.quests.start('the-red-road');
     this.syncCollections();
     this.refreshQuestMarkers();
     this.broadcastQuestTracker();

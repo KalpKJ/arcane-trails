@@ -4,7 +4,6 @@ import { ITEMS, type ItemId } from '../data/items';
 import { MAP_IDS, type MapId } from '../data/maps';
 import { isBoss } from '../entities/enemies/Boss';
 import { GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE } from '../config';
-import { QUESTS } from '../data/quests';
 import { LIGHT_ORB, spellFlag } from '../data/spells';
 import { GameState } from '../state/GameState';
 import { InputMap } from '../systems/InputMap';
@@ -245,23 +244,16 @@ export class DevScene extends Phaser.Scene {
     this.startWorld(checkpoint.map, checkpoint.spawn);
   }
 
-  /** Ruins searched, nothing left alive, and only Rowan still to be told. */
+  /** Ruins searched and wildlife cleared. Leave the northern encounter playable. */
   private clearRedwash(): void {
-    const start = findCheckpoint('red-road')!;
+    const start = findCheckpoint('redwash-voice')!;
     // Creatures come from the map, so they can only be cleared once it is up.
     const world = this.scene.get('World') as WorldScene;
     world.events.once(Phaser.Scenes.Events.CREATE, () => {
       for (const enemy of [...world.activeEnemies])
         enemy.takeHit(world.time.now, Number.MAX_SAFE_INTEGER, { x: enemy.x, y: enemy.y }, 0);
     });
-    this.jumpTo({
-      ...start,
-      spawn: 'steps',
-      active: {
-        quest: 'the-red-road',
-        step: QUESTS['the-red-road'].objectives.length - 1,
-      },
-    });
+    this.jumpTo(start);
   }
 
   private startWorld(map: MapId, spawn: string): void {

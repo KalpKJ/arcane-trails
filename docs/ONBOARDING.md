@@ -27,6 +27,10 @@ npm run dev
 Open the URL Vite prints. `?debug` draws physics bodies. `?class=hunter` skips straight into a
 new game as the Hunter, which is the fastest way to test combat.
 
+For Redwash testing, use `?dev=red-road` for the whole inspection or `?dev=redwash-voice`
+for the northern encounter. Append `&class=hunter` or `&class=arcanist`. These use a test save.
+The encounter lives in [redwashRescue.ts](../src/scenes/world/redwashRescue.ts).
+
 Before pushing anything: `npm run check` (typecheck + lint + format + tests).
 
 ### The developer menu
@@ -171,8 +175,8 @@ Things that are self-contained, useful, and won't collide with work in flight:
 1. **A cave tileset** (`docs/ART-BRIEF.md` §5). The Hollow's _layout_ is already good — carved
    rooms, wall faces, moss, boulders. It reads badly purely because the eight cave tiles are
    placeholders. This is the highest visual return in the project.
-2. **A fourth enemy.** The rule is in `docs/WORLD.md`: every enemy must ask a different question.
-   `Thresher` (ignores knockback, so kiting stops working) is specced and unbuilt.
+2. **Test the Redwash road.** Try dodging a Thresher on silt and interrupting a digging
+   Rootling before it calls another one.
 3. **Tune the Mire Heart.** Its hitbox grew from 24×16 to 40×24 when the real art landed and the
    fight has not been re-balanced since.
 

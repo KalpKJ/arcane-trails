@@ -174,7 +174,9 @@ nobody can ever use it and lose themselves again. **He is right about the power 
 the cost.** The roots are what keeps everything ordinary. Each one he breaks lets the dark out,
 and another forest fills with monsters.
 
-He is not the Master. The Master wants the light gathered. This man wants it gone.
+He is not the Master. The Master wants the light gathered. This man wants it gone. He also knows
+Rowan. At the flooded steps he knocks you down, and when Rowan steps in he tells him there is
+still time to turn back.
 
 ### How Rowan turns
 
@@ -320,7 +322,7 @@ hope sounds like it came from the same kind of person.
    start talking about him.
 3. **Act 4's mote.** Decide the obstacle first, then the mote that clears it, then where that
    obstacle gets retrofitted into the regions we already have.
-4. **Where the man in grey gets his magic.** He hates the roots' power, and he still casts a
-   spell to break one and calls up wolves.
+4. **Where the man in grey gets his magic, and how he knows Rowan.** He hates the roots' power,
+   and he still casts a spell to break one and calls up wolves.
 5. **Whether the light and the dark can be separated**, and what Rowan himself gets out of a
    full vessel.
