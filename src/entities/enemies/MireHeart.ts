@@ -200,10 +200,11 @@ export class MireHeart extends Boss<MireHeartDef> {
         const offset = Phaser.Math.FloatBetween(0, 2 * Math.PI);
         for (let i = 1; i < count; i++) {
           const angle = offset + ((i - 1) * 2 * Math.PI) / (count - 1);
-          this.sporeTargets.push({
+          const spot = {
             x: target.x + Math.cos(angle) * SPORE_SPREAD,
             y: target.y + Math.sin(angle) * SPORE_SPREAD,
-          });
+          };
+          this.sporeTargets.push(this.inArena(spot, this.def.sporeRadius, this.def.sporeRadius));
         }
         for (const spot of this.sporeTargets) {
           this.telegraphs.push(
