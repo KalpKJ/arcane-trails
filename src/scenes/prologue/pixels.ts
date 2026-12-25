@@ -84,6 +84,50 @@ export function glow(c: Brush, x: number, y: number, r: number, colour: string, 
   c.restore();
 }
 
+/** Lets the light fall away from (x, y): untouched inside `near`, fully tinted past `far`. */
+export function falloff(
+  c: Brush,
+  x: number,
+  y: number,
+  near: number,
+  far: number,
+  tint: string,
+  mode: 'multiply' | 'saturation' = 'multiply',
+) {
+  c.save();
+  c.globalCompositeOperation = mode;
+  const g = c.createRadialGradient(x, y, near, x, y, far);
+  // Multiplying by white changes nothing; desaturating is switched off with alpha instead.
+  g.addColorStop(0, mode === 'multiply' ? '#ffffff' : tint + '00');
+  g.addColorStop(1, tint);
+  c.fillStyle = g;
+  c.fillRect(-8, -40, W + 16, H + 80);
+  c.restore();
+}
+
+/** Smoke lying between two layers, thickest at `floor`. */
+export function haze(c: Brush, top: number, floor: number, colour: string, strength: number) {
+  c.save();
+  c.globalAlpha *= clamp(strength);
+  const g = c.createLinearGradient(0, top, 0, floor);
+  g.addColorStop(0, colour + '00');
+  g.addColorStop(1, colour);
+  c.fillStyle = g;
+  c.fillRect(-8, top, W + 16, H + 40 - top);
+  c.restore();
+}
+
+/** Frame number at `time`, from [seconds, frame] pairs, so a move can land on its sound. */
+export function played(time: number, keys: readonly (readonly [number, number])[]) {
+  if (time <= keys[0][0]) return Math.floor(keys[0][1]);
+  for (let i = 1; i < keys.length; i++) {
+    const [t0, f0] = keys[i - 1];
+    const [t1, f1] = keys[i];
+    if (time < t1) return Math.floor(f0 + ((f1 - f0) * (time - t0)) / (t1 - t0));
+  }
+  return Math.floor(keys[keys.length - 1][1]);
+}
+
 export function sparks(c: Brush, t: number, count: number, wind: number) {
   for (let i = 0; i < count; i++) {
     const depth = random(i);
