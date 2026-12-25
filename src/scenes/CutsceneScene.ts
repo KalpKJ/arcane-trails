@@ -22,6 +22,7 @@ export class CutsceneScene extends Phaser.Scene {
   private elapsed = 0;
   private lastFrame = -1;
   private leaving = false;
+  private skipHint!: Phaser.GameObjects.Text;
   private stems: (Phaser.Sound.WebAudioSound | Phaser.Sound.HTML5AudioSound)[] = [];
 
   constructor() {
@@ -63,10 +64,10 @@ export class CutsceneScene extends Phaser.Scene {
       }
     }
     this.input.keyboard?.on(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, this.keyDown, this);
-    this.input.on(Phaser.Input.Events.POINTER_DOWN, this.finish, this);
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, this.skip, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.input.keyboard?.off(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, this.keyDown, this);
-      this.input.off(Phaser.Input.Events.POINTER_DOWN, this.finish, this);
+      this.input.off(Phaser.Input.Events.POINTER_DOWN, this.skip, this);
       for (const sound of this.stems) sound.destroy();
       this.stems = [];
       this.film = undefined;
@@ -75,7 +76,17 @@ export class CutsceneScene extends Phaser.Scene {
   }
 
   private keyDown(event: KeyboardEvent) {
-    if (!event.repeat) this.finish();
+    if (!event.repeat) this.skip();
+  }
+
+  /** The first press only offers to skip, so a stray key does not cost the player the opening. */
+  private skip() {
+    if (this.skipHint.alpha > 0) {
+      this.finish();
+      return;
+    }
+    this.skipHint.setAlpha(1);
+    this.tweens.add({ targets: this.skipHint, alpha: 0, delay: 2500, duration: 400 });
   }
 
   override update(_time: number, delta: number) {
@@ -124,14 +135,10 @@ export class CutsceneScene extends Phaser.Scene {
         .setOrigin(0.5)
         .setAlpha(0),
     );
-    this.add
-      .text(GAME_WIDTH - 7, 6, 'any key to skip', {
-        ...TEXT.small,
-        ...OUTLINE,
-        color: '#d8c8ad',
-      })
-      .setOrigin(1, 0)
-      .setAlpha(0.7);
+    this.skipHint = this.add
+      .text(GAME_WIDTH - 8, 9, 'Press again to skip', { ...TEXT.small, color: '#d8c8ad' })
+      .setOrigin(1, 0.5)
+      .setAlpha(0);
   }
 
   private finish() {
