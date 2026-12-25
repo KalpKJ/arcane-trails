@@ -48,6 +48,8 @@ export const TextureKey = {
   Arrow: 'arrow',
   PiercingArrow: 'piercing-arrow',
   ArcaneHit: 'arcane-hit',
+  CurseHit: 'curse-hit',
+  CurseBurst: 'curse-burst',
   ArrowHit: 'arrow-hit',
   PiercingHit: 'piercing-hit',
   Explosion: 'explosion',

@@ -64,6 +64,8 @@ interface Spray {
   along?: Vec2;
   speed?: [number, number];
   gravity?: number;
+  /** The longest any of them lasts, in milliseconds. */
+  life?: number;
 }
 
 /** Loose sparks: two pixels wide, then one, then gone. */
@@ -71,14 +73,14 @@ export function spray(
   scene: Phaser.Scene,
   x: number,
   y: number,
-  { tints, count, along, speed = [30, 120], gravity = 0 }: Spray,
+  { tints, count, along, speed = [30, 120], gravity = 0, life = 420 }: Spray,
 ): void {
   const angle = along && (Math.atan2(along.y, along.x) * 180) / Math.PI;
   const emitter = scene.add
     .particles(x, y, TextureKey.Pixel, {
       ...(angle !== undefined && { angle: { min: angle - 40, max: angle + 40 } }),
       speed: { min: speed[0], max: speed[1] },
-      lifespan: { min: 180, max: 420 },
+      lifespan: { min: life * 0.43, max: life },
       scale: { onEmit: () => 1, onUpdate: (_p, _key, t) => (t < 0.55 ? 1 : 0.5) },
       gravityY: gravity,
       tint: tints,
@@ -86,7 +88,56 @@ export function spray(
     })
     .setDepth(LIGHT_DEPTH);
   emitter.explode(count);
-  scene.time.delayedCall(450, () => emitter.destroy());
+  scene.time.delayedCall(life + 30, () => emitter.destroy());
+}
+
+/** Head to tail. */
+const WISP = [0xf480da, 0xd052c4, 0x9136ad, 0x5a2378];
+const WISP_EDGE = 0x2c1240;
+
+/** The curse on the move: a streak that weaves along `path`, which gives its place from 0 to 1. */
+export function wisp(
+  scene: Phaser.Scene,
+  path: (t: number) => Vec2,
+  size: number,
+  duration: number,
+  arrived: (at: Vec2) => void = () => {},
+): void {
+  const g = scene.add.graphics().setDepth(LIGHT_DEPTH);
+  const beads = size * 14;
+  const tail = 0.2;
+  const dot = (x: number, y: number, r: number, colour: number): void => {
+    for (let dy = -r; dy <= r; dy++) {
+      const half = Math.round(Math.sqrt((r + 0.4) ** 2 - dy * dy));
+      g.fillStyle(colour).fillRect(x - half, y + dy, half * 2 + 1, 1);
+    }
+  };
+  scene.tweens.addCounter({
+    from: 0,
+    to: 1 + tail,
+    duration,
+    ease: 'Sine.easeIn',
+    onUpdate: (tween) => {
+      const head = tween.getValue() ?? 0;
+      g.clear();
+      // Edge, body, then the bright core, so no bead outlines the one in front of it.
+      for (const layer of [1, 0, -1])
+        for (let i = beads; i >= 0; i--) {
+          const back = i / beads;
+          const t = head - back * tail;
+          const r = Math.round(size * (1 - back) ** 0.8) + (layer < 0 ? -2 : layer);
+          if (t < 0 || t > 1 || r < 0 || (layer < 0 && back > 0.35)) continue;
+          const { x, y } = path(t);
+          const sway = back * size * 2.4 * Math.sin(t * 40);
+          const colour = layer > 0 ? WISP_EDGE : layer < 0 ? WHITE : WISP[Math.floor(back * 3.9)]!;
+          dot(Math.round(x + sway * 0.6), Math.round(y + sway), r, colour);
+        }
+    },
+    onComplete: () => {
+      g.destroy();
+      arrived(path(1));
+    },
+  });
 }
 
 /** Where a shot lands. `along` is the way the sparks carry on. */

@@ -50,6 +50,8 @@ export const EFFECTS: Record<string, EffectSheet> = {
     shot: 18,
   },
   [TextureKey.ArcaneHit]: { frame: [30, 38], frames: 7, fps: 22, anchor: [16, 15] },
+  [TextureKey.CurseHit]: { frame: [30, 38], frames: 7, fps: 22, anchor: [16, 15] },
+  [TextureKey.CurseBurst]: { frame: [60, 74], frames: 10, fps: 18, anchor: [31, 31] },
   [TextureKey.ArrowHit]: { frame: [24, 22], frames: 4, fps: 18, anchor: [11, 11] },
   [TextureKey.PiercingHit]: { frame: [24, 22], frames: 4, fps: 18, anchor: [11, 11] },
   [TextureKey.Explosion]: { frame: [60, 74], frames: 10, fps: 20, anchor: [31, 31] },
