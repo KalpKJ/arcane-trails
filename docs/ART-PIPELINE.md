@@ -138,10 +138,10 @@ don't try to cut tiles out of it.
 
 ### 4.5 The Lantern Sepulchre (far future, for mood)
 
-> A buried city of pale stone, lit from inside by its own dead: human figures standing and walking
-> in the streets, each one glowing faintly from within, faces blank. Lantern posts long dead. The
-> architecture is beautiful and far older than anything above ground. Nothing is attacking. It is
-> going about its business and that is what is wrong with it.
+> A buried city of pale stone, lit only by the people who lost themselves in it: human figures
+> hunched and prowling in the streets, savage, each one glowing from within, nothing behind the
+> eyes. Lantern posts long dead. The architecture is beautiful and far older than anything above
+> ground.
 >
 > `[STYLE BLOCK]`
 

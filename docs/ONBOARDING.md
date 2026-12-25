@@ -87,8 +87,10 @@ has the mythology, power system, regions and bestiary; `docs/STORY.md` has the o
 beat.
 
 **The spoiler, so you don't contradict it:** Guildmaster Rowan is arranging all of it, and he is
-not doing it out of malice. He is the second villain, not the first — his own master is the
-voice in the prologue, and is never named.
+not doing it out of malice. He is a Kindler who wanted the roots' power for himself and now says
+he is saving them. He is the second villain, not the first — his own master is the
+voice in the prologue, and is never named. The man in grey is neither: he breaks roots to stop
+their power corrupting people, and makes things worse.
 
 ## 4. What exists right now
 
