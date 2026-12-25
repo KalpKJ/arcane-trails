@@ -103,6 +103,12 @@ export interface NpcDef {
 const DESK = { near: 39, far: 59 };
 const TABLE = { near: 57, far: 84 };
 
+const INSPECTION = [
+  'Take the north road through the glade. It leads to a cave at the far end of the Redwash.',
+  'I used to shelter there in bad weather. You’ll be quite safe.',
+  'Check the mouth of the cave for fresh tracks. Come straight back and tell me what you find.',
+];
+
 export const NPCS: Record<NpcId, NpcDef> = {
   weaver: {
     id: 'weaver',
@@ -133,9 +139,7 @@ export const NPCS: Record<NpcId, NpcDef> = {
     dialogue: [
       {
         when: { quest: 'the-red-road', status: 'complete' },
-        lines: [
-          'I am still reading about that water. Leave the stairs alone until I find a way down.',
-        ],
+        lines: ['Elin says you’re fit to walk. I’d still give those flooded steps a wide berth.'],
       },
       {
         when: { quest: 'the-red-road', status: 'waiting-on-me' },
@@ -151,20 +155,14 @@ export const NPCS: Record<NpcId, NpcDef> = {
       {
         when: { quest: 'the-red-road', status: 'active' },
         lines: [
-          'Go north through the dead glade and follow the road to its end. Look at anything the guild left behind.',
-          'The red silt will slow you down. If something is asleep in it, do not wake it.',
+          'The cave is north of the glade. Any tracks there, I want to know about them.',
+          'Keep to the high ground. That red silt can pull a boot clean off.',
         ],
       },
       {
         when: { quest: 'the-ashen-glade', status: 'complete' },
         actions: [{ type: 'startQuest', quest: 'the-red-road' }],
-        lines: [
-          'Sit down a moment. You are shaking.',
-          'A man in grey broke one of the great roots, and the whole glade died with it. I have no name to give you.',
-          'There is one road out of there. It goes north to the Drowned Steps, and nobody from the guild has walked it in fifty years.',
-          'It crosses a place called the Redwash. My teacher had it closed.',
-          'Find out what that man wanted up there, then come and tell me.',
-        ],
+        lines: INSPECTION,
       },
       {
         when: { quest: 'the-ashen-glade', status: 'waiting-on-me' },
@@ -173,7 +171,8 @@ export const NPCS: Record<NpcId, NpcDef> = {
           { npc: 'woodsman', text: 'I told you something was wrong up there.' },
           'You did, Bram.',
           'All of it, then. And a dead wolf got up and fought you. Whoever broke that root knew what he was doing.',
-          'Take this. You have earned it.',
+          'Here. Put this round your shoulders. I have one more errand for you.',
+          ...INSPECTION,
         ],
       },
       {

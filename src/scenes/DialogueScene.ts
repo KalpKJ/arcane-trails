@@ -1,15 +1,17 @@
 import { UI, css, GRID } from '../data/visuals';
 import { panel } from '../ui/panel';
 import Phaser from 'phaser';
-import { SoundKey } from '../assets';
+import { SoundKey, TextureKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { NPCS, type DialogueChoice, type DialogueLine } from '../data/npcs';
+import { settings } from '../systems/settings';
 import { playSfx } from '../systems/audio';
 import { InputMap, type Action } from '../systems/InputMap';
 import { TEXT } from '../ui/text';
 import { keyFor } from '../ui/keys';
 
 export interface DialogueSceneData {
+  voice?: SoundKey;
   speaker: string;
   /** Character sheet shown as a portrait. */
   portrait: string;
@@ -63,6 +65,11 @@ export class DialogueScene extends Phaser.Scene {
     this.data_ = data;
     // A line that names an NPC is said by them, so one conversation can change hands.
     this.spoken = this.cast(data.lines);
+    if (data.voice) {
+      const voice = this.sound.add(data.voice);
+      voice.play({ volume: settings.get().sfxVolume });
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => voice.destroy());
+    }
     this.choice = data.choice ?? null;
     this.answers = [];
     this.accepting = true;
@@ -168,7 +175,12 @@ export class DialogueScene extends Phaser.Scene {
     if (line) {
       this.speakerName.setText(line.speaker);
       this.portrait.setTexture(line.portrait, 0);
-      this.portrait.setCrop(BUST_X, 0, BUST_WIDTH, BUST_ROWS);
+      // The hooded figure has a 62px spell sheet with space above the hood.
+      const grey = line.portrait === TextureKey.GreyFigureChannel;
+      this.portrait
+        .setOrigin(0.5, grey ? 8 / 62 : 0)
+        .setAlpha(this.data_.voice === SoundKey.GreyCall ? 0.15 : 1);
+      this.portrait.setCrop(grey ? 17 : BUST_X, grey ? 8 : 0, BUST_WIDTH, BUST_ROWS);
     }
     const last = index === this.spoken.length - 1;
     this.more
