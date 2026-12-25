@@ -43,7 +43,13 @@ function createMap(gameEvents = new EventEmitter()) {
       });
     },
   });
-  const pointer = { x: 40, y: 30, button: 0, leftButtonDown: () => true, rightButtonDown: () => false };
+  const pointer = {
+    x: 40,
+    y: 30,
+    button: 0,
+    leftButtonDown: () => true,
+    rightButtonDown: () => false,
+  };
   const input = Object.assign(new EventEmitter(), { keyboard, activePointer: pointer });
   const map = new InputMap({
     events,
