@@ -107,12 +107,12 @@ export class HudScene extends Phaser.Scene {
     this.resourceText = this.add.text(BAR_LEFT + BAR_WIDTH + 5, RESOURCE_BAR_Y - 3, '', valueStyle);
 
     this.wheel = this.add.container(GAME_WIDTH - 49, GAME_HEIGHT - 53);
-    const ring = this.add.circle(0, 0, 29, UI.ink, 0.76).setStrokeStyle(1, UI.trim);
+    const ring = this.disc(29, UI.ink, 0.76).setStrokeStyle(1, UI.trim);
     const compass = this.add
       .rectangle(0, 0, 7, 7, 0x52382b)
       .setStrokeStyle(1, 0xffdb88)
       .setAngle(45);
-    this.wheel.add([ring, compass, this.add.circle(0, 0, 1.5, 0xffedc0)]);
+    this.wheel.add([ring, compass, this.disc(1.5, 0xffedc0)]);
     this.basicSlot = this.createSlot(0, 26, 'attack');
     this.potionSlot = this.createSlot(-29, 0, 'potion');
     this.abilitySlot = this.createSlot(29, 0, 'ability1');
@@ -292,12 +292,19 @@ export class HudScene extends Phaser.Scene {
       this.bars.fillStyle(0xffffff, 0.33).fillRect(BAR_LEFT, y, width, 1);
   }
 
+  /** Phaser gives a circle 100 sides. At this size 48 look the same and draw faster. */
+  private disc(radius: number, colour: number, alpha = 1): Phaser.GameObjects.Arc {
+    const disc = this.add.circle(0, 0, radius, colour, alpha);
+    disc.iterations = 1 / 48;
+    return disc;
+  }
+
   /** A slot labelled with the key currently bound to `action` (kept up to date on remap). */
   private createSlot(x: number, y: number, action: Action): SlotView {
     const group = this.add.container(x, y);
     this.wheel.add(group);
-    const rim = this.add.circle(0, 0, SLOT_RADIUS + 2, 0x100f1d).setStrokeStyle(1, UI.trim);
-    const frame = this.add.circle(0, 0, SLOT_RADIUS, UI.inset).setStrokeStyle(1, UI.gold);
+    const rim = this.disc(SLOT_RADIUS + 2, 0x100f1d).setStrokeStyle(1, UI.trim);
+    const frame = this.disc(SLOT_RADIUS, UI.inset).setStrokeStyle(1, UI.gold);
     const icon = this.add.image(0, -1, '__DEFAULT');
     const shade = this.add.graphics();
     const label = this.add
