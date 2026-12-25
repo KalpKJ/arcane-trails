@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { CLASSES, RECRUIT_FLAG, type ClassDef, type ClassId } from '../data/classes';
 import type { ItemId, StatBonus } from '../data/items';
 import { clueFlag } from '../data/clues';
+import { RESCUE } from '../data/redRoad';
 import { bossFlag } from '../data/enemies';
 import { GLADE_RISEN_FLAG, START_MAP, START_SPAWN, type MapId } from '../data/maps';
 import { Inventory } from '../systems/Inventory';
@@ -119,6 +120,11 @@ export class GameState {
     }
     // The Red Road was cut from six steps to four. The clue says which side of the stairs it was.
     const road = quests['the-red-road'];
+    // Before the rescue the door could be read out of order. Keep completed
+    // runs and legacy six-step turn-ins intact. Never skip a pending recovery.
+    if (road && !road.complete && road.step <= 3 && !flags.has(RESCUE)) {
+      flags.delete(clueFlag('steps-door'));
+    }
     if (road && !road.complete && road.step >= 2)
       quests['the-red-road'] = {
         ...road,

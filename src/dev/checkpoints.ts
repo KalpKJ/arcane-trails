@@ -1,5 +1,5 @@
 import { ABILITY_FLAG, CLASSES, RECRUIT_FLAG, type ClassDef, type ClassId } from '../data/classes';
-import { clueFlag } from '../data/clues';
+import { CLUES, clueFlag } from '../data/clues';
 import { bossFlag, ENEMIES } from '../data/enemies';
 import { GLADE_AFTERMATH_FLAG, GLADE_RISEN_FLAG, type MapId } from '../data/maps';
 import { ELIN_HOME, GLADE_CALLED } from '../data/npcs';
@@ -241,9 +241,20 @@ export const CHECKPOINTS: readonly Checkpoint[] = [
     flags: [LIGHT, ELIN_HOME, GLADE_CALLED, GLADE_AFTERMATH_FLAG, GLADE_RISEN_FLAG],
   },
   {
+    id: 'redwash-voice',
+    name: '19. A voice at the cave',
+    note: 'All three finds in hand. Follow the voice to the flooded steps.',
+    map: 'redwash',
+    spawn: 'steps',
+    level: 10,
+    done: ['slime-bounty', 'missing-herbalist', 'into-the-hollow', 'the-ashen-glade'],
+    active: { quest: 'the-red-road', step: 2 },
+    flags: [LIGHT, ELIN_HOME, GLADE_CALLED, GLADE_AFTERMATH_FLAG, GLADE_RISEN_FLAG],
+  },
+  {
     id: 'done',
-    name: '19. Everything so far, finished',
-    note: 'Every contract closed, as far as the door of the Drowned Steps. The end of the written story.',
+    name: '20. Everything so far, finished',
+    note: 'Every contract closed, after Elin’s visit to the cottage.',
     map: 'willowbrook',
     spawn: 'start',
     level: 11,
@@ -284,6 +295,10 @@ function inventoryFor(checkpoint: Checkpoint, classDef: ClassDef) {
   const inventory = new Inventory(classDef);
   inventory.addGold(POCKET_GOLD);
   inventory.addPotions(POTIONS);
+  const flags = new Set(flagsFor(checkpoint));
+  for (const [id, clue] of Object.entries(CLUES)) {
+    if (clue.item && flags.has('clue:' + id)) inventory.add(clue.item);
+  }
   for (const quest of checkpoint.done) {
     const { gold, item } = QUESTS[quest].rewards;
     inventory.addGold(gold);
