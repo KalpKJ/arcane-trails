@@ -57,23 +57,23 @@ export const MAP_REQUIRES: Partial<Record<MapId, MapGate>> = {
   'whispering-woods': {
     quest: 'slime-bounty',
     need: 'started',
-    refusal: 'The guild posts the east road. Take a contract from Rowan first.',
+    refusal: 'You need a job from Rowan before you take the east road.',
   },
   'whisperroot-hollow': {
     quest: 'missing-herbalist',
     need: 'complete',
-    refusal: 'A cold draught comes up out of the dark. Not yet - find Elin first.',
+    refusal: 'Not yet. Find out what happened to Elin first.',
   },
   // Bram is standing across the trail and will not be reasoned with until Rowan sends you.
   'ashen-glade': {
     quest: 'the-ashen-glade',
     need: 'started',
-    refusal: 'Bram is planted across the trail. He has been waiting since spring; let him have it.',
+    refusal: 'Bram is in the way. He wants to go up first.',
   },
   redwash: {
     quest: 'the-red-road',
     need: 'started',
-    refusal: 'The old road is red the whole way up. Rowan should hear about the glade first.',
+    refusal: 'Rowan should hear about the glade first.',
   },
 };
 

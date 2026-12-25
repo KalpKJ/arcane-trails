@@ -59,12 +59,12 @@ export const QUESTS = defineQuests({
         itemId: 'slime-core',
         from: 'slime',
         count: 5,
-        text: 'Collect Slime Cores',
+        text: 'Collect slime cores',
       },
       {
         type: 'talk',
         npcId: 'guildmaster',
-        text: 'Bring the cores to Rowan',
+        text: 'Take the cores to Rowan',
         hands: { itemId: 'slime-core', count: 5 },
       },
     ],
@@ -75,7 +75,7 @@ export const QUESTS = defineQuests({
   'missing-herbalist': {
     name: 'The Missing Herbalist',
     objectives: [
-      { type: 'reach', zone: 'herbalist-camp', text: "Find Elin's camp in Whispering Woods" },
+      { type: 'reach', zone: 'herbalist-camp', text: 'Find Elin’s camp in the woods' },
       { type: 'kill', enemyId: 'wolf', count: 3, text: 'Drive off the wolves' },
       { type: 'talk', npcId: 'assistant', text: 'Tell Mira what you found' },
     ],
@@ -88,10 +88,10 @@ export const QUESTS = defineQuests({
   'into-the-hollow': {
     name: 'Into the Hollow',
     objectives: [
-      { type: 'reach', zone: 'hollow-entrance', text: "Enter the cave below Elin's camp" },
-      { type: 'kill', enemyId: 'mire-heart', count: 1, text: 'Defeat what lurks in the Hollow' },
-      { type: 'talk', npcId: 'herbalist', text: 'Speak with Elin' },
-      { type: 'talk', npcId: 'assistant', text: 'Bring the news to Mira' },
+      { type: 'reach', zone: 'hollow-entrance', text: 'Enter the cave under the camp' },
+      { type: 'kill', enemyId: 'mire-heart', count: 1, text: 'Kill the creature in the Hollow' },
+      { type: 'talk', npcId: 'herbalist', text: 'Talk to Elin' },
+      { type: 'talk', npcId: 'assistant', text: 'Tell Mira that Elin is safe' },
     ],
     rewards: {
       gold: 120,
@@ -102,9 +102,9 @@ export const QUESTS = defineQuests({
   'the-ashen-glade': {
     name: 'The Ashen Glade',
     objectives: [
-      { type: 'reach', zone: 'glade-clearing', text: 'Look into Willowbrook Glade' },
-      { type: 'kill', enemyId: 'wolf', count: 2, text: 'Defeat the two wolves in the glade' },
-      { type: 'kill', enemyId: 'ashen-howl', count: 1, text: 'Put down what rose from the ash' },
+      { type: 'reach', zone: 'glade-clearing', text: 'Go up to the glade' },
+      { type: 'kill', enemyId: 'wolf', count: 2, text: 'Fight off the wolves' },
+      { type: 'kill', enemyId: 'ashen-howl', count: 1, text: 'Kill the wolf that got back up' },
       { type: 'talk', npcId: 'guildmaster', text: 'Tell Rowan what you saw' },
     ],
     rewards: {
@@ -125,8 +125,8 @@ export const QUESTS = defineQuests({
         count: 3,
         text: 'Search the old ruins',
       },
-      { type: 'find', clues: ['steps-door'], count: 1, text: 'Follow the road to the old stairs' },
-      { type: 'talk', npcId: 'guildmaster', text: 'Tell Rowan. All of it' },
+      { type: 'find', clues: ['steps-door'], count: 1, text: 'Follow the road to its end' },
+      { type: 'talk', npcId: 'guildmaster', text: 'Tell Rowan what you found' },
     ],
     rewards: {
       gold: 220,
@@ -143,12 +143,12 @@ export const QUESTS = defineQuests({
         itemId: 'slime-core',
         from: 'slime',
         count: 4,
-        text: 'Collect Slime Cores for Elin',
+        text: 'Collect slime cores for Elin',
       },
       {
         type: 'talk',
         npcId: 'herbalist',
-        text: 'Take the cores to Elin’s shop',
+        text: 'Take the cores to Elin',
         hands: { itemId: 'slime-core', count: 4 },
       },
     ],

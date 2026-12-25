@@ -16,7 +16,7 @@ export const LIGHT_ORB: SpellDef = {
   name: 'Light Orb',
   cost: 8,
   durationMs: 45_000,
-  description: 'A floating light that brightens dark places and wakes lumen crystals.',
+  description: 'Lights up dark places and wakes lumen crystals.',
 };
 
 /** Story flag set when a spell is learned. */
