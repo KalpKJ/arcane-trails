@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { SoundKey, TextureKey, TILESET_NAME } from '../assets';
 import { characterAnim } from '../entities/animations';
+import { spray } from '../entities/combatFx';
+import { playEffect } from '../entities/effects';
 import { playSfx } from '../systems/audio';
 import { dressGround } from './world/scenery';
 
@@ -19,28 +21,31 @@ export class BramRunScene extends Phaser.Scene {
     const bram = this.add.sprite(144, 48, TextureKey.NpcBram).setDepth(500);
     const camera = this.cameras.main
       .setBounds(0, 0, map.widthInPixels, map.heightInPixels)
+      // The blasts shake the view past the edge of the map, into the trees.
+      .setBackgroundColor(0x1f4a38)
       .startFollow(bram, true, 0.17, 0.17);
     const trail = this.add
       .image(144, 0, TextureKey.LightGlow)
       .setTint(0xff913c)
       .setAlpha(0)
       .setDepth(450);
-    for (const delay of [280, 980]) {
+    for (const [delay, side] of [
+      [280, -1],
+      [980, 1],
+    ] as const) {
       this.time.delayedCall(delay, () => {
         playSfx(this, SoundKey.Explosion, 0.65);
         camera.shake(360, 0.009);
         bram.play(characterAnim.idle(TextureKey.NpcBram, 'up'));
         this.tweens.add({ targets: trail, alpha: 0.75, duration: 100, yoyo: true });
-        for (let i = 0; i < 16; i++) {
-          const ember = this.add.rectangle(144, 0, 2, 3, 0xffc575).setDepth(510);
-          this.tweens.add({
-            targets: ember,
-            x: 90 + Math.random() * 108,
-            y: 35 + Math.random() * 64,
-            alpha: 0,
-            duration: 750,
-          });
-        }
+        playEffect(this, TextureKey.Explosion, 144 + side * 15, 14);
+        spray(this, 144 + side * 15, 18, {
+          tints: [0xffc575, 0xff913c, 0xfff0c0],
+          count: 22,
+          along: { x: 0, y: 1 },
+          speed: [30, 150],
+          life: 750,
+        });
       });
     }
     const run = (direction: 'down' | 'right' | 'up') => () => {
