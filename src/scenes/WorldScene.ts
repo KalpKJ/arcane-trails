@@ -644,6 +644,14 @@ export class WorldScene extends Phaser.Scene {
 
   private bossHooks(): BossHooks {
     return {
+      keepInside: ({ x, y }, width, height) => {
+        const arena = this.zones.find((zone) => zone.name === BOSS_ARENA_ZONE)?.rect;
+        if (!arena) return { x, y };
+        return {
+          x: Phaser.Math.Clamp(x, arena.left + width / 2, arena.right - width / 2),
+          y: Phaser.Math.Clamp(y, arena.top + height / 2, arena.bottom - height / 2),
+        };
+      },
       damageArea: (x, y, radius, damage, source) => {
         if (!this.player.isAlive) return;
         // A little leeway so the hit matches what the telegraph showed.

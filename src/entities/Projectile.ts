@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { TextureKey } from '../assets';
 import type { ProjectileDef } from '../data/classes';
+import { settleBody } from '../utils/body';
 import { distance, type Vec2 } from '../utils/vector';
 
 /** Everything the world needs to launch a projectile. Emitted by the player. */
@@ -49,7 +50,7 @@ export class Projectile extends Phaser.Physics.Arcade.Image {
     this.setTexture(def.texture);
     this.enableBody(true, x, y, true, true);
     this.body.setCircle(def.radius, this.width / 2 - def.radius, this.height / 2 - def.radius);
-    this.body.updateFromGameObject();
+    settleBody(this.body);
     this.setVelocity(direction.x * def.speed, direction.y * def.speed);
     this.setRotation(def.rotate ? Math.atan2(direction.y, direction.x) : 0);
     this.setDepth(Number.MAX_SAFE_INTEGER / 2);

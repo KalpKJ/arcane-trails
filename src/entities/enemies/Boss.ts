@@ -9,6 +9,8 @@ export interface BossHooks {
   /** Damage the player if they are within `radius` of (x, y). */
   damageArea(x: number, y: number, radius: number, damage: number, source?: Vec2): void;
   summon(enemyId: EnemyId, x: number, y: number): void;
+  /** The nearest spot to `point` where a body this size is clear of the arena's edges. */
+  keepInside(point: Vec2, width: number, height: number): Vec2;
   burst(x: number, y: number, tints: number[], count: number): void;
   sound(key: SoundKey, volume?: number): void;
   shake(durationMs: number, intensity: number): void;

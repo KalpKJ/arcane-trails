@@ -2,6 +2,7 @@ import { arcHeight, rushLength } from '../../systems/combatMotion';
 import Phaser from 'phaser';
 import { SoundKey } from '../../assets';
 import { MIRE_HEART, type MireHeartDef } from '../../data/enemies';
+import { settleBody } from '../../utils/body';
 import { normalize, type Vec2 } from '../../utils/vector';
 import { Boss } from './Boss';
 import { telegraphCircle, telegraphLine } from './telegraph';
@@ -176,9 +177,11 @@ export class MireHeart extends Boss<MireHeartDef> {
         this.aimCharge(time, target, this.scaled(this.def.chargeWindupMs));
         break;
       case 'slam': {
-        this.slamTarget = { x: target.x, y: target.y };
+        // Land clear of the ward in the doorway, even on a player who is standing in it.
+        this.slamTarget = this.inArena(target, this.body.width, this.body.height);
+        const { x, y } = this.slamTarget;
         const windup = this.scaled(this.def.slamWindupMs);
-        this.telegraphs.push(telegraphCircle(this.scene, target.x, target.y, this.def.slamRadius));
+        this.telegraphs.push(telegraphCircle(this.scene, x, y, this.def.slamRadius));
         this.setFrame(Frame.Squash);
         this.setMode('slam-windup', time, windup);
         break;
@@ -292,7 +295,7 @@ export class MireHeart extends Boss<MireHeartDef> {
     this.clearTelegraphs();
     this.body.enable = true;
     this.body.reset(this.x, this.y);
-    this.body.updateFromGameObject();
+    settleBody(this.body);
     this.setFrame(Frame.Squash);
     const { x, y } = this.slamTarget;
     this.hooks?.damageArea(x, y, this.def.slamRadius, this.def.slamDamage);
@@ -325,12 +328,18 @@ export class MireHeart extends Boss<MireHeartDef> {
     this.setTint(0xff9adf);
     this.scene.time.delayedCall(400, () => this.clearTint());
     // Call for help from either side of the arena.
-    this.hooks?.summon('slime', this.x - 48, this.y + 16);
-    this.hooks?.summon('slime', this.x + 48, this.y + 16);
+    for (const side of [-48, 48]) {
+      const { x, y } = this.inArena({ x: this.x + side, y: this.y + 16 }, 24, 24);
+      this.hooks?.summon('slime', x, y);
+    }
     if (this.mode === 'idle') this.modeEndsAt = Math.min(this.modeEndsAt, time + 500);
   }
 
   // --- Helpers --------------------------------------------------------------------------------
+
+  private inArena(point: Vec2, width: number, height: number): Vec2 {
+    return this.hooks?.keepInside(point, width, height) ?? point;
+  }
 
   private setMode(mode: Mode, time: number, durationMs: number): void {
     if (mode.endsWith('-windup')) {
