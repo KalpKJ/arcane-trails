@@ -11,7 +11,7 @@ import {
 } from '../data/items';
 import { POTION_PRICE, sellPrice, SHOPS, type ShopDef, type ShopId } from '../data/npcs';
 import { MAX_POTIONS } from '../systems/Inventory';
-import { iconForItem } from '../entities/Pickup';
+import { itemIcon } from '../entities/Pickup';
 import type { Player } from '../entities/Player';
 import { GameState } from '../state/GameState';
 import { playSfx } from '../systems/audio';
@@ -278,17 +278,13 @@ export class ShopScene extends Phaser.Scene {
     this.content.add(hitArea);
 
     if (row.id === 'potion') {
-      this.content.add(this.add.image(LEFT + 5, y + 4, TextureKey.Potion));
+      this.content.add(this.add.image(LEFT + 5, y + 4, TextureKey.Potion).setDisplaySize(13, 13));
       const carried = this.player.inventory.potions;
       this.text(LEFT + 14, y, `Health Potion (${carried}/${MAX_POTIONS})`, '#f2ead3');
     } else {
       const item = getItem(row.id);
-      const icon = iconForItem(item, 'ground');
       this.content.add(
-        this.add
-          .image(LEFT + 5, y + 4, icon.texture)
-          .setDisplaySize(13, 13)
-          .setTint(icon.tint),
+        this.add.image(LEFT + 5, y + 4, itemIcon(item, 'ground')).setDisplaySize(13, 13),
       );
       const usable = !isEquipment(item) || this.player.inventory.canEquip(item).ok;
       const count =

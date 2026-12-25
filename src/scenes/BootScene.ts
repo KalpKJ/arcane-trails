@@ -7,11 +7,13 @@ import { cutKey, SHEETS, STILLS, type Sheet } from './prologue/art';
 import { PROLOGUE_AUDIO, DISPLAY_FONT, UI_FONT, SoundKey, TextureKey } from '../assets';
 import { GRID, UI } from '../data/visuals';
 import { classIdFromUrl } from '../data/classes';
+import { EFFECTS } from '../data/effects';
 import { ITEMS } from '../data/items';
 import { INTERIORS, MAP_IDS, mapPath } from '../data/maps';
 import { GameState } from '../state/GameState';
 import { GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE, TILE_SIZE } from '../config';
 import { createAnimations } from '../entities/animations';
+import { createEffects } from '../entities/effects';
 import { createGeneratedTextures } from './generatedTextures';
 import { SCENERY } from './world/scenery';
 import { diamond } from '../ui/glyphs';
@@ -98,8 +100,12 @@ export class BootScene extends Phaser.Scene {
     this.showLoadingScreen();
 
     this.load.image(TextureKey.Tiles, 'assets/tilesets/placeholder.png');
-    // Drawn symbols for the ability slots. The 20px cut fits inside the 26px socket, and
-    // the projectile textures keep their own small generated art out in the world.
+    for (const [key, { frame }] of Object.entries(EFFECTS))
+      this.load.spritesheet(key, `assets/effects/${key}.png`, {
+        frameWidth: frame[0],
+        frameHeight: frame[1],
+      });
+    // Drawn symbols for the ability slots. The 20px cut fits inside the 26px socket.
     for (const name of SLOT_ICON_ART) {
       this.load.image(`icon-${name}`, `assets/sprites/items/${name}-small.png`);
     }
@@ -113,9 +119,8 @@ export class BootScene extends Phaser.Scene {
     this.load.image('inventory-arch', 'assets/sprites/inventory-arch.png');
     this.load.image(TextureKey.WolfFallen, 'assets/sprites/wolf-fallen.png');
     // Item artwork, in both the sizes the game draws: 32px in the inventory and 20px
-    // lying on the ground. Items with no art of their own fall back to a generated icon.
+    // lying on the ground.
     for (const item of Object.values(ITEMS)) {
-      if (!item.icon) continue;
       const file = item.icon.replace(/^item-/, '');
       this.load.image(item.icon, `assets/sprites/items/${file}.png`);
       this.load.image(`${item.icon}-small`, `assets/sprites/items/${file}-small.png`);
@@ -154,6 +159,7 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     createGeneratedTextures(this);
     createAnimations(this);
+    createEffects(this);
 
     // Text drawn before the web font loads would use a fallback font and never update.
     Promise.all([

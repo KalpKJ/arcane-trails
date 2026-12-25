@@ -1,5 +1,6 @@
 import { hitsSprite } from '../systems/combatMotion';
-import { impact } from '../entities/combatFx';
+import { impact, LIGHT_DEPTH, shockwave, spray } from '../entities/combatFx';
+import { playEffect } from '../entities/effects';
 import { shadow } from '../entities/pixelShapes';
 import type { LivingMap } from './world/living';
 import { footing, obscuresSpeaker, regions, GRID } from '../data/visuals';
@@ -47,7 +48,7 @@ import { saveStorage } from '../systems/save';
 import { showDamageNumber } from '../ui/damageNumbers';
 import { keyFor } from '../ui/keys';
 import { OUTLINE, TEXT } from '../ui/text';
-import { distance, normalize, type Direction, type Vec2 } from '../utils/vector';
+import { distance, type Direction, type Vec2 } from '../utils/vector';
 import type { DialogueSceneData } from './DialogueScene';
 import { atmosphere } from './world/village';
 import { wakeAtHome } from './world/wakeAtHome';
@@ -152,8 +153,6 @@ export class WorldScene extends Phaser.Scene {
   private pickups!: Phaser.Physics.Arcade.Group;
   private satchel: Pickup | null = null;
   private interactPrompt!: Phaser.GameObjects.Text;
-  private streaks!: Phaser.GameObjects.Graphics;
-  private trail!: Phaser.GameObjects.Particles.ParticleEmitter;
   /** Soft contact shadows under characters, redrawn each frame. */
   private shadows!: Phaser.GameObjects.Graphics;
   private spawnPoint: Vec2 = { x: 0, y: 0 };
@@ -299,14 +298,6 @@ export class WorldScene extends Phaser.Scene {
       runChildUpdate: false,
     });
     this.pickups = this.physics.add.group();
-    this.streaks = this.add.graphics().setDepth(TOP_DEPTH - 2);
-    this.trail = this.add.particles(0, 0, TextureKey.Pixel, {
-      lifespan: 220,
-      scale: { start: 0.8, end: 0 },
-      alpha: { start: 0.8, end: 0 },
-      emitting: false,
-    });
-    this.trail.setDepth(TOP_DEPTH - 1);
     this.interactPrompt = this.add
       .text(0, 0, 'E', { ...TEXT.small, ...OUTLINE, color: '#ffd75e' })
       .setOrigin(0.5, 1)
@@ -413,7 +404,7 @@ export class WorldScene extends Phaser.Scene {
     this.time.delayedCall(700, () => {
       this.player.face('up');
       playSfx(this, SoundKey.LevelUp, 0.4);
-      this.ring(this.player.x, this.player.y, 0xffd75e, 44, 500);
+      shockwave(this, this.player.x, this.player.body.bottom, 0xffd75e, 24, 500);
       this.burst(this.player.x, this.player.y, LEVEL_UP_TINTS, 22);
     });
     this.time.delayedCall(1700, () => {
@@ -964,7 +955,7 @@ export class WorldScene extends Phaser.Scene {
     this.burst(caller.x, caller.y + 8, [0x60ffdb, 0x4d3238, 0x231d22], 16);
     if (!sleeper) return;
     playSfx(this, SoundKey.BossRoar, 0.35);
-    this.ring(caller.x, caller.y, 0x60ffdb, 90, 700);
+    shockwave(this, caller.x, caller.y, 0x60ffdb, 45, 700);
     this.cameras.main.shake(220, 0.004);
     sleeper.rouse(this.time.now);
   }
@@ -1024,8 +1015,7 @@ export class WorldScene extends Phaser.Scene {
       this.player.setVelocity(0);
       this.interactPrompt.setVisible(false);
       this.physics.world.pause();
-      this.streaks.clear();
-      for (const projectile of this.projectiles.getChildren()) (projectile as Projectile).stop();
+      for (const projectile of this.projectiles.getChildren()) (projectile as Projectile).retire();
     } else {
       this.physics.world.resume();
       this.cameras.main.startFollow(this.player, true, CAMERA_LERP, CAMERA_LERP);
@@ -1313,7 +1303,6 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private updateProjectiles(): void {
-    this.streaks.clear();
     for (const child of this.projectiles.getChildren()) {
       const projectile = child as Projectile;
       if (!projectile.active) continue;
@@ -1339,12 +1328,7 @@ export class WorldScene extends Phaser.Scene {
         this.endProjectile(projectile);
         continue;
       }
-      projectile.drawTrail(this.streaks);
-      const tint = projectile.def.trailTint;
-      if (tint !== undefined) {
-        this.trail.particleTint = tint;
-        this.trail.emitParticleAt(projectile.x, projectile.y, 1);
-      }
+      projectile.trailWake();
     }
   }
 
@@ -1373,14 +1357,15 @@ export class WorldScene extends Phaser.Scene {
         projectile.x,
         projectile.y,
         projectile.direction,
-        def.trailTint ?? 0xffdd89,
+        def.hit,
+        def.glow ?? 0xffdd89,
         projectile.crit || !!def.pierce,
       );
       playSfx(this, SoundKey.Hit, 0.3);
       this.freeze(def.hitstopMs);
     }
 
-    if (!def.pierce) projectile.stop();
+    if (!def.pierce) projectile.retire();
   }
 
   /** Projectile hit a wall, reached max range, or (if explosive) hit an enemy. */
@@ -1394,17 +1379,18 @@ export class WorldScene extends Phaser.Scene {
         projectile.x,
         projectile.y,
         { x: -projectile.direction.x, y: -projectile.direction.y },
-        def.trailTint ?? 0xe8bd87,
+        def.hit,
+        def.glow ?? 0xe8bd87,
       );
-    projectile.stop();
+    projectile.retire();
   }
 
   private explode(x: number, y: number, projectile: Projectile): void {
-    const { explosion } = projectile.def;
+    const { explosion, hit } = projectile.def;
     if (!explosion) return;
 
-    this.ring(x, y, 0xff9a3c, explosion.radius * 2, 260);
-    this.burst(x, y, EXPLOSION_TINTS, 22);
+    playEffect(this, hit, x, y, LIGHT_DEPTH);
+    this.burst(x, y, EXPLOSION_TINTS, 14);
     this.cameras.main.shake(140, 0.006);
     playSfx(this, SoundKey.Explosion, 0.45);
 
@@ -1418,14 +1404,11 @@ export class WorldScene extends Phaser.Scene {
       if (distance({ x, y }, enemy.body.center) > explosion.radius + enemy.body.halfWidth) continue;
       if (enemy.takeHit(this.time.now, damage, { x, y }, explosion.knockback)) {
         showDamageNumber(this, enemy.x, enemy.y, damage, projectile.crit ? 'crit' : 'normal');
-        impact(
-          this,
-          enemy.x,
-          enemy.y,
-          normalize({ x: enemy.x - x, y: enemy.y - y }),
-          0xff9555,
-          true,
-        );
+        spray(this, enemy.x, enemy.y, {
+          tints: EXPLOSION_TINTS,
+          count: 8,
+          along: { x: enemy.x - x, y: enemy.y - y },
+        });
         hitAny = true;
       }
     }
@@ -1492,7 +1475,7 @@ export class WorldScene extends Phaser.Scene {
     this.occupiedZones.clear();
     this.glade.playerRespawned();
     this.hollow.playerRespawned();
-    for (const child of this.projectiles.getChildren()) (child as Projectile).stop();
+    for (const child of this.projectiles.getChildren()) (child as Projectile).retire();
     this.cameras.main.fadeIn(DEATH_FADE_MS, 0, 0, 0);
     this.game.events.emit(GameEvent.PlayerRespawned);
     this.saveGame();
@@ -1535,7 +1518,7 @@ export class WorldScene extends Phaser.Scene {
       this.removeEnemy(add);
     }
     this.summoned.clear();
-    this.ring(enemy.x, enemy.y, 0xc15cff, 120, 900);
+    shockwave(this, enemy.x, enemy.y, 0xc15cff, 70, 900);
     this.burst(enemy.x, enemy.y, [0xc15cff, 0x3d5a3a, 0xffd75e], 40);
     this.cameras.main.shake(500, 0.012);
     playSfx(this, SoundKey.BarrierOpen, 0.5);
@@ -1553,7 +1536,7 @@ export class WorldScene extends Phaser.Scene {
 
   private handleLevelUp(level: number): void {
     playSfx(this, SoundKey.LevelUp, 0.5);
-    this.ring(this.player.x, this.player.y, 0xffd75e, 48, 500);
+    shockwave(this, this.player.x, this.player.body.bottom, 0xffd75e, 28, 500);
     this.burst(this.player.x, this.player.y, LEVEL_UP_TINTS, 24);
     this.game.events.emit(GameEvent.LevelUp, level);
     this.saveGame();
@@ -1565,33 +1548,8 @@ export class WorldScene extends Phaser.Scene {
     this.game.events.emit(GameEvent.Toast, text, colour);
   }
 
-  private ring(x: number, y: number, tint: number, diameter: number, duration: number): void {
-    const ring = this.add
-      .image(x, y, TextureKey.Ring)
-      .setTint(tint)
-      .setDepth(TOP_DEPTH)
-      .setScale(0.1);
-    this.tweens.add({
-      targets: ring,
-      scale: diameter / ring.width,
-      alpha: { from: 1, to: 0 },
-      duration,
-      ease: 'Cubic.Out',
-      onComplete: () => ring.destroy(),
-    });
-  }
-
   private burst(x: number, y: number, tints: number[], count: number): void {
-    const emitter = this.add.particles(0, 0, TextureKey.Pixel, {
-      speed: { min: 30, max: 120 },
-      lifespan: { min: 250, max: 450 },
-      scale: { start: 1, end: 0 },
-      tint: tints,
-      emitting: false,
-    });
-    emitter.setDepth(y + 1);
-    emitter.explode(count, x, y);
-    this.time.delayedCall(600, () => emitter.destroy());
+    spray(this, x, y, { tints, count });
   }
 
   /** Hitstop: pause physics and animations for a few frames. */

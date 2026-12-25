@@ -42,7 +42,7 @@ export class DungeonFeatures {
   private kindled = 0;
   /** Lights an encounter carries about, such as a boss's own. */
   glows: LightSource[] = [];
-  private orb: Phaser.GameObjects.Image | null = null;
+  private orb: Phaser.GameObjects.Sprite | null = null;
   private orbUntil = 0;
   private crystalHintShown = false;
 
@@ -155,7 +155,8 @@ export class DungeonFeatures {
     this.orbUntil = time + LIGHT_ORB.durationMs;
     if (!this.orb) {
       this.orb = this.scene.add
-        .image(player.x + ORB_OFFSET.x, player.y + ORB_OFFSET.y, TextureKey.LightOrb)
+        .sprite(player.x + ORB_OFFSET.x, player.y + ORB_OFFSET.y, TextureKey.LightOrb)
+        .play(TextureKey.LightOrb)
         .setDepth(Number.MAX_SAFE_INTEGER / 2);
     }
     this.orb.setAlpha(1).setVisible(true);

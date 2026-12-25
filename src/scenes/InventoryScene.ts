@@ -12,7 +12,7 @@ import {
   type EquipSlot,
   type ItemDef,
 } from '../data/items';
-import { iconForItem } from '../entities/Pickup';
+import { itemIcon } from '../entities/Pickup';
 import type { Player } from '../entities/Player';
 import { playSfx } from '../systems/audio';
 import { InputMap, type Action } from '../systems/InputMap';
@@ -276,7 +276,7 @@ export class InventoryScene extends Phaser.Scene {
     this.label(19, 19, classDef.name, GOLD, 0, 13, true);
     this.label(87, 20, 'Lv. ' + progression.level, TEXT_COLOUR, 0, 9);
     this.label(240, 18, 'Inventory', GOLD, 0.5, 15, true);
-    this.content.add(this.add.image(362, 20, TextureKey.Coin).setDisplaySize(13, 13));
+    this.content.add(this.add.image(362, 20, TextureKey.Coin));
     this.label(372, 20, String(inventory.gold), GOLD);
     this.content.add(this.add.image(418, 19, 'icon-potion').setDisplaySize(15, 15));
     this.label(429, 20, String(inventory.potions), TEXT_COLOUR);
@@ -365,8 +365,7 @@ export class InventoryScene extends Phaser.Scene {
       .strokeRect(l + 0.5, t + 0.5, size - 1, size - 1);
   }
   private icon(item: ItemDef, x: number, y: number, small = false) {
-    const { texture, tint } = iconForItem(item, small ? 'ground' : 'full');
-    const image = this.add.image(x, y, texture).setTint(tint);
+    const image = this.add.image(x, y, itemIcon(item, small ? 'ground' : 'full'));
     this.content.add(image);
     return image;
   }

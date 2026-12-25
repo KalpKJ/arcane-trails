@@ -40,14 +40,11 @@ interface ItemBase {
   description: string;
   /**
    * Texture key of the item's own 32px artwork. The version lying on the ground is the
-   * same key with `-small`. Left out, the item falls back to the generated slot icon
-   * tinted with `tint`, which is what the items drawn before this art existed still use.
+   * same key with `-small`.
    */
-  icon?: string;
+  icon: string;
   /** Worn: silt no longer drags at the feet. */
   sureFooted?: boolean;
-  /** Icon colour for items with no artwork of their own. */
-  tint: number;
 }
 
 export interface EquipmentDef extends ItemBase {
@@ -118,7 +115,6 @@ export const ITEMS = defineItems({
     description: 'Given to every new Arcanist.',
     icon: 'item-apprentice-staff',
     bonus: {},
-    tint: 0xa0785a,
   },
   'oak-staff': {
     kind: 'equipment',
@@ -128,7 +124,6 @@ export const ITEMS = defineItems({
     description: 'Solid oak, and heavier than it looks.',
     icon: 'item-oak-staff',
     bonus: { attack: 2 },
-    tint: 0x7a5230,
   },
   'crystal-staff': {
     kind: 'equipment',
@@ -138,7 +133,6 @@ export const ITEMS = defineItems({
     description: 'It hums when you hold it.',
     icon: 'item-crystal-staff',
     bonus: { attack: 3, maxResource: 8 },
-    tint: 0x8fd4ff,
   },
   'elder-staff': {
     kind: 'equipment',
@@ -148,7 +142,6 @@ export const ITEMS = defineItems({
     description: 'Elin’s own staff, carved from whisperroot.',
     icon: 'item-elder-staff',
     bonus: { attack: 5, maxResource: 10 },
-    tint: 0x9fe8a0,
   },
   'short-bow': {
     kind: 'equipment',
@@ -158,7 +151,6 @@ export const ITEMS = defineItems({
     description: 'Given to every new Hunter.',
     icon: 'item-short-bow',
     bonus: {},
-    tint: 0xa0785a,
   },
   longbow: {
     kind: 'equipment',
@@ -168,7 +160,6 @@ export const ITEMS = defineItems({
     description: 'Takes more pulling than the short bow.',
     icon: 'item-longbow',
     bonus: { attack: 2 },
-    tint: 0x6b4a2f,
   },
   'ashwood-bow': {
     kind: 'equipment',
@@ -178,7 +169,6 @@ export const ITEMS = defineItems({
     description: 'Carved from pale ash.',
     icon: 'item-ashwood-bow',
     bonus: { attack: 2, critChance: 0.08 },
-    tint: 0xe6dcc0,
   },
   'heartwood-bow': {
     kind: 'equipment',
@@ -188,7 +178,6 @@ export const ITEMS = defineItems({
     description: 'Strung with moonleaf fibre.',
     icon: 'item-heartwood-bow',
     bonus: { attack: 4, critChance: 0.1 },
-    tint: 0xd8a060,
   },
   'travellers-tunic': {
     kind: 'equipment',
@@ -197,7 +186,6 @@ export const ITEMS = defineItems({
     description: 'Comfortable, but not much protection.',
     icon: 'item-travellers-tunic',
     bonus: {},
-    tint: 0x3d6fb6,
   },
   'leather-armour': {
     kind: 'equipment',
@@ -206,7 +194,6 @@ export const ITEMS = defineItems({
     description: 'Takes the edge off a wolf bite.',
     icon: 'item-leather-armour',
     bonus: { defense: 2, maxHp: 4 },
-    tint: 0x8a5a2b,
   },
   'forest-cloak': {
     kind: 'equipment',
@@ -215,7 +202,6 @@ export const ITEMS = defineItems({
     description: 'Light and quiet.',
     icon: 'item-forest-cloak',
     bonus: { defense: 1, moveSpeed: 0.06 },
-    tint: 0x3c7a3e,
   },
   'ashen-mantle': {
     kind: 'equipment',
@@ -224,7 +210,6 @@ export const ITEMS = defineItems({
     description: 'Grey wool. It never warms up.',
     icon: 'item-ashen-mantle',
     bonus: { defense: 4, maxHp: 8, moveSpeed: 0.04 },
-    tint: 0xc2bcce,
   },
   'trail-hood': {
     kind: 'equipment',
@@ -233,7 +218,6 @@ export const ITEMS = defineItems({
     description: 'In your guild colours.',
     icon: 'item-trail-hood',
     bonus: {},
-    tint: 0x719887,
   },
   'iron-helm': {
     kind: 'equipment',
@@ -242,7 +226,6 @@ export const ITEMS = defineItems({
     description: 'Hammered iron over a padded cap.',
     icon: 'item-iron-helm',
     bonus: { defense: 1 },
-    tint: 0xaab3c7,
   },
   'linen-pants': {
     kind: 'equipment',
@@ -251,7 +234,6 @@ export const ITEMS = defineItems({
     description: 'Plain linen with a drawstring.',
     icon: 'item-linen-pants',
     bonus: {},
-    tint: 0x988072,
   },
   'ranger-pants': {
     kind: 'equipment',
@@ -260,7 +242,6 @@ export const ITEMS = defineItems({
     description: 'Leather patches on the knees.',
     icon: 'item-ranger-pants',
     bonus: { maxHp: 3 },
-    tint: 0x779466,
   },
   'walking-boots': {
     kind: 'equipment',
@@ -269,7 +250,6 @@ export const ITEMS = defineItems({
     description: 'Already worn in.',
     icon: 'item-walking-boots',
     bonus: {},
-    tint: 0x8e5132,
   },
   'windstep-boots': {
     kind: 'equipment',
@@ -278,7 +258,6 @@ export const ITEMS = defineItems({
     description: 'Thin soles, easy to run in.',
     icon: 'item-windstep-boots',
     bonus: { moveSpeed: 0.04 },
-    tint: 0x65a388,
   },
   'fen-waders': {
     kind: 'equipment',
@@ -288,7 +267,6 @@ export const ITEMS = defineItems({
     icon: 'item-fen-waders',
     bonus: { defense: 1, moveSpeed: 0.08 },
     sureFooted: true,
-    tint: 0x5a4632,
   },
   'hand-wraps': {
     kind: 'equipment',
@@ -297,7 +275,6 @@ export const ITEMS = defineItems({
     description: 'Cloth wraps for a better grip.',
     icon: 'item-hand-wraps',
     bonus: {},
-    tint: 0xcdad7c,
   },
   'iron-gauntlets': {
     kind: 'equipment',
@@ -306,7 +283,6 @@ export const ITEMS = defineItems({
     description: 'Iron plates over the knuckles.',
     icon: 'item-iron-gauntlets',
     bonus: { attack: 1 },
-    tint: 0xa1aec3,
   },
   'copper-ring': {
     kind: 'equipment',
@@ -315,7 +291,6 @@ export const ITEMS = defineItems({
     description: 'A plain copper band.',
     icon: 'item-copper-ring',
     bonus: { maxHp: 6 },
-    tint: 0xd08a4a,
   },
   'ember-ring': {
     kind: 'equipment',
@@ -324,7 +299,6 @@ export const ITEMS = defineItems({
     description: 'Warm to the touch.',
     icon: 'item-ember-ring',
     bonus: { attack: 1, critChance: 0.03 },
-    tint: 0xff7a2a,
   },
   'swift-charm': {
     kind: 'equipment',
@@ -333,7 +307,6 @@ export const ITEMS = defineItems({
     description: 'Your feet feel lighter with it on.',
     icon: 'item-swift-charm',
     bonus: { moveSpeed: 0.1 },
-    tint: 0xf0d264,
   },
 
   // --- Chest kit: one pair per tier, identical value, locked to the class it suits ------------
@@ -345,7 +318,6 @@ export const ITEMS = defineItems({
     description: 'Hard to pull out again.',
     icon: 'item-barbed-arrowheads',
     bonus: { attack: 2 },
-    tint: 0x9a9088,
   },
   'ember-sigil': {
     kind: 'equipment',
@@ -355,7 +327,6 @@ export const ITEMS = defineItems({
     description: 'Warm, even through a glove.',
     icon: 'item-ember-sigil',
     bonus: { attack: 2 },
-    tint: 0xff7a2a,
   },
   'sinew-string': {
     kind: 'equipment',
@@ -365,7 +336,6 @@ export const ITEMS = defineItems({
     description: 'Strung so tight it hums.',
     icon: 'item-sinew-string',
     bonus: { critChance: 0.05 },
-    tint: 0xf4edcf,
   },
   'channelling-rune': {
     kind: 'equipment',
@@ -375,7 +345,6 @@ export const ITEMS = defineItems({
     description: 'It lights up just before a spell does.',
     icon: 'item-channelling-rune',
     bonus: { critChance: 0.05 },
-    tint: 0x9fe8ff,
   },
   'root-fletching': {
     kind: 'equipment',
@@ -385,7 +354,6 @@ export const ITEMS = defineItems({
     description: 'Cut from a root that was still lit.',
     icon: 'item-root-fletching',
     bonus: { attack: 1, maxResource: 6 },
-    tint: 0x55903e,
   },
   'whisper-lens': {
     kind: 'equipment',
@@ -395,7 +363,6 @@ export const ITEMS = defineItems({
     description: 'The dark looks thinner through it.',
     icon: 'item-whisper-lens',
     bonus: { attack: 1, maxResource: 6 },
-    tint: 0x6ebec9,
   },
 
   // --- What the mobs drop. The same for both classes: proof, not kit --------------------------
@@ -404,42 +371,36 @@ export const ITEMS = defineItems({
     name: 'Wolf Fang',
     description: 'Tobin buys these.',
     icon: 'item-wolf-fang',
-    tint: 0xf4edcf,
   },
   'slime-core': {
     kind: 'material',
     name: 'Slime Core',
     description: 'Still warm. Rowan and Elin both use them.',
     icon: 'item-slime-core',
-    tint: 0x55903e,
   },
   'ash-claw': {
     kind: 'material',
     name: 'Ash-Caked Claw',
     description: 'Grey all the way through.',
     icon: 'item-ash-claw',
-    tint: 0xc2bcce,
   },
   'thresher-tusk': {
     kind: 'material',
     name: 'Thresher Tusk',
     description: 'As long as your forearm.',
     icon: 'item-thresher-tusk',
-    tint: 0xe8dcc0,
   },
   'root-heart': {
     kind: 'material',
     name: 'Root Heart',
     description: 'Out of a rootling. It’s still ticking.',
     icon: 'item-root-heart',
-    tint: 0x60ffdb,
   },
   'lumen-shard': {
     kind: 'material',
     name: 'Lumen Shard',
     description: 'A piece of a crystal that went out.',
     icon: 'item-lumen-shard',
-    tint: 0xe8c46a,
   },
 
   // --- Elin's shelf. Gathered or brewed, and gone once used -----------------------------------
@@ -449,7 +410,6 @@ export const ITEMS = defineItems({
     description: 'Tastes like cold water. Clears the head.',
     icon: 'item-moonleaf',
     effect: { restores: 0.5 },
-    tint: 0xb9d4e0,
   },
   bitterroot: {
     kind: 'remedy',
@@ -457,7 +417,6 @@ export const ITEMS = defineItems({
     description: 'Tastes horrible. Dulls the pain for a while.',
     icon: 'item-bitterroot',
     effect: { tonic: { bonus: { defense: 4 }, seconds: 90 } },
-    tint: 0x9a6a3c,
   },
   'slime-elixir': {
     kind: 'remedy',
@@ -465,7 +424,6 @@ export const ITEMS = defineItems({
     description: 'Elin’s recipe. Mostly slime.',
     icon: 'item-slime-elixir',
     effect: { tonic: { bonus: { attack: 3 }, seconds: 90 } },
-    tint: 0x7fb04a,
   },
 
   // --- Story. Kept, not spent -----------------------------------------------------------------
@@ -474,28 +432,24 @@ export const ITEMS = defineItems({
     name: 'Severed Root',
     description: 'Split from the inside. There isn’t a mark on the bark.',
     icon: 'item-root-shard',
-    tint: 0xc15cff,
   },
   'old-contract': {
     kind: 'key',
     name: 'Fifty-Year-Old Contract',
     description: 'Five slimes, east road. Signed by somebody else.',
     icon: 'item-old-contract',
-    tint: 0xe0cfa0,
   },
   'cup-rubbing': {
     kind: 'key',
     name: 'Rubbing of the Stone',
     description: 'Someone with their hands held out, and light running over the edges.',
     icon: 'item-cup-rubbing',
-    tint: 0xc9bfa4,
   },
   'grey-thread': {
     kind: 'key',
     name: 'Grey Thread',
     description: 'Good wool. Nobody in Willowbrook wears grey.',
     icon: 'item-grey-thread',
-    tint: 0x9a9088,
   },
 });
 

@@ -1,10 +1,11 @@
 import { arcHeight, rushLength } from '../../systems/combatMotion';
 import Phaser from 'phaser';
-import { SoundKey } from '../../assets';
+import { SoundKey, TextureKey } from '../../assets';
 import { MIRE_HEART, type MireHeartDef } from '../../data/enemies';
 import { settleBody } from '../../utils/body';
 import { normalize, type Vec2 } from '../../utils/vector';
 import { Boss } from './Boss';
+import { playEffect } from '../effects';
 import { paint, shadow } from '../pixelShapes';
 import { telegraphCircle, telegraphLine } from './telegraph';
 
@@ -243,7 +244,8 @@ export class MireHeart extends Boss<MireHeartDef> {
     this.setFrame(Frame.Squash);
     this.hooks?.shake(220, 0.008);
     this.hooks?.sound(SoundKey.Slam, 0.5);
-    this.hooks?.burst(this.x, this.y + 16, SLAM_TINTS, 16);
+    playEffect(this.scene, TextureKey.SlamDust, this.x, this.y + FOOT_DROP, this.depth + 1);
+    this.hooks?.burst(this.x, this.y + 16, SLAM_TINTS, 10);
     this.setMode('recover', time, STUN_MS);
   }
 
@@ -306,7 +308,19 @@ export class MireHeart extends Boss<MireHeartDef> {
     this.setFrame(Frame.Squash);
     const { x, y } = this.slamTarget;
     this.hooks?.damageArea(x, y, this.def.slamRadius, this.def.slamDamage);
-    this.hooks?.burst(x, y, SLAM_TINTS, 24);
+    // Behind the Heart, so the dust rolls out from under it.
+    playEffect(this.scene, TextureKey.SlamDust, x, y, this.depth - 1);
+    for (let i = 0; i < 6; i++) {
+      const angle = ((i + 0.5) / 6) * Math.PI * 2;
+      const reach = this.def.slamRadius * 0.9;
+      playEffect(
+        this.scene,
+        TextureKey.Dust,
+        x + Math.cos(angle) * reach,
+        y + Math.sin(angle) * reach * 0.7,
+      );
+    }
+    this.hooks?.burst(x, y, SLAM_TINTS, 14);
     this.hooks?.sound(SoundKey.Slam, 0.6);
     this.hooks?.shake(220, 0.012);
     this.startRecover(time);
