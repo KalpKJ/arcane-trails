@@ -1,4 +1,5 @@
-import { chevron } from './telegraph';
+import { paint } from '../pixelShapes';
+import { lane, wedge } from './telegraph';
 import Phaser from 'phaser';
 import { SoundKey, TextureKey } from '../../assets';
 import { ASHEN_HOWL, type AshenHowlDef } from '../../data/enemies';
@@ -18,6 +19,8 @@ type Attack = 'claw' | 'howl' | 'hunt';
 type Mode = 'dormant' | 'stalk' | 'windup' | 'strike' | 'recover';
 const PINK = 0xff76cc,
   ICE = 0x94f2ff;
+/** How far the pack runs, centred on where the player stood. */
+const PACK_RUN = 360;
 const order: Attack[] = ['hunt', 'claw', 'howl'];
 
 /** Each attack locks its aim when the tell begins. The same geometry draws it and resolves hits. */
@@ -29,7 +32,8 @@ export class AshenHowl extends Boss<AshenHowlDef> {
   private preparedAt = 0;
   private aim = 0;
   private origin: Vec2 = { x: 0, y: 0 };
-  private lanes: { sprite: Phaser.GameObjects.Image; y: number; direction: number }[] = [];
+  /** The first of each lane's sprites is the wolf. The rest are its afterimages. */
+  private lanes: { sprites: Phaser.GameObjects.Image[]; y: number; direction: number }[] = [];
   private effects: Phaser.GameObjects.Graphics;
   private previous = 0;
   private hit = false;
@@ -93,7 +97,7 @@ export class AshenHowl extends Boss<AshenHowlDef> {
     this.effects.clear();
     if (this.mode === 'windup' && time >= this.until) {
       this.mode = 'strike';
-      this.clearTint().setFrame(this.attack === 'claw' ? 3 : 1);
+      this.setFrame(this.attack === 'claw' ? 3 : 1);
       this.hooks?.sound(this.attack === 'howl' ? SoundKey.BossRoar : SoundKey.Dodge, 0.5);
     }
     const elapsed = Math.max(0, time - this.until) / 1000;
@@ -104,61 +108,10 @@ export class AshenHowl extends Boss<AshenHowlDef> {
       0,
       1,
     );
-    if (!striking) {
-      const colour = this.attack === 'howl' ? ICE : PINK;
-      this.effects
-        .lineStyle(2, 0x301434, 0.95)
-        .strokeCircle(this.x, this.body.center.y, 28)
-        .lineStyle(2, progress > 0.8 ? 0xffeda4 : colour)
-        .beginPath()
-        .arc(
-          this.x,
-          this.body.center.y,
-          28,
-          -Math.PI / 2,
-          -Math.PI / 2 + Math.PI * 2 * progress,
-          false,
-        )
-        .strokePath();
-    }
     if (this.attack === 'claw') {
       const r = this.def.clawReach;
-      const start = this.aim - CLAW_ARC,
-        end = this.aim + CLAW_ARC;
-      this.effects
-        .fillStyle(PINK, striking ? 0.36 : 0.17)
-        .beginPath()
-        .moveTo(x, y)
-        .arc(x, y, r, start, end, false)
-        .closePath()
-        .fillPath();
-      for (const a of [start, end]) {
-        this.effects
-          .lineStyle(1, 0xffc2e0)
-          .lineBetween(x, y, x + r * Math.cos(a), y + r * Math.sin(a));
-      }
-      if (!striking) {
-        this.effects
-          .lineStyle(2, progress > 0.8 ? 0xffefa2 : PINK)
-          .beginPath()
-          .arc(x, y, r * progress, start, end, false)
-          .strokePath();
-      }
-      const sweep = Phaser.Math.Clamp(elapsed / 0.135, 0, 1);
-      for (const radius of striking ? [r, r - 8, r - 16] : [r]) {
-        this.effects
-          .lineStyle(striking ? 3 : 1, striking ? 0xffdef7 : PINK)
-          .beginPath()
-          .arc(
-            x,
-            y,
-            radius,
-            start,
-            striking ? start + (end - start) * (0.22 + 0.78 * sweep) : end,
-            false,
-          )
-          .strokePath();
-      }
+      if (striking) this.drawClaws(Phaser.Math.Clamp(elapsed / 0.135, 0, 1));
+      else wedge(this.effects, x, y, r, this.aim, CLAW_ARC, progress, PINK);
       if (
         striking &&
         !this.hit &&
@@ -171,45 +124,7 @@ export class AshenHowl extends Boss<AshenHowlDef> {
       // A single moving wave. The open wedge points away from the original target.
       const safe = this.aim + Math.PI * 0.45;
       const radius = 18 + elapsed * WAVE_SPEED;
-      // A gold arrow points through the opening, never into the advancing wave.
-      const reach = striking ? Math.max(140, radius + 8) : 140;
-      this.effects
-        .fillStyle(0x80ffd3, 0.13)
-        .beginPath()
-        .moveTo(x, y)
-        .arc(x, y, reach, safe - HOWL_GAP, safe + HOWL_GAP, false)
-        .closePath()
-        .fillPath();
-      for (const d of [49, 62]) {
-        const tip = d + progress * 10;
-        for (const side of [-1, 1]) {
-          const a = safe + side * 0.15;
-          this.effects
-            .lineStyle(2, 0xffefa6)
-            .lineBetween(
-              x + Math.cos(a) * (tip - 7),
-              y + Math.sin(a) * (tip - 7),
-              x + Math.cos(safe) * tip,
-              y + Math.sin(safe) * tip,
-            );
-        }
-      }
-      const start = safe + HOWL_GAP,
-        end = safe + 2 * Math.PI - HOWL_GAP;
-      this.effects
-        .lineStyle(5, ICE, 0.28)
-        .beginPath()
-        .arc(x, y, radius, start, end, false)
-        .strokePath();
-      this.effects
-        .lineStyle(1.5, ICE)
-        .beginPath()
-        .arc(x, y, radius, start, end, false)
-        .strokePath();
-      for (const a of [start, end])
-        this.effects
-          .lineStyle(1, ICE, 0.6)
-          .lineBetween(x, y, x + Math.cos(a) * reach, y + Math.sin(a) * reach);
+      this.drawWave(safe, striking ? radius : 18 + 44 * (1 - progress), progress, striking);
       if (
         striking &&
         !this.hit &&
@@ -221,58 +136,82 @@ export class AshenHowl extends Boss<AshenHowlDef> {
       if (radius > 236) this.rest(time);
     } else {
       // Alternating spectral wolves run along parallel paths. They pass through trees.
-      const travel = Math.min(360, elapsed * PACK_SPEED);
-      for (const lane of this.lanes) {
-        const left = x - 180;
+      const travel = Math.min(PACK_RUN, elapsed * PACK_SPEED);
+      for (const { sprites, y: laneY, direction } of this.lanes) {
+        const start = x - (direction * PACK_RUN) / 2;
+        const head = start + direction * travel;
         if (!striking) {
-          this.effects
-            .fillStyle(PINK, 0.18)
-            .fillRect(left, lane.y - LANE_WIDTH / 2, 360, LANE_WIDTH);
-          const edge = progress > 0.8 ? 0xffeda4 : PINK;
-          for (const offset of [-LANE_WIDTH / 2, LANE_WIDTH / 2]) {
-            this.effects
-              .lineStyle(1, edge, 0.94)
-              .lineBetween(left, lane.y + offset, left + 360, lane.y + offset);
-          }
-          for (let u = 16; u < 350; u += 36) {
-            chevron(
-              this.effects,
-              left + u + lane.direction * progress * 10,
-              lane.y,
-              lane.direction,
-              4,
-              edge,
-            );
-          }
+          const angle = direction > 0 ? 0 : Math.PI;
+          lane(this.effects, start, laneY, angle, PACK_RUN, LANE_WIDTH, progress, PINK);
         }
-        const start = x - lane.direction * 180;
-        const head = start + lane.direction * travel;
-        if (striking) {
-          for (const offset of [-4, 0, 4]) {
-            this.effects
-              .lineStyle(2, PINK, 0.65)
-              .lineBetween(head - lane.direction * 25, lane.y + offset, head, lane.y + offset);
-          }
-        }
-        lane.sprite
-          .setPosition(head, lane.y - 8)
-          .setFrame(striking ? Math.floor(time / 90) % 2 : 2)
-          .setAlpha(striking ? 0.93 : 0.55);
+        sprites.forEach((sprite, i) =>
+          sprite
+            .setPosition(Math.round(head - direction * i * 13), laneY - 8)
+            .setFrame(striking ? Math.floor(time / 90 + i) % 2 : 2)
+            .setVisible(striking || i === 0),
+        );
         if (
           striking &&
           !this.hit &&
-          Math.abs(target.y - lane.y) <= LANE_WIDTH / 2 &&
-          crossed(start + lane.direction * this.previous, head, target.x, 12)
+          Math.abs(target.y - laneY) <= LANE_WIDTH / 2 &&
+          crossed(start + direction * this.previous, head, target.x, 12)
         )
-          this.damage(target, this.def.packDamage, {
-            x: target.x - lane.direction * 20,
-            y: target.y,
-          });
+          this.damage(target, this.def.packDamage, { x: target.x - direction * 20, y: target.y });
       }
       this.previous = travel;
-      if (travel >= 360) this.rest(time);
+      if (travel >= PACK_RUN) this.rest(time);
     }
   }
+
+  /** Three claws racing round the wedge, each thinning out behind its tip. */
+  private drawClaws(sweep: number) {
+    const { x, y } = this.origin;
+    const r = this.def.clawReach;
+    const lead = 0.22 + 0.78 * sweep;
+    const cut = { colour: 0xfff4fb, alpha: 1 },
+      glow = { colour: PINK, alpha: 0.75 };
+    paint(this.effects, x, y, r, r, (dx, dy) => {
+      const angle = Phaser.Math.Angle.Wrap(Math.atan2(dy, dx) - this.aim);
+      const behind = lead - (angle + CLAW_ARC) / (2 * CLAW_ARC);
+      if (behind < 0 || behind > 0.75 || Math.abs(angle) > CLAW_ARC) return null;
+      const d = Math.hypot(dx, dy);
+      const off = Math.min(...[3, 13, 23].map((inset) => Math.abs(d - (r - inset))));
+      const thick = 3 * (1 - behind / 0.75);
+      return off < thick * 0.5 ? cut : off < thick ? glow : null;
+    });
+  }
+
+  /** The wave itself, and the opening in it with gold arrows pointing through. */
+  private drawWave(safe: number, radius: number, progress: number, striking: boolean) {
+    const { x, y } = this.origin;
+    const cos = Math.cos(safe),
+      sin = Math.sin(safe);
+    const reach = Math.max(140, radius + 8);
+    const crest = { colour: 0xf0fdff, alpha: 1 },
+      body = { colour: ICE, alpha: 0.7 },
+      wake = { colour: ICE, alpha: 0.24 },
+      open = { colour: 0x80ffd3, alpha: 0.15 },
+      edge = { colour: 0x80ffd3, alpha: 0.5 },
+      arrow = { colour: 0xffefa6, alpha: 1 };
+    paint(this.effects, x, y, reach, reach, (dx, dy) => {
+      const d = Math.hypot(dx, dy);
+      const ahead = dx * cos + dy * sin;
+      const side = Math.abs(dy * cos - dx * sin);
+      const inside = ahead * Math.sin(HOWL_GAP) - side * Math.cos(HOWL_GAP);
+      if (inside >= 0) {
+        if (d > reach) return null;
+        const step = ahead + side - progress * 10;
+        if (side < 7 && step > 44 && step < 88 && (step - 44) % 16 < 2.4) return arrow;
+        return inside < 1 ? edge : open;
+      }
+      const behind = radius - d;
+      // Drawing breath: a faint ring closing in, which cannot hurt anyone yet.
+      if (!striking) return behind >= 0 && behind < 2 ? body : null;
+      if (behind < 0 || behind > 13) return null;
+      return behind < 1.5 ? crest : behind < 5 ? body : wake;
+    });
+  }
+
   private damage(target: Vec2, power: number, source: Vec2 = this.origin) {
     this.hit = true;
     this.hooks?.damageArea(target.x, target.y, 1, power, source);
@@ -289,19 +228,21 @@ export class AshenHowl extends Boss<AshenHowlDef> {
     this.previous = 0;
     this.aim = Math.atan2(target.y - this.body.center.y, target.x - this.x);
     this.origin = { x: this.x, y: this.body.center.y };
-    this.setTint(this.attack === 'howl' ? ICE : PINK).setFrame(2);
+    this.setFrame(2);
     if (this.attack === 'hunt') {
       this.origin = { ...target };
       const count = this.phase === 2 ? 2 : 1;
       for (let i = -count; i <= count; i++) {
         const direction = i % 2 ? -1 : 1;
-        const sprite = this.scene.add
-          .image(target.x - direction * 180, target.y + i * 48 - 8, TextureKey.Wolf, 2)
-          .setAlpha(0.55)
-          .setTint(0xef80ff)
-          .setFlipX(direction < 0)
-          .setDepth(510);
-        this.lanes.push({ sprite, y: target.y + i * 48, direction });
+        const sprites = [0.92, 0.4, 0.18].map((alpha) =>
+          this.scene.add
+            .image(target.x - (direction * PACK_RUN) / 2, target.y + i * 48 - 8, TextureKey.Wolf, 2)
+            .setAlpha(alpha)
+            .setTint(0xef80ff)
+            .setFlipX(direction < 0)
+            .setDepth(510 - alpha),
+        );
+        this.lanes.push({ sprites, y: target.y + i * 48, direction });
       }
     }
   }
@@ -314,8 +255,7 @@ export class AshenHowl extends Boss<AshenHowlDef> {
   }
   private clean() {
     this.effects.clear();
-    this.clearTint();
-    for (const lane of this.lanes) lane.sprite.destroy();
+    for (const { sprites } of this.lanes) for (const sprite of sprites) sprite.destroy();
     this.lanes = [];
   }
   override destroy(fromScene?: boolean) {

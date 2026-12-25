@@ -5,7 +5,7 @@ import { MIRE_HEART, type MireHeartDef } from '../../data/enemies';
 import { settleBody } from '../../utils/body';
 import { normalize, type Vec2 } from '../../utils/vector';
 import { Boss } from './Boss';
-import { shadow } from '../pixelShapes';
+import { paint, shadow } from '../pixelShapes';
 import { telegraphCircle, telegraphLine } from './telegraph';
 
 type Mode =
@@ -34,6 +34,11 @@ const STUN_MS = 1800;
 /** The second charge of a pair is aimed faster than the first. */
 const FOLLOW_UP = 0.65;
 const SPORE_SPREAD = 56;
+const SPORE = {
+  shell: { colour: 0x441d57, alpha: 1 },
+  pulp: { colour: 0xdc82fb, alpha: 1 },
+  glint: { colour: 0xfff8ce, alpha: 1 },
+};
 const SPORE_TINTS = [0xc15cff, 0x7a4a8a, 0xd4f5b0];
 const SLAM_TINTS = [0x3d5a3a, 0x7fa070, 0x221e28];
 
@@ -272,13 +277,15 @@ export class MireHeart extends Boss<MireHeartDef> {
     for (const target of this.sporeTargets) {
       const x = Phaser.Math.Linear(this.x, target.x, p);
       const y = Phaser.Math.Linear(this.y - 15, target.y, p) - arcHeight(p);
-      this.effects
-        .fillStyle(0x441d57)
-        .fillCircle(x, y, 5)
-        .fillStyle(0xdc82fb)
-        .fillCircle(x, y, 3)
-        .fillStyle(0xfff8ce)
-        .fillRect(Math.round(x) - 2, Math.round(y) - 2, 2, 2);
+      paint(this.effects, x, y, 5, 5, (dx, dy) => {
+        const d = Math.hypot(dx, dy);
+        if (d > 5) return null;
+        return d > 3.6
+          ? SPORE.shell
+          : Math.hypot(dx + 1.5, dy + 1.5) < 1.5
+            ? SPORE.glint
+            : SPORE.pulp;
+      });
     }
   }
 

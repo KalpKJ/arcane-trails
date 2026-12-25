@@ -26,7 +26,11 @@ export function paint(
   const { left, right, top, bottom } = g.scene.cameras.main.worldView;
   const from = Math.max(-w, Math.floor(left) - x0);
   const to = Math.min(w, Math.ceil(right) - x0);
-  for (let dy = Math.max(-h, Math.floor(top) - y0); dy < Math.min(h, Math.ceil(bottom) - y0); dy++) {
+  for (
+    let dy = Math.max(-h, Math.floor(top) - y0);
+    dy < Math.min(h, Math.ceil(bottom) - y0);
+    dy++
+  ) {
     let ink: Ink | null = null;
     let start = from;
     for (let dx = from; dx <= to; dx++) {
