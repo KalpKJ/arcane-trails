@@ -109,6 +109,7 @@ export class BootScene extends Phaser.Scene {
     for (const name of SLOT_ICON_ART) {
       this.load.image(`icon-${name}`, `assets/sprites/items/${name}-small.png`);
     }
+    this.load.image('item-potion', 'assets/sprites/items/potion.png');
     for (const id of ['root-living', 'root-living-light', 'root-cut', 'root-spent', 'root-dead'])
       this.load.image(id, 'assets/sprites/' + id + '.png');
     this.load.atlas(

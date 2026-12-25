@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { SoundKey, TextureKey } from '../assets';
+import { SoundKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import {
   describeBonus,
@@ -278,18 +278,14 @@ export class ShopScene extends Phaser.Scene {
     this.content.add(hitArea);
 
     if (row.id === 'potion') {
-      this.content.add(this.add.image(LEFT + 5, y + 4, TextureKey.Potion).setDisplaySize(13, 13));
       const carried = this.player.inventory.potions;
-      this.text(LEFT + 14, y, `Health Potion (${carried}/${MAX_POTIONS})`, '#f2ead3');
+      this.text(LEFT + 2, y, `Health Potion (${carried}/${MAX_POTIONS})`, '#f2ead3');
     } else {
       const item = getItem(row.id);
-      this.content.add(
-        this.add.image(LEFT + 5, y + 4, itemIcon(item, 'ground')).setDisplaySize(13, 13),
-      );
       const usable = !isEquipment(item) || this.player.inventory.canEquip(item).ok;
       const count =
         row.left === undefined ? '' : row.left ? `  (${row.left} left)` : '  (sold out)';
-      this.text(LEFT + 14, y, item.name + count, usable && row.left !== 0 ? '#f2ead3' : MUTED);
+      this.text(LEFT + 2, y, item.name + count, usable && row.left !== 0 ? '#f2ead3' : MUTED);
     }
     this.text(LEFT + LIST_WIDTH - 8, y, `${row.price}g`, affordable ? '#ffd75e' : BAD).setOrigin(
       1,
@@ -298,16 +294,19 @@ export class ShopScene extends Phaser.Scene {
   }
 
   private drawDetails(row: Row): void {
-    let y = 32;
+    const heading = (icon: string, name: string) => {
+      this.content.add(this.add.image(RIGHT, 32, icon).setOrigin(0));
+      this.text(RIGHT + 40, 43, name, '#f2ead3');
+    };
+    let y = 74;
     if (row.id === 'potion') {
-      this.text(RIGHT, y, 'Health Potion', '#f2ead3');
-      this.text(RIGHT, y + 14, 'Restores 40% health.', '#d8d0e8');
-      this.text(RIGHT, y + 28, keyFor('potion') + '  Drink', GOOD);
+      heading('item-potion', 'Health Potion');
+      this.text(RIGHT, y, 'Restores 40% health.', '#d8d0e8');
+      this.text(RIGHT, y + 14, keyFor('potion') + '  Drink', GOOD);
       return;
     }
     const item = getItem(row.id);
-    this.text(RIGHT, y, item.name, '#f2ead3');
-    y += 14;
+    heading(itemIcon(item), item.name);
     const description = this.text(RIGHT, y, item.description, '#d8d0e8');
     description.setWordWrapWidth(GAME_WIDTH - RIGHT - 12);
     y += description.height + 6;
