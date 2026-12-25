@@ -1,4 +1,4 @@
-import type Phaser from 'phaser';
+import Phaser from 'phaser';
 import { breeze } from '../../data/willowbrook';
 import type { Npc } from '../../entities/Npc';
 import type { Player } from '../../entities/Player';
@@ -6,6 +6,18 @@ import type { Player } from '../../entities/Player';
 export type Layer = Phaser.Tilemaps.TilemapLayer | Phaser.Tilemaps.TilemapGPULayer;
 /** How far outside the view a plant keeps moving, so none is caught mid-lean at the edge. */
 const MARGIN = 24;
+
+/** Phaser draws every picture on the map, seen or not. These sit out while they are off screen. */
+class Scenery extends Phaser.GameObjects.Image {
+  override willRender(camera: Phaser.Cameras.Scene2D.Camera): boolean {
+    const { left, right, top, bottom } = camera.worldView;
+    // A full size each way covers any origin.
+    const { x, y, displayWidth: w, displayHeight: h } = this;
+    return (
+      x + w > left && x - w < right && y + h > top && y - h < bottom && super.willRender(camera)
+    );
+  }
+}
 
 /**
  * A map with painted ground and moving scenery in place of its tiles. The scene clock owns
@@ -35,7 +47,8 @@ export abstract class LivingMap {
   }
 
   protected image(name: string, x: number, y: number, depth: number) {
-    return this.scene.add.image(x, y, this.art + name, 0).setDepth(depth);
+    const image = new Scenery(this.scene, x, y, this.art + name, 0).setDepth(depth);
+    return this.scene.add.existing(image);
   }
 
   protected plant(name: string, x: number, y: number, depth: number) {

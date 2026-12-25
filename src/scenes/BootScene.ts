@@ -3,8 +3,7 @@ import { REDWASH_ART } from '../data/redwash';
 import { hollowStrips } from '../data/hollow';
 import { woodStrips } from '../data/woods';
 import Phaser from 'phaser';
-import { cutKey, SHEETS, STILLS, type Sheet } from './prologue/art';
-import { PROLOGUE_AUDIO, DISPLAY_FONT, UI_FONT, SoundKey, TextureKey } from '../assets';
+import { DISPLAY_FONT, UI_FONT, SoundKey, TextureKey } from '../assets';
 import { GRID, UI } from '../data/visuals';
 import { classIdFromUrl } from '../data/classes';
 import { EFFECTS } from '../data/effects';
@@ -83,14 +82,6 @@ export class BootScene extends Phaser.Scene {
     for (const name of REDWASH_ART)
       this.load.image('redwash-' + name, 'assets/redwash/' + name + '.png');
     for (const key of SCENERY) this.load.image(key, 'assets/sprites/' + key + '.png');
-    for (const name of STILLS) this.load.image(cutKey(name), 'assets/cutscene/' + name + '.png');
-    for (const [name, [frameWidth, frameHeight]] of Object.entries(SHEETS))
-      this.load.spritesheet(cutKey(name as Sheet), 'assets/cutscene/' + name + '.png', {
-        frameWidth,
-        frameHeight,
-      });
-    for (const key of Object.values(PROLOGUE_AUDIO))
-      this.load.audio(key, 'assets/audio/' + key + '.mp3');
     for (const id of ['arcanist', 'hunter'])
       this.load.image('class-' + id, 'assets/class/' + id + '.png');
     this.load.image('title-forest', 'assets/title.webp');

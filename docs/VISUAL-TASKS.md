@@ -89,7 +89,8 @@ player gets out of bed and the game begins. Press any key or click twice to
 skip.
 
 - The paintings and animation sheets are in `public/assets/cutscene/`, listed with their frame
-  sizes in `src/scenes/prologue/art.ts`. Landmarks such as the dragon's mouth are in
+  sizes in `src/scenes/prologue/art.ts`. The title screen fetches them in the background.
+  A `-move` sheet holds only the pixels that change over its painting. Landmarks such as the dragon's mouth are in
   `film.ts`, in the frames' own pixels.
 - `timeline.ts` holds the shot times and captions, `film.ts` the shots, `pixels.ts` the
   sparks and light. `src/scenes/CutsceneScene.ts` handles playback, skipping and cleanup.

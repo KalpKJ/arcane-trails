@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { loadOpening } from './prologue/art';
 import { SoundKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { CLASSES, RECRUIT_FLAG } from '../data/classes';
@@ -45,6 +46,8 @@ export class TitleScene extends Phaser.Scene {
     this.selected = 0;
     this.leaving = false;
     this.input.enabled = true;
+    loadOpening(this);
+    this.load.start();
     this.input.setDefaultCursor('default');
     getMusic(this.game).play(TITLE_MUSIC);
 
@@ -202,7 +205,11 @@ export class TitleScene extends Phaser.Scene {
 
   private newGame(): void {
     // The prologue plays once, before the player wakes up.
-    this.leave(() => this.scene.start('Cutscene'));
+    const start = () => this.leave(() => this.scene.start('Cutscene'));
+    if (!this.load.isLoading()) return start();
+    // On a slow connection the opening may still be on its way.
+    this.labels[this.selected].setText('Loading...');
+    this.load.once(Phaser.Loader.Events.COMPLETE, start);
   }
 
   private continue(save: SaveData): void {
