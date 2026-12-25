@@ -33,8 +33,8 @@ export interface DialogueChoice {
 
 /**
  * Set when the player reports back to Mira. Elin is placed in the Hollow until it is set and
- * behind the counter of her shop afterwards, so she walks home instead of standing in a cave saying she is about
- * to. Keyed on the report rather than on finding her, so she is never home before the news is.
+ * behind the counter of her shop afterwards, so she walks home instead of standing in a cave
+ * saying she is about to. Keyed on the report rather than on finding her, so she is never home before the news is.
  */
 export const ELIN_HOME = 'elin-home';
 
@@ -111,10 +111,7 @@ export const NPCS: Record<NpcId, NpcDef> = {
     counter: TABLE,
     dialogue: [
       {
-        lines: [
-          'I stitched that diamond into every rug in Willowbrook.',
-          'You can always find the door if you follow the point.',
-        ],
+        lines: ['That diamond is in every rug I make. The point always faces the door.'],
       },
     ],
   },
@@ -124,10 +121,7 @@ export const NPCS: Record<NpcId, NpcDef> = {
     texture: TextureKey.NpcAssistant,
     dialogue: [
       {
-        lines: [
-          'Tobin keeps the potions on the counter. I keep the empties.',
-          'I’m saving up enough to make a wind chime.',
-        ],
+        lines: ['Tobin lets me keep the empty bottles. I’m making a wind chime.'],
       },
     ],
   },
@@ -140,58 +134,51 @@ export const NPCS: Record<NpcId, NpcDef> = {
       {
         when: { quest: 'the-red-road', status: 'complete' },
         lines: [
-          'I am reading about water. It is slower than walking, and I am out of practice at both.',
-          'Leave the Steps alone until I have it worked out. I mean that kindly.',
+          'I am still reading about that water. Leave the stairs alone until I find a way down.',
         ],
       },
       {
         when: { quest: 'the-red-road', status: 'waiting-on-me' },
         lines: [
-          'You went the whole way up. I had stopped thinking anybody would.',
-          'And you found the Steps.',
-          'What is that you are holding? Ah. Give that here a moment.',
-          'It is only old paper. The guild has always needed people. Of course the wording is the same.',
-          'The one it was written for was very good. Better than I was. That is all I am going to say about it.',
-          'Nobody can go down those stairs through that water. When I have found out how, you will be the first to know.',
-          'These were made for that road. Somebody should wear them.',
+          'You followed it all the way to the Steps. Good work.',
+          'What is that paper? Let me see it.',
+          'An old contract. The guild has always worded them the same way.',
+          'The recruit who signed it was very good. Better than I was. I would rather leave it there.',
+          'Nobody can go down those stairs through the water. I will look for a way.',
+          'These were made for that road. Take them.',
         ],
       },
       {
         when: { quest: 'the-red-road', status: 'active' },
         lines: [
-          'North, past what is left of the roots. Look at anything we left behind, then follow the road to its end.',
-          'Keep off the red ground where you can. It holds on. And if something is asleep out there, let it sleep.',
+          'Go north through the dead glade and follow the road to its end. Look at anything the guild left behind.',
+          'The red silt will slow you down. If something is asleep in it, do not wake it.',
         ],
       },
       {
         when: { quest: 'the-ashen-glade', status: 'complete' },
         actions: [{ type: 'startQuest', quest: 'the-red-road' }],
         lines: [
-          'Sit down. You are shaking and pretending you are not.',
-          'A man in grey broke one of the great roots, and a whole wood died in the time it took him to vanish.',
-          'I have no name to give you. I wish I had. But there is only one road out of that glade, and it goes north.',
-          'It is not Willowbrook up there. It is the Drowned Steps, and nobody from the guild has walked it in fifty years.',
-          'The guild had a road through it, across a place called the Redwash. My own teacher had it closed.',
-          'See what is left up there, and what a man like that wanted with it. Then come back and tell me. All of it.',
+          'Sit down a moment. You are shaking.',
+          'A man in grey broke one of the great roots, and the whole glade died with it. I have no name to give you.',
+          'There is one road out of there. It goes north to the Drowned Steps, and nobody from the guild has walked it in fifty years.',
+          'It crosses a place called the Redwash. My teacher had it closed.',
+          'Find out what that man wanted up there, then come and tell me.',
         ],
       },
       {
         when: { quest: 'the-ashen-glade', status: 'waiting-on-me' },
         lines: [
-          'You are back. And the glade?',
-          'Grey. All of it, in an afternoon.',
-          { npc: 'woodsman', text: 'I told you. I told you something was wrong up there.' },
-          'You did, Bram. Go and sit down.',
-          'The roots bled into a dead wolf and it stood up again? Whoever broke them knew what he was doing.',
-          'Take this. You have earned better than my thanks, and I have little else to give.',
+          'You are covered in ash. How much of the glade is gone?',
+          { npc: 'woodsman', text: 'I told you something was wrong up there.' },
+          'You did, Bram.',
+          'All of it, then. And a dead wolf got up and fought you. Whoever broke that root knew what he was doing.',
+          'Take this. You have earned it.',
         ],
       },
       {
         when: { quest: 'the-ashen-glade', status: 'active' },
-        lines: [
-          'Up the trail behind the cottages. Bram will not stop you now.',
-          'Whatever is happening up there, I want it seen before it is finished.',
-        ],
+        lines: ['Take the trail behind the cottages. Bram will let you through now.'],
       },
       {
         // Reached only once Into the Hollow is done: Bram's news is what starts the next job.
@@ -201,54 +188,47 @@ export const NPCS: Record<NpcId, NpcDef> = {
           { type: 'startQuest', quest: 'the-ashen-glade' },
         ],
         lines: [
-          'Elin is safe and the Mire Heart is dead. You have done the guild proud.',
+          'Elin is safe and the Mire Heart is dead. Well done.',
           {
             npc: 'woodsman',
-            text: 'Rowan! Two blasts up by the glade. The ground shook right under my boots.',
+            text: 'Rowan! Two blasts, up by the glade. The ground shook under my boots.',
           },
-          'Bram, take a breath. Did you see anyone?',
+          'Slow down, Bram. Did you see anyone?',
           {
             npc: 'woodsman',
-            text: 'A grey hood, beyond the trees. Then a flash where the big roots break through the soil.',
+            text: 'Someone in a grey hood, past the trees. Then a flash, right where the big roots come up.',
           },
-          'Stay here, Bram. You know the trail behind the cottages, recruit. Find out what happened.',
+          'Stay here, Bram. Recruit, take the trail behind the cottages and find out what happened.',
         ],
       },
       {
         when: { quest: 'slime-bounty', status: 'waiting-on-me' },
         lines: [
-          'Five cores, and you walked back with them. That is more than the last one managed.',
-          'The guild buys these. Six gold apiece, and no, I will not say what we do with them.',
-          'That is the test passed. So there is something else the guild owes you.',
-          'Hold still. This is older than the guild, and it does not like being hurried.',
-          'There. That is yours now. It will not come off, so spend it well.',
+          'Five cores. Good. The guild pays six gold apiece.',
+          'That is the test passed, so I have something for you. Hold still. This is older than the guild.',
+          'There. It is yours now, and it does not come off.',
         ],
       },
       {
         when: { quest: 'slime-bounty', status: 'active' },
         lines: [
-          'East road is yours now - I have posted you for it.',
-          'The slimes are thickest in the Whispering Woods. Keep moving and they cannot land on you.',
-          'Bring me the cores. Anyone can say they killed five.',
+          'The slimes are in the Whispering Woods, out along the east road.',
+          'Keep moving and they cannot land on you. Bring me five cores.',
         ],
       },
       {
         when: { quest: 'slime-bounty', status: 'not-started' },
         flag: RECRUIT_FLAG,
         lines: [
-          'There you are. Up before noon, and dressed. I am choosing to be encouraged.',
-          'You know what this guild does. We tend the lights along the trails, where the old roots come up.',
-          'They have been going out. One a month, then one a week. The woods get braver every time.',
-          'I have taught you the basics of a fair few weapons by now. I need another pair of hands, and I trust yours.',
-          'So I will ask it properly. Are you ready to register as an adventurer?',
+          'Good, you are up. And dressed.',
+          'The guild tends the lights along the trails, and they are going out. It was one a month. Now it is one a week.',
+          'Each time one goes, the woods get more dangerous.',
+          'I have taught you what I can, and I need the help. Are you ready to register as an adventurer?',
         ],
         choice: {
-          accept: 'I am ready',
+          accept: 'I’m ready',
           decline: 'Not yet',
-          declined: [
-            'Good. The ones who say yes before I have finished asking never last.',
-            'I will be here. I am always here.',
-          ],
+          declined: ['Take your time. I will be here.'],
         },
         actions: [{ type: 'chooseClass' }],
       },
@@ -256,19 +236,14 @@ export const NPCS: Record<NpcId, NpcDef> = {
         // Opens by itself as the player comes back from choosing.
         when: { quest: 'slime-bounty', status: 'not-started' },
         lines: [
-          'That one. Yes. It sat right in your hands from the first week.',
-          'Now, a test. Everyone gets one, so do not take it to heart.',
-          'Slimes have come up onto the east road, out of the Whispering Woods.',
-          'Put down five and bring me back their cores as proof. I will buy them off you.',
-          'I would walk it myself. These legs stopped agreeing to that a long while back.',
+          'I thought you would choose that one.',
+          'Everyone starts with the same test. Slimes have come out of the Whispering Woods onto the east road.',
+          'Put down five, and bring back their cores as proof.',
         ],
         actions: [{ type: 'startQuest', quest: 'slime-bounty' }],
       },
       {
-        lines: [
-          'The woods have been restless since the old lights in the ruins went dark.',
-          "Mira by the plaza could use help, if you haven't spoken to her yet.",
-        ],
+        lines: ['Mira could use your help. Go and see her.'],
       },
     ],
   },
@@ -281,53 +256,46 @@ export const NPCS: Record<NpcId, NpcDef> = {
         when: { quest: 'into-the-hollow', status: 'waiting-on-me' },
         actions: [{ type: 'setFlag', flag: ELIN_HOME }],
         lines: [
-          "Elin is alive? Oh, thank the stars. She'll be home by nightfall, she always is.",
-          'She asked you to have this? Then it is yours. Willowbrook owes you a great deal.',
-          'Rowan is waiting in the guild hall. Tell him what you found beneath the woods.',
+          'Elin’s alive? Oh, thank goodness.',
+          'She left this with me, for whoever found her. It’s yours.',
+          'Rowan’s asking for you, up at the hall.',
         ],
       },
       {
         when: { quest: 'into-the-hollow', status: 'active' },
         lines: [
-          'The cave below the camp... Elin wrote about it. "The Hollow sleeps in darkness."',
-          'If it is dark in there, look for a way to bring light with you.',
+          'Elin’s notes say the Hollow is pitch dark. Look for something down there that gives you light.',
         ],
       },
       {
         when: { quest: 'missing-herbalist', status: 'waiting-on-me' },
         lines: [
-          "Wolves, at the camp? And Elin's satchel left behind...",
-          "She wouldn't leave her herbs unless she had to run. She must have gone deeper in.",
-          "Thank you for going. Take this, it's the best thing we have. Elin would want it used.",
+          'Wolves? At her camp?',
+          'And she left her satchel behind. She must have run.',
+          'Thank you for going. Take this, it’s the best thing we have.',
         ],
       },
       {
         when: { quest: 'missing-herbalist', status: 'active' },
-        lines: ["Elin's camp is in the south-east of Whispering Woods. Please hurry."],
+        lines: ['Her camp is in the south-east of the Whispering Woods. Please hurry.'],
       },
       {
         // Before the trial is done she has nothing to give out. Without these two the player can
         // take her contract first, which shuts the Woods behind the trial they never accepted and
         // deadlocks the game: one contract at a time, and the only way in needs the other one.
         when: { quest: 'slime-bounty', status: 'not-started' },
-        lines: [
-          "You want Rowan, up at the hall - he's the one who signs people on.",
-          'I only keep the ledgers. And I would not know where to send you yet.',
-        ],
+        lines: ['You want Rowan, up at the hall. He signs people on.'],
       },
       {
         when: { quest: 'slime-bounty', status: 'active' },
-        lines: [
-          'Rowan has you on the road, I hear. Finish that first.',
-          'What I need asking is not a job for someone the guild has not signed.',
-        ],
+        lines: ['Rowan’s already given you a job. Come and see me when it’s done.'],
       },
       {
         when: { quest: 'missing-herbalist', status: 'not-started' },
         lines: [
-          "You're guild now. Then please, I need help, and I have been waiting to ask.",
-          'Elin keeps the herb shop. She went into Whispering Woods for moonleaf three days ago.',
-          "She hasn't come back. Her camp is in the south-east of the woods. Could you look?",
+          'You’re guild now, aren’t you? I need your help.',
+          'Elin from the herb shop went into the Whispering Woods for moonleaf. That was three days ago.',
+          'Her camp is in the south-east of the woods. Could you look?',
         ],
         actions: [{ type: 'startQuest', quest: 'missing-herbalist' }],
       },
@@ -335,15 +303,14 @@ export const NPCS: Record<NpcId, NpcDef> = {
         // Reached only after The Missing Herbalist is complete (the entries above catch the rest).
         when: { quest: 'into-the-hollow', status: 'not-started' },
         lines: [
-          "I've been through Elin's notes. She mentions a cave under the camp, a 'hollow'.",
-          'If the wolves chased her anywhere, it was there. Please, bring her home.',
+          'I’ve been through Elin’s notes. There’s a cave under her camp. She calls it the Hollow.',
+          'If the wolves chased her, she’ll have gone in there. Please bring her home.',
         ],
         actions: [{ type: 'startQuest', quest: 'into-the-hollow' }],
       },
       {
         lines: [
-          'Elin is back behind her counter. She says she is fine. She has dusted it four times.',
-          'Go and see her, if you need anything for the road.',
+          'Elin’s back at work. She says she’s fine, but she’s dusted that counter four times.',
         ],
       },
     ],
@@ -358,53 +325,46 @@ export const NPCS: Record<NpcId, NpcDef> = {
       {
         when: { quest: 'into-the-hollow', status: 'waiting-on-me' },
         lines: [
-          "You beat it? The Mire Heart... I've never seen a creature like that.",
-          'It grew up out of that root behind it. The big grey one. That has been dead since before I was born.',
-          'Things go wrong around a dead root. The slimes, the wolves. I think that is all that has been happening to us.',
-          "Something is stirring the land's magic, and it isn't only here.",
-          "Please tell Mira I'm safe. I left something with her for whoever found me.",
+          'You killed it? I’ve never seen anything like that.',
+          'It grew out of the grey root behind it. That root’s been dead since before I was born.',
+          'I think it’s what has been turning the slimes and the wolves.',
+          'Tell Mira I’m safe. I left something with her, for whoever found me.',
         ],
       },
       {
         when: { quest: 'into-the-hollow', status: 'active' },
-        lines: [
-          'Go on, tell Mira. She will have worn a groove in the floor by now.',
-          'I will follow you up. Slowly.',
-        ],
+        lines: ['Go and tell Mira. I’ll follow you up, slowly.'],
       },
       {
         // From here on she is home: in the Hollow the entries above always match.
         when: { quest: 'elins-elixirs', status: 'waiting-on-me' },
         lines: [
-          'Four, and none of them burst. You have careful hands.',
-          'Give me a moment. It has to come off the heat while it is still arguing.',
-          'There. Two for you. Drink one before something large, not after.',
-          'I will keep one back on the shelf from now on.',
+          'Four, and none of them burst. Thank you.',
+          'Two for you. Drink one before a big fight.',
+          'I’ll keep one on the shelf from now on.',
         ],
       },
       {
         when: { quest: 'elins-elixirs', status: 'active' },
-        lines: ['Four slime cores, when you have them. The pot can wait. What can I get you?'],
+        lines: ['Four slime cores, when you have them. What can I get you?'],
         actions: [{ type: 'openShop', shop: 'elin' }],
       },
       {
         when: { quest: 'elins-elixirs', status: 'not-started' },
         lines: [
-          'Oh, it is you. Come in, mind the drying rack. Still here, and only shaking a little.',
-          'It will not sit right with me, what I saw down there. That creature was only feeding.',
-          'So I would like to be useful. There is an elixir I have not brewed in years.',
-          'I need four slime cores for it. Would you bring me some? There is no hurry.',
+          'Oh, it’s you. Come in, and mind the drying rack.',
+          'I’d like to brew you an elixir, but I need four slime cores. Could you bring me some? There’s no hurry.',
         ],
         choice: {
-          accept: 'I will bring them',
+          accept: 'I’ll bring them',
           decline: 'Just browsing',
-          declined: ['Of course. I have not much in, but have a look.'],
+          declined: ['Of course. Have a look.'],
           declineActions: [{ type: 'openShop', shop: 'elin' }],
         },
         actions: [{ type: 'startQuest', quest: 'elins-elixirs' }],
       },
       {
-        lines: ['There is not much on the shelf. I only pick what I can carry. Have a look.'],
+        lines: ['I only sell what I’ve picked, so there isn’t much. Have a look.'],
         actions: [{ type: 'openShop', shop: 'elin' }],
       },
     ],
@@ -418,12 +378,12 @@ export const NPCS: Record<NpcId, NpcDef> = {
       {
         flag: RECRUIT_FLAG,
         lines: [
-          "Tobin's Supplies! Everything an adventurer needs.",
-          'Which you are not, yet. Go and see Rowan, then come back and I will rob you properly.',
+          'Tobin’s Supplies! Everything an adventurer needs.',
+          'Which you’re not, yet. See Rowan first, then I’ll gladly take your money.',
         ],
       },
       {
-        lines: ["Tobin's Supplies! Everything an adventurer needs. Have a look."],
+        lines: ['Tobin’s Supplies! Have a look.'],
         actions: [{ type: 'openShop', shop: 'tobin' }],
       },
     ],
@@ -436,9 +396,9 @@ export const NPCS: Record<NpcId, NpcDef> = {
       {
         when: { quest: 'the-red-road', status: 'complete' },
         lines: [
-          'You have been up the red road. I can smell it on your boots.',
-          'There was a boy who used to go up there, when I was small. Lovely manners. The guild sent him.',
-          'He had a sort of glow to him, by the end. We all said how well he was looking.',
+          'You’ve been up the red road. It’s all over your boots.',
+          'A boy used to go up there when I was small. The guild sent him. Lovely manners.',
+          'He had a glow to him by the end. Everyone said how well he looked.',
         ],
       },
       {
@@ -446,15 +406,14 @@ export const NPCS: Record<NpcId, NpcDef> = {
         // never says why, because she does not know - she has only watched it happen before.
         when: { quest: 'slime-bounty', status: 'complete' },
         lines: [
-          'He gave you something, didn’t he. I can see it on you.',
-          'Tending the lights, he calls it. My mother called it that too.',
-          'Funny word for it. All that tending, and the river still went dark.',
+          'Rowan’s given you something. I can see it on you.',
+          'Tending the lights, he calls it. My mother called it that too, and the river still went dark.',
         ],
       },
       {
         lines: [
-          'When I was a girl, the river glowed blue at night. Pretty as anything.',
-          "It stopped years ago. Nobody remembers why. Odd, isn't it?",
+          'When I was a girl, the river glowed blue at night.',
+          'It stopped years ago. Nobody remembers why.',
         ],
       },
     ],
@@ -466,25 +425,18 @@ export const NPCS: Record<NpcId, NpcDef> = {
     dialogue: [
       {
         when: { quest: 'the-ashen-glade', status: 'complete' },
-        lines: [
-          'Everyone keeps telling me it was not my fault for not going in sooner.',
-          'I would have been in there when it turned. I know that. It does not help much.',
-        ],
+        lines: ['Everyone says it’s not my fault. I keep thinking I should have gone up sooner.'],
       },
       {
         when: { quest: 'the-ashen-glade', status: 'active' },
-        lines: [
-          'You are still here? Go, go.',
-          'I would come with you. I would. I just would not be any use.',
-        ],
+        lines: ['I’d come with you, but I wouldn’t be any use. Go on.'],
       },
       {
         // The blocker. He has a reason and it is a completely ordinary one.
         lines: [
-          'Oh - no. Sorry. Not up there, not today.',
-          'My gran says there is a crystal at the top of this trail that has never once gone out.',
-          'I am going to go up and see it. I have been going to go up and see it since spring.',
-          'So if anyone is going first, it is me. That is only fair.',
+          'Sorry, you can’t go up there today.',
+          'My gran says there’s a crystal at the top that’s never once gone out. I’ve been meaning to see it since spring.',
+          'So if anyone’s going first, it’s me.',
         ],
       },
     ],
@@ -498,12 +450,12 @@ export const NPCS: Record<NpcId, NpcDef> = {
       {
         when: { quest: 'slime-bounty', status: 'complete' },
         lines: [
-          'You really did it. Were there five? Did they pop?',
-          "I'm going to be guild as well. I've been practising on the fence.",
+          'Did you really get five? Did they pop?',
+          'I’m joining the guild too. I’ve been practising on the fence.',
         ],
       },
       {
-        lines: ['Bree and I take turns calling Pip.', 'He always runs to whoever has the biscuit.'],
+        lines: ['Bree and I take turns calling Pip. He goes to whoever has the biscuit.'],
       },
     ],
   },
@@ -516,8 +468,8 @@ export const NPCS: Record<NpcId, NpcDef> = {
       {
         // She has no idea what she is describing. Nobody in Willowbrook does yet.
         lines: [
-          'Look what I found by the east road. It was glowing this morning.',
-          'It is not now. They all stop. I keep finding ones that stopped.',
+          'Look, I found this by the east road. It was glowing this morning.',
+          'It’s stopped now. They always stop.',
         ],
       },
     ],
@@ -595,8 +547,8 @@ export interface ShopDef {
 }
 
 export const SHOPS = {
-  tobin: { title: "Tobin's Supplies", stock: SHOP_STOCK, general: true },
-  elin: { title: "Elin's Herbs", stock: HERB_STOCK, general: false },
+  tobin: { title: 'Tobin’s Supplies', stock: SHOP_STOCK, general: true },
+  elin: { title: 'Elin’s Herbs', stock: HERB_STOCK, general: false },
 } satisfies Record<string, ShopDef>;
 export type ShopId = keyof typeof SHOPS;
 

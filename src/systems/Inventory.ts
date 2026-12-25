@@ -163,14 +163,14 @@ export class Inventory {
   canEquip(itemOrId: ItemId | ItemDef): EquipResult {
     const item = typeof itemOrId === 'string' ? getItem(itemOrId) : itemOrId;
     if (!isEquipment(item)) {
-      return { ok: false, reason: `${item.name} is not something you can wear` };
+      return { ok: false, reason: 'This can’t be worn' };
     }
     if (item.forClass && item.forClass !== this.classDef.id) {
-      return { ok: false, reason: `Only ${CLASSES[item.forClass].name}s can use this` };
+      return { ok: false, reason: `${CLASSES[item.forClass].name} only` };
     }
     if (item.weaponType && item.weaponType !== this.classDef.weapon) {
-      const plural = item.weaponType === 'bow' ? 'Bows' : 'Staves';
-      return { ok: false, reason: `${plural} can't be used by the ${this.classDef.name}` };
+      const owner = Object.values(CLASSES).find(({ weapon }) => weapon === item.weaponType);
+      return { ok: false, reason: `${owner?.name} only` };
     }
     return { ok: true };
   }

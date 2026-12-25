@@ -162,7 +162,7 @@ function equipment({ units }) {
             option(item.id, item.name, kits[i][slot] === item.id),
           );
           const item = ITEMS[kits[i][slot]];
-          return `<label>${slot}<select id="kit-${i}-${slot}">${option('', 'Empty', !item)}${choices.join('')}</select><small>${item ? describeBonus(item.bonus).join(' · ') || 'No bonus' : '—'}</small></label>`;
+          return `<label>${slot}<select id="kit-${i}-${slot}">${option('', 'Empty', !item)}${choices.join('')}</select><small>${item ? describeBonus(item.bonus, 'mana/focus').join(' · ') || 'No bonus' : '—'}</small></label>`;
         });
         const rows = Object.entries({
           attack: 'Attack',

@@ -1,135 +1,199 @@
 import type Phaser from 'phaser';
-import type { Vec2 } from '../utils/vector';
-import type { ProjectileDef } from '../data/classes';
 import { TextureKey } from '../assets';
+import type { ProjectileDef } from '../data/classes';
+import type { Vec2 } from '../utils/vector';
+import { playEffect } from './effects';
+import { paint } from './pixelShapes';
 
-const round = Math.round;
-type Graphics = Phaser.GameObjects.Graphics;
+/** Light sits over the evening tint and under the damage numbers. */
+export const LIGHT_DEPTH = 900_000;
+const WHITE = 0xfffbe8;
+const FLASH_MS = 80;
 
-/** A drawn bow tightens along the aim line. A spell pulls motes into a rotating seal. */
+/**
+ * Motes drawn in to where the shot will leave from, then a flash as it goes. `at` is that point.
+ * A plain arrow has no glow and needs neither: the bow is already drawn in the sprite.
+ */
 export function drawCast(
-  g: Graphics,
-  x: number,
-  y: number,
-  aim: Vec2,
-  def: ProjectileDef,
+  g: Phaser.GameObjects.Graphics,
+  at: Vec2,
+  { glow, explosion }: ProjectileDef,
   age: number,
   release: number,
-) {
-  const p = Math.min(1, age / release);
-  const after = Math.max(0, age - release);
-  const tint = def.trailTint ?? 0xffcc77;
-  const reach = def.rotate ? 14 : 17;
-  const cx = round(x + aim.x * reach),
-    cy = round(y - 2 + aim.y * reach);
-  const hot = def.pierce || def.explosion;
-  if (after > 118) return;
-  if (after > 0) {
-    const fade = 1 - after / 118;
-    for (const side of [-1, 1]) {
-      const u = side * (4 + after * 0.052);
-      g.lineStyle(2, tint, fade).lineBetween(
-        cx - aim.y * u,
-        cy + aim.x * u,
-        cx + aim.x * 9 - aim.y * u * 0.5,
-        cy + aim.y * 9 + aim.x * u * 0.5,
-      );
-    }
-    g.fillStyle(0xfffbd9, fade)
-      .fillRect(cx - 1, cy - 5, 2, 11)
-      .fillRect(cx - 5, cy - 1, 11, 2);
+): void {
+  if (glow === undefined || age > release + FLASH_MS) return;
+  const x = Math.round(at.x);
+  const y = Math.round(at.y);
+  if (age > release) {
+    const arm = Math.round(9 * (1 - (age - release) / FLASH_MS));
+    g.fillStyle(glow).fillRect(x - arm, y, arm * 2 + 1, 1);
+    g.fillRect(x, y - arm, 1, arm * 2 + 1);
+    g.fillStyle(WHITE).fillRect(x - (arm >> 1), y, (arm >> 1) * 2 + 1, 1);
+    g.fillRect(x, y - (arm >> 1), 1, (arm >> 1) * 2 + 1);
     return;
   }
-  if (def.rotate) {
-    const draw = 4 + 9 * p;
-    for (const side of [-1, 1]) {
-      const u = side * 10;
-      g.lineStyle(1, tint, 0.8).lineBetween(
-        cx - aim.y * u,
-        cy + aim.x * u,
-        cx - aim.x * draw,
-        cy - aim.y * draw,
-      );
-    }
-    g.lineStyle(hot ? 2 : 1, 0xfff9d5).lineBetween(
-      cx - aim.x * draw,
-      cy - aim.y * draw,
-      cx + aim.x * 4,
-      cy + aim.y * 4,
+  const p = age / release;
+  const motes = explosion ? 9 : 6;
+  for (let i = 0; i < motes; i++) {
+    // Each mote sets off a little after the last, so they stream in instead of closing as a ring.
+    const t = p * 1.6 - (i % 3) * 0.3;
+    if (t < 0 || t > 1) continue;
+    const angle = (i * Math.PI * 2) / motes + t * 1.8;
+    const reach = (explosion ? 19 : 14) * (1 - t * t);
+    const size = t > 0.6 ? 1 : 2;
+    g.fillStyle(t > 0.6 ? WHITE : glow).fillRect(
+      x + Math.round(Math.cos(angle) * reach),
+      y + Math.round(Math.sin(angle) * reach),
+      size,
+      size,
     );
-  } else {
-    const r = (hot ? 15 : 11) - 6 * p;
-    for (let i = 0; i < 6; i++) {
-      const a = (i * Math.PI) / 3 + p * 1.55;
-      const dx = Math.cos(a),
-        dy = Math.sin(a);
-      const radius = r + 6 * (1 - p);
-      g.fillStyle(tint, 0.38).fillRect(
-        round(cx + dx * radius) - 2,
-        round(cy + dy * radius) - 2,
-        4,
-        4,
-      );
-      g.fillStyle(0xfff2d3, 0.96).fillRect(
-        round(cx + dx * radius) - 1,
-        round(cy + dy * radius) - 1,
-        2,
-        2,
-      );
-      if (hot)
-        g.lineStyle(1, tint, 0.8)
-          .beginPath()
-          .arc(cx, cy, r, a, a + 0.77)
-          .strokePath();
-    }
-    g.fillStyle(tint, 0.4).fillCircle(cx, cy, 3 + p * 4);
   }
-  const core = 1 + round(p * (hot ? 3 : 2));
-  g.fillStyle(tint)
-    .fillRect(cx - core, cy - core, core * 2, core * 2)
-    .fillStyle(0xfffee2)
-    .fillRect(cx - 1, cy - 1, 3, 3);
+  const r = 1 + p * (explosion ? 4.5 : 2.5);
+  const edge = { colour: glow, alpha: 1 };
+  const core = { colour: WHITE, alpha: 1 };
+  paint(g, x, y, r, r, (dx, dy) => {
+    const d = Math.hypot(dx, dy) / r;
+    return d > 1 ? null : d > 0.7 ? edge : core;
+  });
 }
 
-/** Short asymmetric spray, with the longest fragments continuing along the hit. */
+interface Spray {
+  tints: number[];
+  count: number;
+  /** Sprays within 40 degrees of this. Left out, it flies every way. */
+  along?: Vec2;
+  speed?: [number, number];
+  gravity?: number;
+  /** The longest any of them lasts, in milliseconds. */
+  life?: number;
+}
+
+/** Loose sparks: two pixels wide, then one, then gone. */
+export function spray(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  { tints, count, along, speed = [30, 120], gravity = 0, life = 420 }: Spray,
+): void {
+  const angle = along && (Math.atan2(along.y, along.x) * 180) / Math.PI;
+  const emitter = scene.add
+    .particles(x, y, TextureKey.Pixel, {
+      ...(angle !== undefined && { angle: { min: angle - 40, max: angle + 40 } }),
+      speed: { min: speed[0], max: speed[1] },
+      lifespan: { min: life * 0.43, max: life },
+      scale: { onEmit: () => 1, onUpdate: (_p, _key, t) => (t < 0.55 ? 1 : 0.5) },
+      gravityY: gravity,
+      tint: tints,
+      emitting: false,
+    })
+    .setDepth(LIGHT_DEPTH);
+  emitter.explode(count);
+  scene.time.delayedCall(life + 30, () => emitter.destroy());
+}
+
+/** Head to tail. */
+const WISP = [0xf480da, 0xd052c4, 0x9136ad, 0x5a2378];
+const WISP_EDGE = 0x2c1240;
+
+/** The curse on the move: a streak that weaves along `path`, which gives its place from 0 to 1. */
+export function wisp(
+  scene: Phaser.Scene,
+  path: (t: number) => Vec2,
+  size: number,
+  duration: number,
+  arrived: (at: Vec2) => void = () => {},
+): void {
+  const g = scene.add.graphics().setDepth(LIGHT_DEPTH);
+  const beads = size * 14;
+  const tail = 0.2;
+  const dot = (x: number, y: number, r: number, colour: number): void => {
+    for (let dy = -r; dy <= r; dy++) {
+      const half = Math.round(Math.sqrt((r + 0.4) ** 2 - dy * dy));
+      g.fillStyle(colour).fillRect(x - half, y + dy, half * 2 + 1, 1);
+    }
+  };
+  scene.tweens.addCounter({
+    from: 0,
+    to: 1 + tail,
+    duration,
+    ease: 'Sine.easeIn',
+    onUpdate: (tween) => {
+      const head = tween.getValue() ?? 0;
+      g.clear();
+      // Edge, body, then the bright core, so no bead outlines the one in front of it.
+      for (const layer of [1, 0, -1])
+        for (let i = beads; i >= 0; i--) {
+          const back = i / beads;
+          const t = head - back * tail;
+          const r = Math.round(size * (1 - back) ** 0.8) + (layer < 0 ? -2 : layer);
+          if (t < 0 || t > 1 || r < 0 || (layer < 0 && back > 0.35)) continue;
+          const { x, y } = path(t);
+          const sway = back * size * 2.4 * Math.sin(t * 40);
+          const colour = layer > 0 ? WISP_EDGE : layer < 0 ? WHITE : WISP[Math.floor(back * 3.9)]!;
+          dot(Math.round(x + sway * 0.6), Math.round(y + sway), r, colour);
+        }
+    },
+    onComplete: () => {
+      g.destroy();
+      arrived(path(1));
+    },
+  });
+}
+
+/** Where a shot lands. `along` is the way the sparks carry on. */
 export function impact(
   scene: Phaser.Scene,
   x: number,
   y: number,
-  dir: Vec2,
+  along: Vec2,
+  effect: string,
   tint: number,
   strong = false,
-) {
-  const angle = (Math.atan2(dir.y, dir.x) * 180) / Math.PI;
-  const emitter = scene.add.particles(x, y, TextureKey.Pixel, {
-    angle: { min: angle - 40, max: angle + 40 },
-    speed: { min: 46, max: strong ? 190 : 132 },
-    lifespan: { min: 115, max: strong ? 290 : 215 },
-    scaleX: { start: strong ? 1.7 : 1.3, end: 0 },
-    scaleY: { start: 0.85, end: 0 },
-    rotate: angle,
-    gravityY: 105,
-    tint: [tint, 0xffffde, tint],
-    emitting: false,
+): void {
+  playEffect(scene, effect, x, y, LIGHT_DEPTH);
+  spray(scene, x, y, {
+    tints: [tint, WHITE, tint],
+    count: strong ? 12 : 6,
+    along,
+    speed: [46, strong ? 190 : 132],
+    gravity: 105,
   });
-  emitter.setDepth(2100);
-  emitter.explode(strong ? 13 : 7);
-  scene.time.delayedCall(330, () => emitter.destroy());
 }
 
-export function skid(scene: Phaser.Scene, x: number, y: number, dir: Vec2) {
-  const angle = (Math.atan2(-dir.y, -dir.x) * 180) / Math.PI;
-  const dust = scene.add
-    .particles(x, y, TextureKey.Pixel, {
-      angle: { min: angle - 46, max: angle + 46 },
-      speed: { min: 22, max: 58 },
-      lifespan: 190,
-      scale: { start: 1.3, end: 0 },
-      alpha: { start: 0.8, end: 0 },
-      tint: [0xc6a578, 0xffecbb],
-      emitting: false,
-    })
-    .setDepth(7);
-  dust.explode(5);
-  scene.time.delayedCall(240, () => dust.destroy());
+/** Dust kicked up behind the boots as a dodge starts. */
+export function skid(scene: Phaser.Scene, x: number, feet: number, along: Vec2): void {
+  playEffect(scene, TextureKey.Dust, x - along.x * 6, feet - along.y * 4, feet - 1).setFlipX(
+    along.x < 0,
+  );
+}
+
+/** A flat ring that runs out across the ground and thins as it goes. */
+export function shockwave(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  tint: number,
+  radius: number,
+  duration: number,
+): void {
+  const g = scene.add.graphics().setDepth(LIGHT_DEPTH);
+  scene.tweens.addCounter({
+    from: 0,
+    to: 1,
+    duration,
+    ease: 'Cubic.Out',
+    onUpdate: (tween) => {
+      const t = tween.getValue() ?? 1;
+      const rx = 4 + radius * t;
+      const ry = rx * 0.6;
+      const width = 4 * (1 - t);
+      const ink = { colour: tint, alpha: 1 - t * t };
+      g.clear();
+      paint(g, x, y, rx, ry, (dx, dy) => {
+        const d = Math.hypot(dx / rx, dy / ry) * rx;
+        return d > rx || d < rx - 1 - width ? null : ink;
+      });
+    },
+    onComplete: () => g.destroy(),
+  });
 }

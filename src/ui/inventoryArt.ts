@@ -15,7 +15,7 @@ export const LINE = UI.line;
 const GOLD_PIXEL = 0xffd283;
 
 export function frame(scene: Phaser.Scene) {
-  windowPanel(scene, 0, 0, GAME_WIDTH, GAME_HEIGHT, 1);
+  windowPanel(scene, 0, 0, GAME_WIDTH, GAME_HEIGHT);
   const g = scene.add.graphics();
   for (const y of [34, 186, 237]) g.fillStyle(LINE).fillRect(14, y, 452, 1);
   for (const x of [133, 346]) g.fillStyle(LINE).fillRect(x, 45, 1, 130);

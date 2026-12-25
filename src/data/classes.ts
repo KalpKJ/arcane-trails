@@ -16,10 +16,10 @@ export interface ProjectileDef {
   pierce?: boolean;
   /** Explode on impact or at max range, damaging everything nearby. */
   explosion?: { radius: number; power: number; knockback: number };
-  /** Rotate the sprite to point where it is flying (arrows). */
-  rotate?: boolean;
-  /** Colour of the particle trail. Omit for no trail. */
-  trailTint?: number;
+  /** Effect played where it lands. */
+  hit: string;
+  /** Light gathered before release and thrown off on a hit. A plain arrow has none. */
+  glow?: number;
   /** Freeze-frame on hit. Keep short for rapid-fire attacks. */
   hitstopMs: number;
   sound: SoundKey;
@@ -83,7 +83,7 @@ export const ABILITY_FLAG = 'ability-learned';
 export const ARCANIST: ClassDef = {
   id: 'arcanist',
   name: 'Arcanist',
-  tagline: 'Slow, powerful spells that hit everything nearby. Mind your mana.',
+  tagline: 'Slow, heavy spells. Watch your mana.',
   texture: TextureKey.PlayerArcanist,
   weapon: 'staff',
   maxHp: 26,
@@ -105,7 +105,8 @@ export const ARCANIST: ClassDef = {
       power: 8,
       radius: 4,
       knockback: 130,
-      trailTint: 0xb58cff,
+      hit: TextureKey.ArcaneHit,
+      glow: 0x62b8f0,
       hitstopMs: 35,
       sound: SoundKey.Bolt,
     },
@@ -122,7 +123,8 @@ export const ARCANIST: ClassDef = {
       radius: 5,
       knockback: 120,
       explosion: { radius: 30, power: 16, knockback: 220 },
-      trailTint: 0xff9a3c,
+      hit: TextureKey.Explosion,
+      glow: 0xff9a3c,
       hitstopMs: 70,
       sound: SoundKey.Fireball,
     },
@@ -133,7 +135,7 @@ export const ARCANIST: ClassDef = {
 export const HUNTER: ClassDef = {
   id: 'hunter',
   name: 'Hunter',
-  tagline: 'Fast, rapid shots and critical hits. Keep moving.',
+  tagline: 'Quick shots and critical hits.',
   texture: TextureKey.PlayerHunter,
   weapon: 'bow',
   maxHp: 30,
@@ -155,7 +157,7 @@ export const HUNTER: ClassDef = {
       power: 4,
       radius: 3,
       knockback: 90,
-      rotate: true,
+      hit: TextureKey.ArrowHit,
       hitstopMs: 20,
       sound: SoundKey.Arrow,
     },
@@ -172,8 +174,8 @@ export const HUNTER: ClassDef = {
       radius: 4,
       knockback: 200,
       pierce: true,
-      rotate: true,
-      trailTint: 0x9fe8ff,
+      hit: TextureKey.PiercingHit,
+      glow: 0x9fe8ff,
       hitstopMs: 50,
       sound: SoundKey.PiercingArrow,
     },

@@ -55,8 +55,8 @@ export class WhisperingWoods extends LivingMap {
     this.leaves();
   }
 
-  scenery(tree: boolean, x: number, y: number) {
-    if (!tree) return false;
+  override scenery(tree: boolean, x: number, y: number) {
+    if (!tree) return;
     // Pines close in along the borders; the old oaks stand in the open wood.
     const { width, height } = this.size;
     const pick = Math.abs(Math.floor(x / 32) * 5 + Math.floor(y / 16) * 3);
@@ -66,7 +66,6 @@ export class WhisperingWoods extends LivingMap {
     const open = x > 64 && y > 90 && x < width - 64 && y < height - 60;
     // Pine tips are too fine to stand on.
     if (open && !pine) this.perches.push({ x: x - 6, y: y - 66, depth: y });
-    return true;
   }
 
   private water(ground: Layer, tile: Phaser.Tilemaps.Tile, x: number, y: number) {

@@ -1,5 +1,7 @@
 import { hitsSprite } from '../systems/combatMotion';
-import { impact } from '../entities/combatFx';
+import { impact, LIGHT_DEPTH, shockwave, spray } from '../entities/combatFx';
+import { playEffect } from '../entities/effects';
+import { shadow } from '../entities/pixelShapes';
 import type { LivingMap } from './world/living';
 import { footing, obscuresSpeaker, regions, GRID } from '../data/visuals';
 import Phaser from 'phaser';
@@ -46,7 +48,7 @@ import { saveStorage } from '../systems/save';
 import { showDamageNumber } from '../ui/damageNumbers';
 import { keyFor } from '../ui/keys';
 import { OUTLINE, TEXT } from '../ui/text';
-import { distance, normalize, type Direction, type Vec2 } from '../utils/vector';
+import { distance, type Direction, type Vec2 } from '../utils/vector';
 import type { DialogueSceneData } from './DialogueScene';
 import { atmosphere } from './world/village';
 import { wakeAtHome } from './world/wakeAtHome';
@@ -151,8 +153,6 @@ export class WorldScene extends Phaser.Scene {
   private pickups!: Phaser.Physics.Arcade.Group;
   private satchel: Pickup | null = null;
   private interactPrompt!: Phaser.GameObjects.Text;
-  private streaks!: Phaser.GameObjects.Graphics;
-  private trail!: Phaser.GameObjects.Particles.ParticleEmitter;
   /** Soft contact shadows under characters, redrawn each frame. */
   private shadows!: Phaser.GameObjects.Graphics;
   private spawnPoint: Vec2 = { x: 0, y: 0 };
@@ -298,14 +298,6 @@ export class WorldScene extends Phaser.Scene {
       runChildUpdate: false,
     });
     this.pickups = this.physics.add.group();
-    this.streaks = this.add.graphics().setDepth(TOP_DEPTH - 2);
-    this.trail = this.add.particles(0, 0, TextureKey.Pixel, {
-      lifespan: 220,
-      scale: { start: 0.8, end: 0 },
-      alpha: { start: 0.8, end: 0 },
-      emitting: false,
-    });
-    this.trail.setDepth(TOP_DEPTH - 1);
     this.interactPrompt = this.add
       .text(0, 0, 'E', { ...TEXT.small, ...OUTLINE, color: '#ffd75e' })
       .setOrigin(0.5, 1)
@@ -333,11 +325,7 @@ export class WorldScene extends Phaser.Scene {
         .setPosition(240, 155)
         .setAlign('center')
         .setLineSpacing(6)
-        .setText(
-          'Too dark to go further. I need the Light Orb.\n' +
-            keyFor('interact') +
-            '  Climb back up',
-        )
+        .setText('Too dark without the Light Orb.\n' + keyFor('interact') + '  Climb back up')
         .setVisible(true);
     }
 
@@ -395,7 +383,7 @@ export class WorldScene extends Phaser.Scene {
         this.broadcastQuestTracker();
         this.glade.start();
         if (data.enlisted) this.welcome();
-        if (rested) this.toast('You rest in the village. Health and mana restored.', '#8fe07a');
+        if (rested) this.toast('Fully rested', '#8fe07a');
       });
     };
     if (data.wakeUp && this.mapId === 'home') {
@@ -416,7 +404,7 @@ export class WorldScene extends Phaser.Scene {
     this.time.delayedCall(700, () => {
       this.player.face('up');
       playSfx(this, SoundKey.LevelUp, 0.4);
-      this.ring(this.player.x, this.player.y, 0xffd75e, 44, 500);
+      shockwave(this, this.player.x, this.player.body.bottom, 0xffd75e, 24, 500);
       this.burst(this.player.x, this.player.y, LEVEL_UP_TINTS, 22);
     });
     this.time.delayedCall(1700, () => {
@@ -644,6 +632,14 @@ export class WorldScene extends Phaser.Scene {
 
   private bossHooks(): BossHooks {
     return {
+      keepInside: ({ x, y }, width, height) => {
+        const arena = this.zones.find((zone) => zone.name === BOSS_ARENA_ZONE)?.rect;
+        if (!arena) return { x, y };
+        return {
+          x: Phaser.Math.Clamp(x, arena.left + width / 2, arena.right - width / 2),
+          y: Phaser.Math.Clamp(y, arena.top + height / 2, arena.bottom - height / 2),
+        };
+      },
       damageArea: (x, y, radius, damage, source) => {
         if (!this.player.isAlive) return;
         // A little leeway so the hit matches what the telegraph showed.
@@ -795,7 +791,7 @@ export class WorldScene extends Phaser.Scene {
   private exitRefusal(target: MapId): string | null {
     if (this.glade.inCombat) return 'The wolves are blocking the trail.';
     if (this.boss?.isActive && this.player.isAlive) {
-      return 'The roots have closed over the way out.';
+      return 'Roots have closed the way out.';
     }
     const gate = MAP_REQUIRES[target];
     if (!gate) return null;
@@ -959,7 +955,7 @@ export class WorldScene extends Phaser.Scene {
     this.burst(caller.x, caller.y + 8, [0x60ffdb, 0x4d3238, 0x231d22], 16);
     if (!sleeper) return;
     playSfx(this, SoundKey.BossRoar, 0.35);
-    this.ring(caller.x, caller.y, 0x60ffdb, 90, 700);
+    shockwave(this, caller.x, caller.y, 0x60ffdb, 45, 700);
     this.cameras.main.shake(220, 0.004);
     sleeper.rouse(this.time.now);
   }
@@ -1019,8 +1015,7 @@ export class WorldScene extends Phaser.Scene {
       this.player.setVelocity(0);
       this.interactPrompt.setVisible(false);
       this.physics.world.pause();
-      this.streaks.clear();
-      for (const projectile of this.projectiles.getChildren()) (projectile as Projectile).stop();
+      for (const projectile of this.projectiles.getChildren()) (projectile as Projectile).retire();
     } else {
       this.physics.world.resume();
       this.cameras.main.startFollow(this.player, true, CAMERA_LERP, CAMERA_LERP);
@@ -1072,10 +1067,8 @@ export class WorldScene extends Phaser.Scene {
         this.chooseClass();
         return;
       }
-      if (action.type === 'startQuest' && this.state.quests.start(action.quest)) {
+      if (action.type === 'startQuest' && this.state.quests.start(action.quest))
         playSfx(this, SoundKey.UiConfirm, 0.4);
-        this.toast(`New quest: ${QUESTS[action.quest].name}`, '#ffd75e');
-      }
       if (action.type === 'openShop') shop = action.shop;
       if (action.type === 'setFlag') this.state.flags.add(action.flag);
     }
@@ -1148,16 +1141,9 @@ export class WorldScene extends Phaser.Scene {
     if (updates.length === 0) return;
 
     for (const { questId, kind } of updates) {
-      const progress = this.state.quests.progress(questId);
-      const objective = this.state.quests.currentObjective(questId);
-      if (kind === 'progress' && objective && 'count' in objective && progress) {
-        this.toast(`${objective.text}: ${progress.count}/${objective.count}`);
-      } else if (kind === 'step' && objective) {
-        playSfx(this, SoundKey.UiConfirm, 0.35);
-        this.toast(objective.text, '#ffd75e');
-      } else if (kind === 'complete') {
-        this.completeQuest(questId);
-      }
+      // The quest box shows the new objective or count by itself.
+      if (kind === 'step') playSfx(this, SoundKey.UiConfirm, 0.35);
+      else if (kind === 'complete') this.completeQuest(questId);
     }
     this.refreshQuestMarkers();
     this.broadcastQuestTracker();
@@ -1178,14 +1164,14 @@ export class WorldScene extends Phaser.Scene {
     const itemId = rewards.item?.[this.player.classDef.id];
     if (itemId) {
       this.player.inventory.add(itemId);
-      this.toast(`Received ${getItem(itemId).name} - press I to equip`, '#9fe8ff');
+      this.toast(`Received ${getItem(itemId).name}`, '#9fe8ff');
     }
     this.toast(`+${rewards.gold} gold  +${rewards.xp} XP`);
     this.player.gainXp(rewards.xp);
     if (rewards.unlocksAbility && !this.state.flags.has(ABILITY_FLAG)) {
       this.state.flags.add(ABILITY_FLAG);
       this.toast(
-        `${this.player.classDef.ability.name} learned - press ${keyFor('ability1')}`,
+        `Learned ${this.player.classDef.ability.name}. Press ${keyFor('ability1')}`,
         '#9fe8ff',
       );
     }
@@ -1199,7 +1185,9 @@ export class WorldScene extends Phaser.Scene {
     if (questId && objective) {
       const progress = this.state.quests.progress(questId);
       const count =
-        'count' in objective && progress ? ` (${progress.count}/${objective.count})` : '';
+        'count' in objective && objective.count > 1 && progress
+          ? `  ${progress.count}/${objective.count}`
+          : '';
       tracker = { name: QUESTS[questId].name, objective: `${objective.text}${count}` };
     }
     this.game.events.emit(GameEvent.QuestTracker, tracker);
@@ -1224,7 +1212,7 @@ export class WorldScene extends Phaser.Scene {
     this.shadows = this.add.graphics().setDepth(SHADOW_DEPTH);
   }
 
-  /** A stepped pool and a tight core anchored to the collision footprint. */
+  /** A pool of shadow under everything that stands, anchored to the collision footprint. */
   private renderShadows(): void {
     const g = this.shadows.clear();
     const { shade, contact } = regions[this.variant];
@@ -1235,14 +1223,7 @@ export class WorldScene extends Phaser.Scene {
     }) => {
       if (!obj.visible || !obj.body || !obj.body.enable || obj.alpha <= 0) return;
       const { x, y, width } = footing(obj.body.center.x, obj.body.bottom, obj.body.width);
-      const r = Math.floor(width / 2);
-      const h = Math.max(2, Math.round(width * 0.14));
-      g.fillStyle(shade, contact * 0.7 * obj.alpha)
-        .fillRect(x - r + 1, y - h + 1, width, 2 * h - 2)
-        .fillRect(x - r + 4, y - h, width - 6, 1)
-        .fillRect(x - r + 4, y + h - 1, width - 6, 1)
-        .fillStyle(shade, contact * 0.65 * obj.alpha)
-        .fillRect(x - r + 3, y - 1, width - 6, 2);
+      shadow(g, x, y, width, shade, contact * 0.75 * obj.alpha);
     };
     if (this.player.isAlive) draw(this.player);
     for (const npc of this.npcs) draw(npc);
@@ -1264,8 +1245,7 @@ export class WorldScene extends Phaser.Scene {
     this.player.inventory.add(id);
     playSfx(this, SoundKey.ItemPickup, 0.4);
     const item = getItem(id);
-    const usable = this.player.inventory.canEquip(id).ok;
-    this.toast(`Found ${item.name}${usable ? ' - press I to equip' : ''}`, '#9fe8ff');
+    this.toast(`Found ${item.name}`, '#9fe8ff');
     this.syncCollections();
   }
 
@@ -1293,7 +1273,7 @@ export class WorldScene extends Phaser.Scene {
           return;
         }
         playSfx(this, SoundKey.ItemPickup, 0.4);
-        this.toast('Found a health potion', '#ff9a9a');
+        this.toast('Found Health Potion', '#ff9a9a');
         break;
       case 'item': {
         this.receiveItem(contents.id);
@@ -1314,7 +1294,6 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private updateProjectiles(): void {
-    this.streaks.clear();
     for (const child of this.projectiles.getChildren()) {
       const projectile = child as Projectile;
       if (!projectile.active) continue;
@@ -1340,12 +1319,7 @@ export class WorldScene extends Phaser.Scene {
         this.endProjectile(projectile);
         continue;
       }
-      projectile.drawTrail(this.streaks);
-      const tint = projectile.def.trailTint;
-      if (tint !== undefined) {
-        this.trail.particleTint = tint;
-        this.trail.emitParticleAt(projectile.x, projectile.y, 1);
-      }
+      projectile.trailWake();
     }
   }
 
@@ -1374,14 +1348,15 @@ export class WorldScene extends Phaser.Scene {
         projectile.x,
         projectile.y,
         projectile.direction,
-        def.trailTint ?? 0xffdd89,
+        def.hit,
+        def.glow ?? 0xffdd89,
         projectile.crit || !!def.pierce,
       );
       playSfx(this, SoundKey.Hit, 0.3);
       this.freeze(def.hitstopMs);
     }
 
-    if (!def.pierce) projectile.stop();
+    if (!def.pierce) projectile.retire();
   }
 
   /** Projectile hit a wall, reached max range, or (if explosive) hit an enemy. */
@@ -1395,17 +1370,18 @@ export class WorldScene extends Phaser.Scene {
         projectile.x,
         projectile.y,
         { x: -projectile.direction.x, y: -projectile.direction.y },
-        def.trailTint ?? 0xe8bd87,
+        def.hit,
+        def.glow ?? 0xe8bd87,
       );
-    projectile.stop();
+    projectile.retire();
   }
 
   private explode(x: number, y: number, projectile: Projectile): void {
-    const { explosion } = projectile.def;
+    const { explosion, hit } = projectile.def;
     if (!explosion) return;
 
-    this.ring(x, y, 0xff9a3c, explosion.radius * 2, 260);
-    this.burst(x, y, EXPLOSION_TINTS, 22);
+    playEffect(this, hit, x, y, LIGHT_DEPTH);
+    this.burst(x, y, EXPLOSION_TINTS, 14);
     this.cameras.main.shake(140, 0.006);
     playSfx(this, SoundKey.Explosion, 0.45);
 
@@ -1419,14 +1395,11 @@ export class WorldScene extends Phaser.Scene {
       if (distance({ x, y }, enemy.body.center) > explosion.radius + enemy.body.halfWidth) continue;
       if (enemy.takeHit(this.time.now, damage, { x, y }, explosion.knockback)) {
         showDamageNumber(this, enemy.x, enemy.y, damage, projectile.crit ? 'crit' : 'normal');
-        impact(
-          this,
-          enemy.x,
-          enemy.y,
-          normalize({ x: enemy.x - x, y: enemy.y - y }),
-          0xff9555,
-          true,
-        );
+        spray(this, enemy.x, enemy.y, {
+          tints: EXPLOSION_TINTS,
+          count: 8,
+          along: { x: enemy.x - x, y: enemy.y - y },
+        });
         hitAny = true;
       }
     }
@@ -1450,7 +1423,10 @@ export class WorldScene extends Phaser.Scene {
     this.freeze(HITSTOP_PLAYER_MS);
     const heavy = damage >= this.player.health.max * 0.2;
     this.cameras.main.shake(heavy ? 145 : 85, heavy ? 0.008 : 0.003);
-    if (heavy) this.cameras.main.flash(100, 140, 30, 30);
+    if (!heavy) return;
+    // A tint over the fight, never a solid red screen in the middle of dodging.
+    this.cameras.main.flashEffect.alpha = 0.3;
+    this.cameras.main.flash(140, 190, 30, 30);
   }
 
   private handlePlayerDeath(): void {
@@ -1477,7 +1453,7 @@ export class WorldScene extends Phaser.Scene {
     this.satchel = this.spawnPickup(x, y, { kind: 'satchel', amount: lost });
     this.state.satchel = { map: this.mapId, x, y, amount: lost };
     this.time.delayedCall(DEATH_FADE_MS + 900, () => {
-      this.toast(`Dropped ${lost} gold - recover your satchel`, '#ffd75e');
+      this.toast(`You dropped ${lost} gold where you fell`, '#ffd75e');
     });
   }
 
@@ -1493,7 +1469,7 @@ export class WorldScene extends Phaser.Scene {
     this.occupiedZones.clear();
     this.glade.playerRespawned();
     this.hollow.playerRespawned();
-    for (const child of this.projectiles.getChildren()) (child as Projectile).stop();
+    for (const child of this.projectiles.getChildren()) (child as Projectile).retire();
     this.cameras.main.fadeIn(DEATH_FADE_MS, 0, 0, 0);
     this.game.events.emit(GameEvent.PlayerRespawned);
     this.saveGame();
@@ -1536,11 +1512,11 @@ export class WorldScene extends Phaser.Scene {
       this.removeEnemy(add);
     }
     this.summoned.clear();
-    this.ring(enemy.x, enemy.y, 0xc15cff, 120, 900);
+    shockwave(this, enemy.x, enemy.y, 0xc15cff, 70, 900);
     this.burst(enemy.x, enemy.y, [0xc15cff, 0x3d5a3a, 0xffd75e], 40);
     this.cameras.main.shake(500, 0.012);
     playSfx(this, SoundKey.BarrierOpen, 0.5);
-    this.toast(`${enemy.def.name} is defeated!`, '#ffd75e');
+    this.toast(`${enemy.def.name} defeated`, '#ffd75e');
     this.saveGame();
   }
 
@@ -1554,7 +1530,7 @@ export class WorldScene extends Phaser.Scene {
 
   private handleLevelUp(level: number): void {
     playSfx(this, SoundKey.LevelUp, 0.5);
-    this.ring(this.player.x, this.player.y, 0xffd75e, 48, 500);
+    shockwave(this, this.player.x, this.player.body.bottom, 0xffd75e, 28, 500);
     this.burst(this.player.x, this.player.y, LEVEL_UP_TINTS, 24);
     this.game.events.emit(GameEvent.LevelUp, level);
     this.saveGame();
@@ -1566,33 +1542,8 @@ export class WorldScene extends Phaser.Scene {
     this.game.events.emit(GameEvent.Toast, text, colour);
   }
 
-  private ring(x: number, y: number, tint: number, diameter: number, duration: number): void {
-    const ring = this.add
-      .image(x, y, TextureKey.Ring)
-      .setTint(tint)
-      .setDepth(TOP_DEPTH)
-      .setScale(0.1);
-    this.tweens.add({
-      targets: ring,
-      scale: diameter / ring.width,
-      alpha: { from: 1, to: 0 },
-      duration,
-      ease: 'Cubic.Out',
-      onComplete: () => ring.destroy(),
-    });
-  }
-
   private burst(x: number, y: number, tints: number[], count: number): void {
-    const emitter = this.add.particles(0, 0, TextureKey.Pixel, {
-      speed: { min: 30, max: 120 },
-      lifespan: { min: 250, max: 450 },
-      scale: { start: 1, end: 0 },
-      tint: tints,
-      emitting: false,
-    });
-    emitter.setDepth(y + 1);
-    emitter.explode(count, x, y);
-    this.time.delayedCall(600, () => emitter.destroy());
+    spray(this, x, y, { tints, count });
   }
 
   /** Hitstop: pause physics and animations for a few frames. */

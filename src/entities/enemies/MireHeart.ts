@@ -1,9 +1,12 @@
 import { arcHeight, rushLength } from '../../systems/combatMotion';
 import Phaser from 'phaser';
-import { SoundKey } from '../../assets';
+import { SoundKey, TextureKey } from '../../assets';
 import { MIRE_HEART, type MireHeartDef } from '../../data/enemies';
+import { settleBody } from '../../utils/body';
 import { normalize, type Vec2 } from '../../utils/vector';
 import { Boss } from './Boss';
+import { playEffect } from '../effects';
+import { paint, shadow } from '../pixelShapes';
 import { telegraphCircle, telegraphLine } from './telegraph';
 
 type Mode =
@@ -32,6 +35,11 @@ const STUN_MS = 1800;
 /** The second charge of a pair is aimed faster than the first. */
 const FOLLOW_UP = 0.65;
 const SPORE_SPREAD = 56;
+const SPORE = {
+  shell: { colour: 0x441d57, alpha: 1 },
+  pulp: { colour: 0xdc82fb, alpha: 1 },
+  glint: { colour: 0xfff8ce, alpha: 1 },
+};
 const SPORE_TINTS = [0xc15cff, 0x7a4a8a, 0xd4f5b0];
 const SLAM_TINTS = [0x3d5a3a, 0x7fa070, 0x221e28];
 
@@ -176,9 +184,11 @@ export class MireHeart extends Boss<MireHeartDef> {
         this.aimCharge(time, target, this.scaled(this.def.chargeWindupMs));
         break;
       case 'slam': {
-        this.slamTarget = { x: target.x, y: target.y };
+        // Land clear of the ward in the doorway, even on a player who is standing in it.
+        this.slamTarget = this.inArena(target, this.body.width, this.body.height);
+        const { x, y } = this.slamTarget;
         const windup = this.scaled(this.def.slamWindupMs);
-        this.telegraphs.push(telegraphCircle(this.scene, target.x, target.y, this.def.slamRadius));
+        this.telegraphs.push(telegraphCircle(this.scene, x, y, this.def.slamRadius));
         this.setFrame(Frame.Squash);
         this.setMode('slam-windup', time, windup);
         break;
@@ -191,10 +201,11 @@ export class MireHeart extends Boss<MireHeartDef> {
         const offset = Phaser.Math.FloatBetween(0, 2 * Math.PI);
         for (let i = 1; i < count; i++) {
           const angle = offset + ((i - 1) * 2 * Math.PI) / (count - 1);
-          this.sporeTargets.push({
+          const spot = {
             x: target.x + Math.cos(angle) * SPORE_SPREAD,
             y: target.y + Math.sin(angle) * SPORE_SPREAD,
-          });
+          };
+          this.sporeTargets.push(this.inArena(spot, this.def.sporeRadius, this.def.sporeRadius));
         }
         for (const spot of this.sporeTargets) {
           this.telegraphs.push(
@@ -233,7 +244,8 @@ export class MireHeart extends Boss<MireHeartDef> {
     this.setFrame(Frame.Squash);
     this.hooks?.shake(220, 0.008);
     this.hooks?.sound(SoundKey.Slam, 0.5);
-    this.hooks?.burst(this.x, this.y + 16, SLAM_TINTS, 16);
+    playEffect(this.scene, TextureKey.SlamDust, this.x, this.y + FOOT_DROP, this.depth + 1);
+    this.hooks?.burst(this.x, this.y + 16, SLAM_TINTS, 10);
     this.setMode('recover', time, STUN_MS);
   }
 
@@ -259,9 +271,7 @@ export class MireHeart extends Boss<MireHeartDef> {
     const p = Math.min(1, 1 - (this.modeEndsAt - time) / SLAM_AIR_MS);
     const x = Phaser.Math.Linear(this.jumpFrom.x, this.slamTarget.x, p);
     const y = Phaser.Math.Linear(this.jumpFrom.y, this.slamTarget.y - FOOT_DROP, p);
-    this.effects
-      .fillStyle(0x170e28, 0.56)
-      .fillEllipse(x, y + FOOT_DROP, 40 - arcHeight(p) * 0.4, 10);
+    shadow(this.effects, x, y + FOOT_DROP, 46 - arcHeight(p) * 0.4, 0x170e28, 0.4);
     this.setPosition(x, y - arcHeight(p));
     if (p >= 1) this.landSlam(time);
   }
@@ -270,13 +280,15 @@ export class MireHeart extends Boss<MireHeartDef> {
     for (const target of this.sporeTargets) {
       const x = Phaser.Math.Linear(this.x, target.x, p);
       const y = Phaser.Math.Linear(this.y - 15, target.y, p) - arcHeight(p);
-      this.effects
-        .fillStyle(0x441d57)
-        .fillCircle(x, y, 5)
-        .fillStyle(0xdc82fb)
-        .fillCircle(x, y, 3)
-        .fillStyle(0xfff8ce)
-        .fillRect(Math.round(x) - 2, Math.round(y) - 2, 2, 2);
+      paint(this.effects, x, y, 5, 5, (dx, dy) => {
+        const d = Math.hypot(dx, dy);
+        if (d > 5) return null;
+        return d > 3.6
+          ? SPORE.shell
+          : Math.hypot(dx + 1.5, dy + 1.5) < 1.5
+            ? SPORE.glint
+            : SPORE.pulp;
+      });
     }
   }
 
@@ -292,11 +304,23 @@ export class MireHeart extends Boss<MireHeartDef> {
     this.clearTelegraphs();
     this.body.enable = true;
     this.body.reset(this.x, this.y);
-    this.body.updateFromGameObject();
+    settleBody(this.body);
     this.setFrame(Frame.Squash);
     const { x, y } = this.slamTarget;
     this.hooks?.damageArea(x, y, this.def.slamRadius, this.def.slamDamage);
-    this.hooks?.burst(x, y, SLAM_TINTS, 24);
+    // Behind the Heart, so the dust rolls out from under it.
+    playEffect(this.scene, TextureKey.SlamDust, x, y, this.depth - 1);
+    for (let i = 0; i < 6; i++) {
+      const angle = ((i + 0.5) / 6) * Math.PI * 2;
+      const reach = this.def.slamRadius * 0.9;
+      playEffect(
+        this.scene,
+        TextureKey.Dust,
+        x + Math.cos(angle) * reach,
+        y + Math.sin(angle) * reach * 0.7,
+      );
+    }
+    this.hooks?.burst(x, y, SLAM_TINTS, 14);
     this.hooks?.sound(SoundKey.Slam, 0.6);
     this.hooks?.shake(220, 0.012);
     this.startRecover(time);
@@ -325,12 +349,18 @@ export class MireHeart extends Boss<MireHeartDef> {
     this.setTint(0xff9adf);
     this.scene.time.delayedCall(400, () => this.clearTint());
     // Call for help from either side of the arena.
-    this.hooks?.summon('slime', this.x - 48, this.y + 16);
-    this.hooks?.summon('slime', this.x + 48, this.y + 16);
+    for (const side of [-48, 48]) {
+      const { x, y } = this.inArena({ x: this.x + side, y: this.y + 16 }, 24, 24);
+      this.hooks?.summon('slime', x, y);
+    }
     if (this.mode === 'idle') this.modeEndsAt = Math.min(this.modeEndsAt, time + 500);
   }
 
   // --- Helpers --------------------------------------------------------------------------------
+
+  private inArena(point: Vec2, width: number, height: number): Vec2 {
+    return this.hooks?.keepInside(point, width, height) ?? point;
+  }
 
   private setMode(mode: Mode, time: number, durationMs: number): void {
     if (mode.endsWith('-windup')) {

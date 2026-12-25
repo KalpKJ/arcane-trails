@@ -19,7 +19,7 @@ const CUT = { top: 284 - BLEED, bottom: 254 - BLEED };
 const LEAN = 24;
 const DIM = 0x47506a;
 const PIPS = 5;
-const SEAM_TOP = 40;
+const SEAM_TOP = 32;
 
 interface Light {
   image: Phaser.GameObjects.Image;
@@ -210,7 +210,7 @@ export class ClassSelectScene extends Phaser.Scene {
         diamond(g, x, y, 2, k < filled ? accent : 0x3b3f52);
       }
     });
-    const attack = (x: number, def: AttackDef, note: string, locked: boolean) => {
+    const attack = (x: number, def: AttackDef, locked: boolean) => {
       g.fillStyle(UI.ink, 0.92)
         .fillCircle(at(x), 69, 12)
         .lineStyle(1, locked ? UI.trim : accent)
@@ -218,18 +218,11 @@ export class ClassSelectScene extends Phaser.Scene {
       parts.push(
         this.add.image(at(x), 69, slotIcon(def.projectile.texture)).setAlpha(locked ? 0.55 : 1),
         this.add.text(at(x), 84, def.name, { ...TEXT.small, ...OUTLINE }).setOrigin(0.5, 0),
-        this.add
-          .text(at(x), 93, note, {
-            ...TEXT.small,
-            ...OUTLINE,
-            fontSize: '7px',
-            color: css(UI.muted),
-          })
-          .setOrigin(0.5, 0),
       );
     };
-    attack(122, def.basic, 'yours already', false);
-    attack(186, def.ability, 'Rowan teaches it', true);
+    // The basic attack reads first on both sides.
+    attack(left ? 122 : 186, def.basic, false);
+    attack(left ? 186 : 122, def.ability, true);
     return this.add.container(left ? 22 : GAME_WIDTH - 22, 150, parts);
   }
 
@@ -267,20 +260,11 @@ export class ClassSelectScene extends Phaser.Scene {
       .setShadow(0, 1, '#000000', 4, false, true)
       .setDepth(31);
     this.add
-      .text(GAME_WIDTH / 2, 31, 'Guildmaster Rowan', { ...TEXT.small, color: css(UI.muted) })
-      .setOrigin(0.5)
-      .setDepth(31);
-    this.add
-      .text(
-        GAME_WIDTH / 2,
-        GAME_HEIGHT - 9,
-        'A / D  Choose      Enter  Sign on      Esc  Not yet',
-        {
-          ...TEXT.small,
-          ...OUTLINE,
-          color: css(UI.muted),
-        },
-      )
+      .text(GAME_WIDTH / 2, GAME_HEIGHT - 9, 'Enter  Sign on      Esc  Not yet', {
+        ...TEXT.small,
+        ...OUTLINE,
+        color: css(UI.muted),
+      })
       .setOrigin(0.5)
       .setDepth(31);
   }
@@ -370,6 +354,7 @@ export class ClassSelectScene extends Phaser.Scene {
   private begin(): void {
     const { def, accent } = this.sides[this.selected];
     if (this.leaving) return;
+    this.cameras.main.flashEffect.alpha = 0.45;
     this.cameras.main.flash(260, (accent >> 16) & 0xff, (accent >> 8) & 0xff, accent & 0xff);
     this.tweens.add({
       targets: this.shift,

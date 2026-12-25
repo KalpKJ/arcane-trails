@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { css, UI } from '../data/visuals';
 import { InputMap } from '../systems/InputMap';
 import { MenuList } from '../ui/MenuList';
 import { TEXT } from '../ui/text';
@@ -21,10 +22,9 @@ export class PauseScene extends Phaser.Scene {
     this.input.setDefaultCursor('default');
 
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.6).setOrigin(0);
-    windowPanel(this, 152, 74, 176, 112);
-    this.add.rectangle(240, 110, 94, 1, 0x957548);
+    windowPanel(this, 160, 82, 160, 98);
     this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 40, 'Paused', { ...TEXT.title, color: '#ffdf9c' })
+      .text(GAME_WIDTH / 2, 102, 'Paused', { ...TEXT.title, color: css(UI.gold) })
       .setOrigin(0.5);
 
     this.menu = new MenuList(
@@ -35,7 +35,7 @@ export class PauseScene extends Phaser.Scene {
         { label: () => 'Save and quit to title', onSelect: () => this.quitToTitle() },
       ],
       GAME_WIDTH / 2,
-      GAME_HEIGHT / 2 - 12,
+      122,
     );
 
     // Returning from the settings screen.

@@ -50,3 +50,5 @@ switches the scenery, lighting and music when the roots break.
   [Atmosphere](../src/scenes/world/village.ts) controls the mist and ash.
   [Music](../src/data/music.ts) keeps _The Last Rook_ under `TRACKS.glade`.
   The living forest uses `TRACKS.village`.
+- The [living glade](../src/scenes/world/glade.ts) shares the village's grass, oaks and insects.
+  Its trail follows the same curve as the one in the aftermath.

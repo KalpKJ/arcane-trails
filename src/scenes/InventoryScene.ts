@@ -12,7 +12,7 @@ import {
   type EquipSlot,
   type ItemDef,
 } from '../data/items';
-import { iconForItem } from '../entities/Pickup';
+import { itemIcon } from '../entities/Pickup';
 import type { Player } from '../entities/Player';
 import { playSfx } from '../systems/audio';
 import { InputMap, type Action } from '../systems/InputMap';
@@ -123,7 +123,7 @@ export class InventoryScene extends Phaser.Scene {
     const dx = Number(pressed('right')) - Number(pressed('left'));
     const dy = Number(pressed('down')) - Number(pressed('up'));
     if (pressed('potion')) this.cycle(-1);
-    else if (pressed('ability1') && !this.controls.mouseAimFor('ability1')) this.cycle(1);
+    else if (pressed('ability1')) this.cycle(1);
     else if (dx || dy)
       this.select(
         this.selected < 0
@@ -276,7 +276,7 @@ export class InventoryScene extends Phaser.Scene {
     this.label(19, 19, classDef.name, GOLD, 0, 13, true);
     this.label(87, 20, 'Lv. ' + progression.level, TEXT_COLOUR, 0, 9);
     this.label(240, 18, 'Inventory', GOLD, 0.5, 15, true);
-    this.content.add(this.add.image(362, 20, TextureKey.Coin).setDisplaySize(13, 13));
+    this.content.add(this.add.image(362, 20, TextureKey.Coin));
     this.label(372, 20, String(inventory.gold), GOLD);
     this.content.add(this.add.image(418, 19, 'icon-potion').setDisplaySize(15, 15));
     this.label(429, 20, String(inventory.potions), TEXT_COLOUR);
@@ -365,8 +365,7 @@ export class InventoryScene extends Phaser.Scene {
       .strokeRect(l + 0.5, t + 0.5, size - 1, size - 1);
   }
   private icon(item: ItemDef, x: number, y: number, small = false) {
-    const { texture, tint } = iconForItem(item, small ? 'ground' : 'full');
-    const image = this.add.image(x, y, texture).setTint(tint);
+    const image = this.add.image(x, y, itemIcon(item, small ? 'ground' : 'full'));
     this.content.add(image);
     return image;
   }
@@ -433,15 +432,13 @@ export class InventoryScene extends Phaser.Scene {
     this.art.fillStyle(LINE).fillRect(188, 196, 1, 32);
     const description = item?.description ?? 'Select a matching item to equip it here.';
     this.label(199, 197, description, TEXT_COLOUR).setOrigin(0).setWordWrapWidth(166);
-    const bonuses =
-      item && isEquipment(item)
-        ? describeBonus(item.bonus)
-            .map((b) => b.replace('mana/focus', this.player.classDef.resource.name))
-            .join('   ')
-        : item && isRemedy(item)
-          ? describeRemedy(item.effect)
-              .map((b) => b.replace('mana/focus', this.player.classDef.resource.name))
-              .join('   ')
+    const resource = this.player.classDef.resource.name.toLowerCase();
+    const bonuses = !item
+      ? ''
+      : isEquipment(item)
+        ? describeBonus(item.bonus, resource).join('   ')
+        : isRemedy(item)
+          ? describeRemedy(item.effect, resource).join('   ')
           : '';
     const fallback = !item
       ? ''
@@ -480,9 +477,9 @@ export class InventoryScene extends Phaser.Scene {
       this.label(x + keys.width + 5, 250, name, MUTED);
     };
     hint(21, [keyFor('up'), keyFor('left'), keyFor('down'), keyFor('right')].join(' '), 'Select');
-    hint(140, keyFor('confirm') + ' / Click', 'Choose');
-    hint(259, keyFor('potion') + ' / ' + keyFor('ability1') + ' / Scroll', 'Section');
-    hint(386, keyFor('inventory') + ' / ' + keyFor('pause'), 'Close');
+    hint(140, keyFor('confirm'), 'Choose');
+    hint(259, keyFor('potion') + ' ' + keyFor('ability1'), 'Section');
+    hint(386, keyFor('inventory'), 'Close');
   }
   private label(
     x: number,

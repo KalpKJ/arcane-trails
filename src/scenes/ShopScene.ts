@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { SoundKey, TextureKey } from '../assets';
+import { SoundKey } from '../assets';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import {
   describeBonus,
@@ -11,11 +11,12 @@ import {
 } from '../data/items';
 import { POTION_PRICE, sellPrice, SHOPS, type ShopDef, type ShopId } from '../data/npcs';
 import { MAX_POTIONS } from '../systems/Inventory';
-import { iconForItem } from '../entities/Pickup';
+import { itemIcon } from '../entities/Pickup';
 import type { Player } from '../entities/Player';
 import { GameState } from '../state/GameState';
 import { playSfx } from '../systems/audio';
 import { InputMap } from '../systems/InputMap';
+import { keyFor } from '../ui/keys';
 import { OUTLINE, TEXT } from '../ui/text';
 import type { WorldScene } from './WorldScene';
 import { windowPanel } from '../ui/panel';
@@ -81,8 +82,8 @@ export class ShopScene extends Phaser.Scene {
         GAME_WIDTH / 2,
         GAME_HEIGHT - 14,
         this.shop.general
-          ? 'A/D buy or sell   W/S select   Enter buy/sell   Esc leave'
-          : 'W/S select   Enter buy   Esc leave',
+          ? `${keyFor('left')} ${keyFor('right')}  Buy or sell      ${keyFor('confirm')}  Choose      Esc  Leave`
+          : `${keyFor('confirm')}  Buy      Esc  Leave`,
         {
           ...TEXT.small,
           color: MUTED,
@@ -170,11 +171,10 @@ export class ShopScene extends Phaser.Scene {
       }
       inventory.add(row.id);
       if (row.left !== undefined) this.state.shelf[row.id] = (this.state.shelf[row.id] ?? 0) + 1;
-      const next = isRemedy(item) ? 'It is in your bag, under Loot.' : 'Press I to equip it.';
-      this.feedback(`Bought ${item.name}. ${next}`, GOOD);
+      this.feedback(`Bought ${item.name}`, GOOD);
     } else {
       if (inventory.count(row.id) <= this.state.quests.promised(row.id)) {
-        this.feedback('You have promised these to someone.', BAD);
+        this.feedback('You need these for a quest.', BAD);
         return;
       }
       if (!inventory.remove(row.id)) return;
@@ -278,22 +278,14 @@ export class ShopScene extends Phaser.Scene {
     this.content.add(hitArea);
 
     if (row.id === 'potion') {
-      this.content.add(this.add.image(LEFT + 5, y + 4, TextureKey.Potion));
       const carried = this.player.inventory.potions;
-      this.text(LEFT + 14, y, `Health Potion (${carried}/${MAX_POTIONS})`, '#f2ead3');
+      this.text(LEFT + 2, y, `Health Potion (${carried}/${MAX_POTIONS})`, '#f2ead3');
     } else {
       const item = getItem(row.id);
-      const icon = iconForItem(item, 'ground');
-      this.content.add(
-        this.add
-          .image(LEFT + 5, y + 4, icon.texture)
-          .setDisplaySize(13, 13)
-          .setTint(icon.tint),
-      );
       const usable = !isEquipment(item) || this.player.inventory.canEquip(item).ok;
       const count =
         row.left === undefined ? '' : row.left ? `  (${row.left} left)` : '  (sold out)';
-      this.text(LEFT + 14, y, item.name + count, usable && row.left !== 0 ? '#f2ead3' : MUTED);
+      this.text(LEFT + 2, y, item.name + count, usable && row.left !== 0 ? '#f2ead3' : MUTED);
     }
     this.text(LEFT + LIST_WIDTH - 8, y, `${row.price}g`, affordable ? '#ffd75e' : BAD).setOrigin(
       1,
@@ -302,23 +294,27 @@ export class ShopScene extends Phaser.Scene {
   }
 
   private drawDetails(row: Row): void {
-    let y = 32;
+    const heading = (icon: string, name: string) => {
+      this.content.add(this.add.image(RIGHT, 32, icon).setOrigin(0));
+      this.text(RIGHT + 40, 43, name, '#f2ead3');
+    };
+    let y = 74;
     if (row.id === 'potion') {
-      this.text(RIGHT, y, 'Health Potion', '#f2ead3');
-      this.text(RIGHT, y + 14, 'Restores 40% of your health.', '#d8d0e8');
-      this.text(RIGHT, y + 28, 'Press Q to drink one.', GOOD);
+      heading('item-potion', 'Health Potion');
+      this.text(RIGHT, y, 'Restores 40% health.', '#d8d0e8');
+      this.text(RIGHT, y + 14, keyFor('potion') + '  Drink', GOOD);
       return;
     }
     const item = getItem(row.id);
-    this.text(RIGHT, y, item.name, '#f2ead3');
-    y += 14;
+    heading(itemIcon(item), item.name);
     const description = this.text(RIGHT, y, item.description, '#d8d0e8');
     description.setWordWrapWidth(GAME_WIDTH - RIGHT - 12);
     y += description.height + 6;
+    const resource = this.player.classDef.resource.name.toLowerCase();
     const bonuses = isEquipment(item)
-      ? describeBonus(item.bonus)
+      ? describeBonus(item.bonus, resource)
       : isRemedy(item)
-        ? describeRemedy(item.effect)
+        ? describeRemedy(item.effect, resource)
         : [];
     for (const line of bonuses.length > 0 ? bonuses : ['No bonuses']) {
       this.text(RIGHT, y, line, bonuses.length > 0 ? GOOD : MUTED);

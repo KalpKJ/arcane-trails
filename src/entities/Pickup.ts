@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { TextureKey } from '../assets';
-import { getItem, isEquipment, type EquipSlot, type ItemDef, type ItemId } from '../data/items';
+import { EFFECTS } from '../data/effects';
+import { getItem, type ItemDef, type ItemId } from '../data/items';
 import { distance, normalize, type Vec2 } from '../utils/vector';
 
 export type PickupContents =
@@ -17,36 +18,15 @@ const COLLECT_DELAY_MS = 350;
 const COIN_LIFETIME_MS = 30_000;
 const BLINK_BEFORE_EXPIRY_MS = 5_000;
 
-const ITEM_ICONS: Record<EquipSlot, string> = {
-  weapon: TextureKey.ItemWeapon,
-  armour: TextureKey.ItemArmour,
-  necklace: TextureKey.ItemAccessory,
-  ring: TextureKey.ItemAccessory,
-  head: TextureKey.ItemArmour,
-  pants: TextureKey.ItemArmour,
-  boots: TextureKey.ItemArmour,
-  gloves: TextureKey.ItemArmour,
-};
-
 /**
- * The artwork for an item. `size` picks between the 32px icon the inventory has room for
- * and the 20px one that lies on the ground, where the full size is nearly as tall as the
- * chest it fell out of. Items drawn before the real art existed fall back to a generated
- * slot icon, tinted; those return a tint, the drawn ones return white (no tint).
+ * The artwork for an item: the 32px icon the inventory has room for, or the 20px one that lies
+ * on the ground, where the full size is nearly as tall as the chest it fell out of.
  */
-export function iconForItem(
-  itemOrId: ItemId | ItemDef,
-  size: 'ground' | 'full' = 'full',
-): { texture: string; tint: number } {
-  const item = typeof itemOrId === 'string' ? getItem(itemOrId) : itemOrId;
-  if (item.icon) {
-    return { texture: size === 'ground' ? `${item.icon}-small` : item.icon, tint: 0xffffff };
-  }
-  return { texture: ITEM_ICONS[isEquipment(item) ? item.slot : 'necklace'], tint: item.tint };
-}
+export const itemIcon = (item: ItemDef, size: 'ground' | 'full' = 'full'): string =>
+  size === 'ground' ? `${item.icon}-small` : item.icon;
 
 /** Something lying on the ground that the player collects by walking over it. */
-export class Pickup extends Phaser.Physics.Arcade.Image {
+export class Pickup extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
 
   private readonly collectableAt: number;
@@ -61,7 +41,7 @@ export class Pickup extends Phaser.Physics.Arcade.Image {
     readonly contents: PickupContents,
   ) {
     super(scene, x, y, textureFor(contents));
-    if (contents.kind === 'item') this.setTint(iconForItem(contents.id).tint);
+    if (EFFECTS[this.texture.key]?.loop) this.play(this.texture.key);
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.body.setCircle(5, this.width / 2 - 5, this.height / 2 - 5);
@@ -132,6 +112,6 @@ function textureFor(contents: PickupContents): string {
     case 'potion':
       return TextureKey.Potion;
     case 'item':
-      return iconForItem(contents.id, 'ground').texture;
+      return itemIcon(getItem(contents.id), 'ground');
   }
 }

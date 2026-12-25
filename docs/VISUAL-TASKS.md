@@ -85,11 +85,13 @@ if you can see where the tiles meet, it isn't finished.
 ## 3. Animated prologue
 
 Choose **New Game** on the title screen. The opening runs for about 89 seconds, then the
-player gets out of bed and the game begins. Press any key or click to skip.
+player gets out of bed and the game begins. Press any key or click twice to
+skip.
 
-- The paintings and figures are in `public/assets/cutscene/`. Outlines and positions in
-  `src/scenes/prologue/film.ts` follow their pixel coordinates.
-- `timeline.ts` holds the shot times and captions, `film.ts` the shots, `pixels.ts` the fire,
+- The paintings and animation sheets are in `public/assets/cutscene/`, listed with their frame
+  sizes in `src/scenes/prologue/art.ts`. Landmarks such as the dragon's mouth are in
+  `film.ts`, in the frames' own pixels.
+- `timeline.ts` holds the shot times and captions, `film.ts` the shots, `pixels.ts` the
   sparks and light. `src/scenes/CutsceneScene.ts` handles playback, skipping and cleanup.
 - Music and effects are two files in `public/assets/audio/`, rebuilt with
   `node tools/score-prologue.mjs` (needs FFmpeg on PATH, or `FFMPEG` pointing at it). Move a

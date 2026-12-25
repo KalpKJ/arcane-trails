@@ -11,9 +11,8 @@ export const SLOT_ICON_ART = [
 ] as const;
 
 /**
- * A slot shows the projectile it fires, and a projectile's texture is a few pixels of
- * generated art meant to be seen in flight. These are the drawn symbols that stand in
- * for them in the HUD; anything without one keeps the texture it asked for.
+ * A slot names the projectile it fires, whose own sheet is drawn to be seen in flight. These
+ * symbols stand in for it in the HUD; anything without one keeps the texture it asked for.
  */
 const SLOT_ICONS: Record<string, string> = {
   [TextureKey.ArcaneBolt]: 'icon-arcane-bolt',
@@ -21,7 +20,6 @@ const SLOT_ICONS: Record<string, string> = {
   [TextureKey.Arrow]: 'icon-arrow',
   [TextureKey.PiercingArrow]: 'icon-piercing-arrow',
   [TextureKey.LightOrb]: 'icon-light-orb',
-  [TextureKey.Potion]: 'icon-potion',
 };
 
 export const slotIcon = (texture: string): string => SLOT_ICONS[texture] ?? texture;

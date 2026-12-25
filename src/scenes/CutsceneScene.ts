@@ -6,7 +6,7 @@ import { TITLE_MUSIC } from '../data/music';
 import { getMusic } from '../systems/music/MusicPlayer';
 import { settings } from '../systems/settings';
 import { OUTLINE, TEXT } from '../ui/text';
-import { Prologue } from './prologue/film';
+import { FILM_SCALE, Prologue } from './prologue/film';
 import { ease } from './prologue/pixels';
 import { AT, CAPTIONS, type Voice } from './prologue/timeline';
 
@@ -22,6 +22,7 @@ export class CutsceneScene extends Phaser.Scene {
   private elapsed = 0;
   private lastFrame = -1;
   private leaving = false;
+  private skipHint!: Phaser.GameObjects.Text;
   private stems: (Phaser.Sound.WebAudioSound | Phaser.Sound.HTML5AudioSound)[] = [];
 
   constructor() {
@@ -34,9 +35,16 @@ export class CutsceneScene extends Phaser.Scene {
     this.leaving = false;
     this.input.enabled = true;
     this.input.setDefaultCursor('default');
-    this.film = new Prologue((key) => this.textures.get(key).getSourceImage() as HTMLImageElement);
-    this.frame = this.textures.createCanvas(FRAME, GAME_WIDTH, GAME_HEIGHT)!;
-    this.add.image(0, 0, FRAME).setOrigin(0);
+    this.film = new Prologue(this.textures);
+    this.frame = this.textures.createCanvas(
+      FRAME,
+      GAME_WIDTH * FILM_SCALE,
+      GAME_HEIGHT * FILM_SCALE,
+    )!;
+    this.add
+      .image(0, 0, FRAME)
+      .setOrigin(0)
+      .setScale(1 / FILM_SCALE);
     this.captions();
     this.draw(0);
     getMusic(this.game).stop();
@@ -56,10 +64,10 @@ export class CutsceneScene extends Phaser.Scene {
       }
     }
     this.input.keyboard?.on(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, this.keyDown, this);
-    this.input.on(Phaser.Input.Events.POINTER_DOWN, this.finish, this);
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, this.skip, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.input.keyboard?.off(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, this.keyDown, this);
-      this.input.off(Phaser.Input.Events.POINTER_DOWN, this.finish, this);
+      this.input.off(Phaser.Input.Events.POINTER_DOWN, this.skip, this);
       for (const sound of this.stems) sound.destroy();
       this.stems = [];
       this.film = undefined;
@@ -68,7 +76,17 @@ export class CutsceneScene extends Phaser.Scene {
   }
 
   private keyDown(event: KeyboardEvent) {
-    if (!event.repeat) this.finish();
+    if (!event.repeat) this.skip();
+  }
+
+  /** The first press only offers to skip, so a stray key does not cost the player the opening. */
+  private skip() {
+    if (this.skipHint.alpha > 0) {
+      this.finish();
+      return;
+    }
+    this.skipHint.setAlpha(1);
+    this.tweens.add({ targets: this.skipHint, alpha: 0, delay: 2500, duration: 400 });
   }
 
   override update(_time: number, delta: number) {
@@ -105,7 +123,7 @@ export class CutsceneScene extends Phaser.Scene {
     };
     this.lines = CAPTIONS.map(({ voice, text }) =>
       this.add
-        .text(GAME_WIDTH / 2, voice === 'card' ? GAME_HEIGHT / 2 : GAME_HEIGHT - 34, text, {
+        .text(GAME_WIDTH / 2, voice === 'card' ? GAME_HEIGHT / 2 : GAME_HEIGHT - 27, text, {
           ...TEXT.title,
           ...OUTLINE,
           fontSize: '13px',
@@ -117,14 +135,10 @@ export class CutsceneScene extends Phaser.Scene {
         .setOrigin(0.5)
         .setAlpha(0),
     );
-    this.add
-      .text(GAME_WIDTH - 7, 6, 'any key to skip', {
-        ...TEXT.small,
-        ...OUTLINE,
-        color: '#d8c8ad',
-      })
-      .setOrigin(1, 0)
-      .setAlpha(0.7);
+    this.skipHint = this.add
+      .text(GAME_WIDTH - 8, 9, 'Press again to skip', { ...TEXT.small, color: '#d8c8ad' })
+      .setOrigin(1, 0.5)
+      .setAlpha(0);
   }
 
   private finish() {

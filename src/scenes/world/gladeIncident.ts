@@ -3,6 +3,8 @@ import { SoundKey, TextureKey } from '../../assets';
 import { GLADE_AFTERMATH_FLAG, GLADE_RISEN_FLAG, type MapVariant } from '../../data/maps';
 import type { EnemyId } from '../../data/enemies';
 import { CHANNEL_ANIM } from '../../entities/animations';
+import { LIGHT_DEPTH, shockwave, spray, wisp } from '../../entities/combatFx';
+import { playEffect } from '../../entities/effects';
 import type { Boss } from '../../entities/enemies/Boss';
 import type { Enemy } from '../../entities/enemies/Enemy';
 import type { GameState } from '../../state/GameState';
@@ -24,6 +26,7 @@ export interface GladeHooks {
 }
 
 const CURSE = [0xf480da, 0x9136ad, 0x311934];
+const SPLINTERS = [0x8a4a3a, 0xd9935a, 0x4d3238, 0x8ff5e6];
 /** How many wolves the ambush sends. The last one to fall is the one that gets up. */
 const WOLVES = 2;
 const ASH = 0xc3c9e6;
@@ -214,19 +217,11 @@ export class GladeIncident {
 
   /** A spark of the curse, thrown to where a wolf is about to be. */
   private hurl(from: Vec2, to: Vec2) {
-    const spark = this.scene.add
-      .image(from.x, from.y, TextureKey.LightGlow)
-      .setTint(0xe94acf)
-      .setScale(0.14)
-      .setDepth(600);
-    this.scene.tweens.add({
-      targets: spark,
-      x: to.x,
-      y: to.y,
-      duration: 900,
-      ease: 'Quad.easeIn',
-      onComplete: () => spark.destroy(),
+    const arc = (t: number) => ({
+      x: from.x + (to.x - from.x) * t,
+      y: from.y + (to.y - from.y) * t - Math.sin(t * Math.PI) * 22,
     });
+    wisp(this.scene, arc, 2, 950, (at) => playEffect(this.scene, TextureKey.CurseHit, at.x, at.y));
   }
 
   /** The spell is ready. Nothing the player did stopped it; it only took longer. */
@@ -262,8 +257,9 @@ export class GladeIncident {
     scene.time.delayedCall(3300, () => {
       figure.setFrame(0);
       hooks.sound(SoundKey.BarrierOpen, 0.55);
-      hooks.burst(figure.x, figure.y - 18, CURSE, 28);
-      scene.tweens.add({ targets: figure, scaleX: 0.05, alpha: 0, duration: 300 });
+      playEffect(scene, TextureKey.CurseBurst, figure.x, figure.y - 16, figure.depth + 1);
+      // The burst is at its widest by now, so nobody sees him go.
+      scene.time.delayedCall(240, () => figure.setVisible(false));
     });
     scene.time.delayedCall(4000, () => {
       cam.fadeOut(740, 195, 201, 230);
@@ -280,25 +276,33 @@ export class GladeIncident {
     const { x, y } = this.roots;
     hooks.sound(SoundKey.Explosion, 0.6);
     hooks.shake(620, 0.014);
-    hooks.burst(x, y - 24, CURSE, 45);
-    scene.cameras.main.flash(290, 255, 197, 221);
-    crown.setTexture('root-cut');
     this.light?.destroy();
     this.light = undefined;
-    for (let i = 0; i < 24; i++) {
-      const chip = scene.add
-        .rectangle(x, y - 30, 3 + (i % 5), 6 + (i % 9), i % 3 ? 0x784042 : 0xf98ada)
-        .setDepth(450);
-      scene.tweens.add({
-        targets: chip,
-        x: x + Phaser.Math.Between(-88, 88),
-        y: y + Phaser.Math.Between(-95, 20),
-        angle: 360,
-        alpha: 0,
-        duration: 550 + i * 14,
-        onComplete: () => chip.destroy(),
-      });
-    }
+    crown.setTintMode(Phaser.TintModes.FILL).setTint(0xffe2f6);
+    scene.time.delayedCall(80, () => crown.setTintMode(Phaser.TintModes.MULTIPLY).clearTint());
+    for (const [i, [dx, dy]] of [
+      [0, -30],
+      [-36, -50],
+      [34, -54],
+      [0, -72],
+    ].entries())
+      scene.time.delayedCall(i * 45, () =>
+        playEffect(scene, TextureKey.CurseBurst, x + dx!, y + dy!, LIGHT_DEPTH - 1),
+      );
+    // The bursts cover the crown by now, so it is found broken once they clear.
+    scene.time.delayedCall(330, () => {
+      crown.setTexture('root-cut');
+      shockwave(scene, x, y, CURSE[0]!, 150, 620);
+      for (const side of [-1, 1])
+        spray(scene, x + side * 20, y - 48, {
+          tints: SPLINTERS,
+          count: 34,
+          along: { x: side * 0.6, y: -1 },
+          speed: [130, 330],
+          gravity: 420,
+          life: 900,
+        });
+    });
   }
 
   private ambush() {
@@ -323,7 +327,6 @@ export class GladeIncident {
       this.scene.add
         .image(p.x, p.y, TextureKey.WolfFallen)
         .setOrigin(0.5, 0.8)
-        .setScale(0.5)
         .setDepth(p.y - 1)
         .setFlipX(true),
     );
@@ -369,68 +372,67 @@ export class GladeIncident {
     scene.time.delayedCall(650, () => cam.pan(start.x, start.y, 820, 'Sine.easeInOut'));
     scene.time.delayedCall(1550, () => {
       hooks.sound(SoundKey.BarrierOpen, 0.55);
-      hooks.burst(start.x, start.y, CURSE, 24);
-      const cloud = scene.add
-        .image(start.x, start.y, TextureKey.LightGlow)
-        .setScale(0.62)
-        .setTint(0xbe259d)
-        .setAlpha(0.6)
-        .setDepth(600);
-      const sparks = Array.from({ length: 34 }, (_, i) =>
-        scene.add.rectangle(start.x, start.y, (i % 4) + 2, (i % 4) + 2, CURSE[i % 3]).setDepth(601),
-      );
-      scene.tweens.addCounter({
-        from: 0,
-        to: 1,
-        duration: 2350,
-        onUpdate: (t) => {
-          const progress = t.getValue() ?? 0;
-          const point = (v: number) => ({
-            x: start.x + (end.x - start.x) * v + Math.sin(v * Math.PI * 2) * 22,
-            y: start.y + (end.y - start.y) * v - Math.sin(v * Math.PI) * 17,
-          });
-          const centre = point(Math.min(1, progress * 1.22));
-          cam.centerOn(centre.x, centre.y);
-          cloud.setPosition(centre.x, centre.y);
-          sparks.forEach((s, i) => {
-            const at = point(Phaser.Math.Clamp(progress * 1.22 - i / 160, 0, 1));
-            const r = (1 - progress) * (9 + (i % 13));
-            s.setPosition(
-              at.x + Math.cos(i + progress * 18) * r,
-              at.y + Math.sin(i + progress * 20) * r,
-            );
-          });
-        },
-        onComplete: () => {
-          cloud.destroy();
-          sparks.forEach((s) => s.destroy());
-          this.transform(boss, body);
-        },
+      playEffect(scene, TextureKey.CurseHit, start.x, start.y, LIGHT_DEPTH);
+      const path = (t: number) => ({
+        x: start.x + (end.x - start.x) * t + Math.sin(t * Math.PI * 2) * 22,
+        y: start.y + (end.y - start.y) * t - Math.sin(t * Math.PI) * 17,
       });
+      cam.pan(end.x, end.y, 1900, 'Sine.easeInOut');
+      // Three strands, wound round each other until they reach the body.
+      for (const i of [1, 2, 0]) {
+        const strand = (t: number) => {
+          const { x, y } = path(t);
+          const wide = (i === 0 ? 0 : 13) * Math.sin(t * Math.PI);
+          const turn = t * 11 + i * Math.PI;
+          return { x: x + Math.cos(turn) * wide, y: y + Math.sin(turn) * wide * 0.6 };
+        };
+        wisp(
+          scene,
+          strand,
+          i === 0 ? 4 : 2,
+          2000 + i * 90,
+          i === 2 ? () => this.transform(boss, body) : undefined,
+        );
+      }
     });
   }
 
+  /** It gets up from the feet: a shape of the curse first, then the beast inside it. */
   private transform(boss: Boss, body: Phaser.GameObjects.Image) {
     const { scene, hooks } = this;
     hooks.sound(SoundKey.Crystal, 0.5);
     hooks.shake(490, 0.006);
-    hooks.burst(body.x, body.y, CURSE, 30);
-    scene.tweens.add({ targets: body, x: body.x + 2, duration: 55, yoyo: true, repeat: 5 });
-    // Animate a visual double so Arcade never scales the boss's collision box.
+    playEffect(scene, TextureKey.CurseHit, body.x, body.y - 4, LIGHT_DEPTH);
+    scene.tweens.add({ targets: body, x: body.x + 1, duration: 55, yoyo: true, repeat: 6 });
+    // A double does the rising, because the boss is already solid and awake once it is shown.
     const beast = scene.add
       .image(body.x, body.y + 3, TextureKey.AshenHowl, 2)
       .setOrigin(0.5, 1)
       .setDepth(500)
-      .setScale(0.5)
-      .setAlpha(0);
-    scene.tweens.add({ targets: body, alpha: 0, delay: 400, duration: 450 });
-    scene.tweens.add({
-      targets: beast,
-      alpha: 1,
-      scale: 1,
-      delay: 450,
-      duration: 1050,
-      ease: 'Sine.easeInOut',
+      .setTintMode(Phaser.TintModes.FILL)
+      .setTint(CURSE[1]!)
+      .setCrop(0, 0, 0, 0);
+    const { width, height } = beast;
+    scene.time.delayedCall(420, () =>
+      playEffect(scene, TextureKey.CurseBurst, beast.x, beast.y - 24, LIGHT_DEPTH),
+    );
+    scene.tweens.addCounter({
+      from: 0,
+      to: height,
+      delay: 520,
+      duration: 360,
+      ease: 'Quad.easeOut',
+      onUpdate: (tween) => {
+        const shown = Math.round(tween.getValue() ?? 0);
+        beast.setCrop(0, height - shown, width, shown);
+      },
+      onComplete: () => {
+        body.setVisible(false);
+        beast.setTint(0xffe2f6);
+        scene.time.delayedCall(90, () =>
+          beast.setTintMode(Phaser.TintModes.MULTIPLY).clearTint().setCrop(),
+        );
+      },
     });
     scene.time.delayedCall(1540, () => {
       body.destroy();

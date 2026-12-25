@@ -1,5 +1,5 @@
 import { attackPose, releaseMs, dashFactor, stride, staggerFactor } from '../systems/combatMotion';
-import { drawCast, impact, skid } from './combatFx';
+import { drawCast, impact, LIGHT_DEPTH, skid } from './combatFx';
 import { BODY } from '../data/visuals';
 import Phaser from 'phaser';
 import { SoundKey, TextureKey } from '../assets';
@@ -152,7 +152,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (state.hp !== null) this.health.damage(this.health.max - Math.max(1, state.hp));
     if (state.mana !== null) this.mana.remove(this.mana.max - state.mana);
 
-    this.castArt = scene.add.graphics().setDepth(2000);
+    this.castArt = scene.add.graphics().setDepth(LIGHT_DEPTH);
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
@@ -256,7 +256,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.cast && !this.cast.fired && time - this.cast.start >= releaseMs(this.cast.ability))
       this.release(time);
     if (this.mode !== 'normal' && time >= this.modeEndsAt) {
-      if (this.mode === 'dodging') skid(this.scene, this.x, this.body.bottom, this.dodgeDirection);
       this.mode = 'normal';
       this.cast = undefined;
       this.setAngle(0);
@@ -307,7 +306,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.recoil = away.x === 0 && away.y === 0 ? { x: -this.aim.x, y: -this.aim.y } : away;
     this.hurtStrength = damage >= this.health.max * 0.2 ? 1.25 : 0.85;
     this.facing = directionFromVector({ x: -this.recoil.x, y: -this.recoil.y }, this.facing);
-    impact(this.scene, this.x, this.y, this.recoil, 0xff8362, this.hurtStrength > 1);
+    impact(
+      this.scene,
+      this.x,
+      this.y,
+      this.recoil,
+      TextureKey.ArrowHit,
+      0xff8362,
+      this.hurtStrength > 1,
+    );
     const dealt = this.health.damage(damage);
     this.emit(PlayerEvent.Hurt, dealt);
 
@@ -478,14 +485,17 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const crit = Math.random() < this.currentStats.critChance;
     const launch: ProjectileLaunch = {
       def: attack.projectile,
-      x: this.x + direction.x * PLAYER.muzzleDistance,
-      y: this.y + MUZZLE_HEIGHT + direction.y * PLAYER.muzzleDistance,
+      ...this.muzzle(direction),
       direction,
       bonusPower: this.currentStats.attack,
       multiplier: crit ? this.classDef.critMultiplier : 1,
       crit,
     };
     this.emit(PlayerEvent.Fire, launch);
+  }
+
+  private muzzle({ x, y }: Vec2, distance: number = PLAYER.muzzleDistance): Vec2 {
+    return { x: this.x + x * distance, y: this.y + MUZZLE_HEIGHT + y * distance };
   }
 
   /** Aim at the cursor for mouse attacks, otherwise along the last movement direction. */
@@ -533,7 +543,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       const age = time - start;
       const frame = this.anims.currentAnim?.frames[attackPose(age, ability)];
       if (frame && this.anims.currentFrame !== frame) this.anims.setCurrentFrame(frame);
-      drawCast(this.castArt, this.x, this.y, direction, attack.projectile, age, releaseMs(ability));
+      // Clear of the sleeves, a little beyond where the shot itself starts.
+      const at = this.muzzle(direction, PLAYER.muzzleDistance + 6);
+      drawCast(this.castArt, at, attack.projectile, age, releaseMs(ability));
       this.gaitKey = '';
       return;
     }

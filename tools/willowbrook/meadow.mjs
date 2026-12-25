@@ -2,13 +2,67 @@
 import { readFileSync } from 'node:fs';
 import { Brush, seededRandom, palette } from './paint.mjs';
 
-export function meadow(map) {
+/** Footpaths between cottage thresholds and the nearest main road, as [x, y, half width]. */
+const FOOTPATHS = [
+  [
+    [152, 240],
+    [152, 257],
+    [184, 270],
+    [218, 285],
+    [240, 320],
+    [290, 343],
+    [324, 348],
+  ],
+  [
+    [776, 208],
+    [776, 227],
+    [753, 249],
+    [702, 267],
+    [673, 304],
+    [675, 354],
+  ],
+  [
+    [776, 544],
+    [776, 568],
+    [744, 579],
+    [686, 575],
+    [635, 552],
+    [591, 522],
+    [557, 475],
+    [545, 443],
+  ],
+  [
+    [458, 532],
+    [418, 546],
+    [356, 543],
+    [331, 539],
+    [306, 535],
+  ],
+  [
+    [310, 535],
+    [317, 489],
+    [345, 465],
+    [361, 440],
+  ],
+];
+
+/** The way up from the village. It wanders exactly as the one in the dead glade does. */
+const CLIMB = Array.from({ length: 33 }, (_, i) => {
+  const y = 424 - i * 8;
+  return [320 + 22 * Math.sin((416 - y) / 48), y, Math.min(16, 3 + (y - 164) / 5)];
+});
+
+/** Counts of brushstrokes were judged by eye on a field this size. */
+const FIELD = 896 * 672;
+
+export function meadow(map, trails = FOOTPATHS) {
   const { width, height } = map;
   const data = map.layers.find((l) => l.name === 'Ground').data;
   const tile = (x, y) => data[y * width + x];
   const random = seededRandom(528);
   const n = (k) => Math.floor(random() * k);
   const c = new Brush(width * 16, height * 16);
+  const area = (c.width * c.height) / FIELD;
   const grass = palette('40804d 498b4c 54934b 609e4d 70ac50 7bb452 8ebe56');
   const dirt = palette('a0744a b88452 c9935b d69f63 e0af6f ecbe7d');
   const stones = palette('897167 998279 ab9180 b69984 b49d8d c1a68e cab195');
@@ -16,8 +70,8 @@ export function meadow(map) {
   const fountain = map.layers
     .find((l) => l.name === 'Objects')
     .objects.find((o) => o.name === 'spring');
-  const fx = fountain.x + fountain.width / 2,
-    fy = fountain.y + fountain.height / 2;
+  const fx = fountain ? fountain.x + fountain.width / 2 : 0,
+    fy = fountain ? fountain.y + fountain.height / 2 : 0;
   const field = (x, y) =>
     Math.sin(x / 36 + y / 45) +
     Math.sin(y / 23 - x / 39) * 0.82 +
@@ -26,13 +80,13 @@ export function meadow(map) {
   const shade = (x, y) => Math.min(5, Math.max(1, Math.round(3.35 + field(x, y) * 0.75)));
   // Overlapping grassy islands with broken edges in place of a repeating tile.
   c.rect(0, 0, c.width, c.height, grass[3]);
-  for (let i = 0; i < 57000; i++) {
+  for (let i = 0; i < 57000 * area; i++) {
     const x = n(c.width),
       y = n(c.height),
       k = shade(x, y);
     c.ellipse(x, y, 3 + n(10), 2 + n(5), grass[k + (n(4) === 0 ? n(3) - 1 : 0)]);
   }
-  for (let i = 0; i < 32500; i++) {
+  for (let i = 0; i < 32500 * area; i++) {
     const x = n(c.width),
       y = n(c.height),
       k = shade(x, y);
@@ -44,57 +98,16 @@ export function meadow(map) {
   }
   // Let the shoulder wander continuously along each path. The centre stays light and worn.
   const road = (x, y) => x >= 0 && x < width && y >= 0 && y < height && tile(x, y) === 3;
-  // Worn footpaths between cottage thresholds and the nearest main road.
-  const trails = new Brush(c.width, c.height);
-  for (const points of [
-    [
-      [152, 240],
-      [152, 257],
-      [184, 270],
-      [218, 285],
-      [240, 320],
-      [290, 343],
-      [324, 348],
-    ],
-    [
-      [776, 208],
-      [776, 227],
-      [753, 249],
-      [702, 267],
-      [673, 304],
-      [675, 354],
-    ],
-    [
-      [776, 544],
-      [776, 568],
-      [744, 579],
-      [686, 575],
-      [635, 552],
-      [591, 522],
-      [557, 475],
-      [545, 443],
-    ],
-    [
-      [458, 532],
-      [418, 546],
-      [356, 543],
-      [331, 539],
-      [306, 535],
-    ],
-    [
-      [310, 535],
-      [317, 489],
-      [345, 465],
-      [361, 440],
-    ],
-  ]) {
+  const worn = new Brush(c.width, c.height);
+  for (const points of trails) {
     for (let i = 1; i < points.length; i++) {
-      const [x, y] = points[i - 1],
-        [u, v] = points[i];
+      const [x, y, p = 9] = points[i - 1],
+        [u, v, q = 9] = points[i];
       const length = Math.ceil(Math.hypot(x - u, y - v));
       for (let step = 0; step <= length; step++) {
         const a = step / length;
-        trails.ellipse(x + (u - x) * a, y + (v - y) * a, 9, 8, '#ffffff');
+        const r = p + (q - p) * a;
+        worn.ellipse(x + (u - x) * a, y + (v - y) * a, r, r - 1, '#ffffff');
       }
     }
   }
@@ -104,7 +117,7 @@ export function meadow(map) {
       x < c.width &&
       y >= 0 &&
       y < c.height &&
-      trails.png.data[(y * c.width + x) * 4] === 255);
+      worn.png.data[(y * c.width + x) * 4] === 255);
   for (let y = 0; y < c.height; y++)
     for (let x = 0; x < c.width; x++) {
       const u = x + Math.round(2 * Math.sin(y / 11) + 1.7 * Math.cos(y / 6)),
@@ -125,7 +138,7 @@ export function meadow(map) {
       c.set(x, y, dirt[Math.min(5, Math.max(0, tone))]);
       if (d === 0 && n(4) === 0) c.rect(x - 1, y, 2, 1, grass[2 + n(3)]);
     }
-  for (let i = 0; i < 42000; i++) {
+  for (let i = 0; i < 42000 * area; i++) {
     const x = n(c.width),
       y = n(c.height);
     if (!onRoad(x, y)) continue;
@@ -204,6 +217,7 @@ export function meadow(map) {
         }
       }
     }
+  if (!fountain) return c;
   for (let i = 0; i < 8; i++) {
     const a = (i * Math.PI) / 4,
       x = fx + Math.round(67 * Math.cos(a)),
@@ -220,3 +234,6 @@ export function meadow(map) {
 }
 export const villageMap = () =>
   JSON.parse(readFileSync('public/assets/maps/willowbrook.tmj', 'utf8'));
+export const glade = (map) => meadow(map, [CLIMB]);
+export const gladeMap = () =>
+  JSON.parse(readFileSync('public/assets/maps/ashen-glade.tmj', 'utf8'));

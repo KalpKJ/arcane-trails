@@ -21,6 +21,8 @@ export class InputMap {
   private mouseArmed = false;
   private pendingClick = false;
   private clickedThisFrame = false;
+  /** Whether the player last aimed with the mouse (moved or clicked it) or attacked from the keyboard. */
+  private mouseAims = false;
 
   constructor(private readonly scene: Phaser.Scene) {
     if (!scene.input.keyboard) throw new Error('Keyboard input is not available');
@@ -41,6 +43,7 @@ export class InputMap {
     keyboard.on(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, this.onKeyDown, this);
 
     scene.input.on(Phaser.Input.Events.POINTER_DOWN, this.onPointerDown, this);
+    scene.input.on(Phaser.Input.Events.POINTER_MOVE, this.onPointerMove, this);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       unsubscribe();
       gameEvents.off(Phaser.Core.Events.BLUR, this.reset, this);
@@ -50,6 +53,7 @@ export class InputMap {
       scene.events.off(Phaser.Scenes.Events.SLEEP, this.reset, this);
       keyboard.off(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, this.onKeyDown, this);
       scene.input.off(Phaser.Input.Events.POINTER_DOWN, this.onPointerDown, this);
+      scene.input.off(Phaser.Input.Events.POINTER_MOVE, this.onPointerMove, this);
     });
   }
 
@@ -101,6 +105,7 @@ export class InputMap {
       if (keys.some((key) => this.pendingKeys.has(key.keyCode))) this.pressedThisFrame.add(action);
     }
     this.pendingKeys.clear();
+    if (this.pressedThisFrame.has('attack')) this.mouseAims = false;
 
     this.clickedThisFrame = this.pendingClick;
     this.pendingClick = false;
@@ -124,11 +129,14 @@ export class InputMap {
   }
 
   /**
-   * The world position of the cursor if the mouse is what is triggering `action` this frame,
-   * otherwise null (keyboard attacks aim where the player is facing).
+   * The world position of the cursor if the player is aiming `action` with the mouse, otherwise
+   * null (keyboard attacks aim where the player is facing). The basic attack has a mouse button
+   * of its own. Abilities are keys, so they follow whichever the player last aimed with.
    */
   mouseAimFor(action: Action): Vec2 | null {
-    if (action !== 'attack' || !(this.clickedThisFrame || this.isMouseHeld(action))) return null;
+    const byMouse =
+      action === 'attack' ? this.clickedThisFrame || this.isMouseHeld(action) : this.mouseAims;
+    if (!byMouse) return null;
     const pointer = this.scene.input.activePointer;
     // Convert from screen space every time: the camera may have moved since the last mouse event.
     const point = this.scene.cameras.main.getWorldPoint(pointer.x, pointer.y);
@@ -160,5 +168,10 @@ export class InputMap {
     if (pointer.button !== 0) return;
     this.mouseArmed = true;
     this.pendingClick = true;
+    this.mouseAims = true;
+  }
+
+  private onPointerMove(): void {
+    this.mouseAims = true;
   }
 }

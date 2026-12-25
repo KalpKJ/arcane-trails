@@ -38,10 +38,9 @@ export function windowPanel(
   y: number,
   w: number,
   h: number,
-  alpha = 0.97,
 ): Phaser.GameObjects.Graphics {
   const g = scene.add.graphics();
-  g.fillStyle(UI.ink, alpha)
+  g.fillStyle(UI.ink)
     .fillRect(x, y, w, h)
     .lineStyle(1, UI.trim, 0.9)
     .strokeRect(x + 1.5, y + 1.5, w - 3, h - 3)
