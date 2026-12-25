@@ -21,6 +21,7 @@ export class CutsceneScene extends Phaser.Scene {
   private frame!: Phaser.Textures.CanvasTexture;
   private lines: Phaser.GameObjects.Text[] = [];
   private elapsed = 0;
+  private heard = 0;
   private lastFrame = -1;
   private leaving = false;
   private skipHint!: Phaser.GameObjects.Text;
@@ -36,6 +37,7 @@ export class CutsceneScene extends Phaser.Scene {
 
   create(): void {
     this.elapsed = 0;
+    this.heard = 0;
     this.lastFrame = -1;
     this.leaving = false;
     this.input.enabled = true;
@@ -96,10 +98,13 @@ export class CutsceneScene extends Phaser.Scene {
 
   override update(_time: number, delta: number) {
     if (this.leaving) return;
-    const sound = this.stems.find((s) => s.isPlaying && s.seek > 0);
-    // The audio clock survives dropped frames. Without sound, use game time.
+    // Game time, set right by the sound whenever the two part: sound starts a little late and
+    // runs on through dropped frames. A blocked or missing sound clock is ignored.
     const next = this.elapsed + delta / 1000;
-    this.elapsed = sound && sound.seek >= this.elapsed ? sound.seek : next;
+    const heard = this.stems.find((s) => s.isPlaying)?.seek ?? 0;
+    const running = heard !== this.heard;
+    this.heard = heard;
+    this.elapsed = running && Math.abs(heard - next) > 0.04 ? heard : next;
     if (this.elapsed >= AT.end) {
       this.finish();
       return;
