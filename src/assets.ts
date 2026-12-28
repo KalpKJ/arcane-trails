@@ -11,6 +11,8 @@ export const TextureKey = {
   PlayerArcanist: 'player-arcanist',
   PlayerHunter: 'player-hunter',
   /** Optional 8-frame run cycles, played while moving when present (else the walk-bob). */
+  PlayerArcanistWalk: 'player-arcanist-walk',
+  PlayerHunterWalk: 'player-hunter-walk',
   PlayerArcanistRun: 'player-arcanist-run',
   PlayerHunterRun: 'player-hunter-run',
   PlayerArcanistAttack: 'player-arcanist-attack',

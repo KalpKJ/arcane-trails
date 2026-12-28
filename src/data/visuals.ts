@@ -5,9 +5,16 @@ export const GRID = { width: 480, height: 270, tile: 16, person: 48, feet: 42, c
 export const FOOTPRINT = { treeCols: 2, treeRows: 3, houseRows: 6 } as const;
 export const CLIPS = {
   walk: { columns: 3, fps: 8 },
+  /** The classes' own walk. Two steps take as long as they do in the short one. */
+  heroWalk: { columns: 8, fps: 16 },
   run: { columns: 8, fps: 13 },
   attack: { columns: 6, fps: 16 },
 } as const;
+/**
+ * Walk, run and attack cells for the two classes. A raised bow or a levelled staff reaches past the
+ * usual 48px, so these are drawn larger and lined up with the ordinary frame inside them.
+ */
+export const HERO_CELL = { size: 64, left: 8, top: 16 } as const;
 export const BREATH = { fps: 10, rest: 2700, stagger: 147, lift: 720, split: 25 } as const;
 
 function centredBody(frame: number, bottom: number, width: number, height: number) {

@@ -11,6 +11,7 @@ import {
   regions,
   footing,
   obscuresSpeaker,
+  HERO_CELL,
 } from '../src/data/visuals';
 
 const sprite = (name) => PNG.sync.read(readFileSync('public/assets/sprites/' + name + '.png'));
@@ -91,11 +92,19 @@ describe('Visual identity', () => {
     }
     expect(footing(92.4, 18.7, 14)).toEqual({ x: 92, y: 18, width: 20 });
   });
+  const HERO_SHEETS = [
+    ['', CLIPS.walk.columns, GRID.person],
+    ['-walk', CLIPS.heroWalk.columns, HERO_CELL.size],
+    ['-run', CLIPS.run.columns, HERO_CELL.size],
+    ['-attack', CLIPS.attack.columns, HERO_CELL.size],
+  ];
   it('keeps both classes grounded through every pose', () => {
-    const size = GRID.person;
+    // Trimmed back to a 48px frame, the larger cells have to put the boots on the same row.
+    expect(HERO_CELL.left * 2 + GRID.person).toBe(HERO_CELL.size);
+    expect(HERO_CELL.top + GRID.person).toBe(HERO_CELL.size);
     for (const hero of ['hunter', 'arcanist'])
-      for (const [name, { columns }] of Object.entries(CLIPS)) {
-        const sheet = sprite('player-' + hero + (name === 'walk' ? '' : '-' + name));
+      for (const [name, columns, size] of HERO_SHEETS) {
+        const sheet = sprite('player-' + hero + name);
         expect([sheet.width, sheet.height]).toEqual([columns * size, 4 * size]);
         for (let y = 0; y < sheet.height; y += size)
           for (let x = 0; x < sheet.width; x += size) {
@@ -104,8 +113,32 @@ describe('Visual identity', () => {
               for (let i = 0; i < size; i++) {
                 if (sheet.data[4 * ((y + j) * sheet.width + x + i) + 3] > 10) bottom = j;
               }
-            expect(bottom, hero + ' ' + name + ' ' + x + ',' + y).toBe(GRID.feet - 1);
+            const feet = GRID.feet - 1 + (size === HERO_CELL.size ? HERO_CELL.top : 0);
+            expect(bottom, hero + ' ' + name + ' ' + x + ',' + y).toBe(feet);
           }
+      }
+  });
+  it('leaves the classes a clear row to breathe into', () => {
+    for (const hero of ['hunter', 'arcanist']) {
+      const sheet = sprite('player-' + hero);
+      for (let row = 0; row < 4; row++)
+        for (let x = 0; x < GRID.person; x++)
+          expect(sheet.data[4 * (row * GRID.person * sheet.width + x) + 3], hero + ' ' + row).toBe(
+            0,
+          );
+    }
+  });
+  it('turns the classes round without changing what they look like', () => {
+    for (const hero of ['hunter', 'arcanist'])
+      for (const [name, columns, size] of HERO_SHEETS) {
+        const sheet = sprite('player-' + hero + name);
+        const at = (x, y) => sheet.data.readUInt32BE(4 * (y * sheet.width + x));
+        let same = true;
+        for (let c = 0; c < columns; c++)
+          for (let y = 0; y < size; y++)
+            for (let x = 0; x < size; x++)
+              same &&= at(c * size + x, size + y) === at(c * size + size - 1 - x, size * 2 + y);
+        expect(same, hero + name + ' left and right').toBe(true);
       }
   });
   it('draws every grown villager at the height of the heroes', () => {

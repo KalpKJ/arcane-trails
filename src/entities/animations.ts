@@ -16,6 +16,12 @@ const ATTACK_FRAMES_PER_ROW = CLIPS.attack.columns;
 /** 6 frames at 16fps is 375ms, just inside PLAYER.attackRecoveryMs, so the swing always lands. */
 const ATTACK_FRAME_RATE = CLIPS.attack.fps;
 
+/** Base character sheet -> its full walk, where it has more than the two steps on that sheet. */
+const WALK_TEXTURES: Partial<Record<string, string>> = {
+  [TextureKey.PlayerArcanist]: TextureKey.PlayerArcanistWalk,
+  [TextureKey.PlayerHunter]: TextureKey.PlayerHunterWalk,
+};
+
 /** Base character sheet -> its optional run-cycle texture. Played while moving when present. */
 const RUN_TEXTURES: Partial<Record<string, string>> = {
   [TextureKey.PlayerArcanist]: TextureKey.PlayerArcanistRun,
@@ -81,14 +87,20 @@ function breathingFrames(scene: Phaser.Scene, sheet: string): string {
 export function createAnimations(scene: Phaser.Scene): void {
   for (const [index, sheet] of CHARACTER_SHEETS.entries()) {
     const breath = breathingFrames(scene, sheet);
+    const walk = WALK_TEXTURES[sheet];
     for (const [direction, row] of Object.entries(CHARACTER_ROWS) as [Direction, number][]) {
       const first = row * FRAMES_PER_ROW;
       scene.anims.create({
         key: characterAnim.walk(sheet, direction),
-        frames: scene.anims.generateFrameNumbers(sheet, {
-          frames: [first + 1, first, first + 2, first],
-        }),
-        frameRate: CLIPS.walk.fps,
+        frames: walk
+          ? scene.anims.generateFrameNumbers(walk, {
+              start: row * CLIPS.heroWalk.columns,
+              end: (row + 1) * CLIPS.heroWalk.columns - 1,
+            })
+          : scene.anims.generateFrameNumbers(sheet, {
+              frames: [first + 1, first, first + 2, first],
+            }),
+        frameRate: walk ? CLIPS.heroWalk.fps : CLIPS.walk.fps,
         repeat: -1,
       });
       scene.anims.create({
