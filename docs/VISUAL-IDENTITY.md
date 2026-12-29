@@ -58,11 +58,16 @@ The last column is the chance of adding a tuft or chip on a free, plain tile.
 
 ## Motion
 
-Sheet rows face down, left, right and up. Draw left and right separately.
+Sheet rows face down, left, right and up. Draw left and right separately, except for
+the two classes: their right is the left row mirrored, so the staff or bow never changes sides.
+An attack points the weapon the way the hero faces. A hero's walk, run and attack cells are 64 px,
+trimmed back to the 48 px frame, which leaves room for a raised bow. Build them with
+`python tools/build-heroes.py`.
 
 | Clip        | Poses per direction                      | Timing                                                            |
 | ----------- | ---------------------------------------- | ----------------------------------------------------------------- |
 | Walk        | Stand, step A, step B                    | Play 1, 0, 2, 0 at 8 fps                                          |
+| Hero walk   | 8                                        | 16 fps                                                            |
 | Run         | 8                                        | 13 fps                                                            |
 | Hero attack | 6                                        | 16 fps base, release at 125 or 187.5 ms, 380 ms total             |
 | Breathing   | Stand and a generated 1 px shoulder lift | 10 fps base with extra holds of 2700 ms at rest and 720 ms raised |

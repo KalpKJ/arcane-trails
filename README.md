@@ -130,8 +130,8 @@ replace the PNGs in `public/assets/` as long as they keep the same layout:
 
 - `sprites/player-arcanist.png`, `sprites/player-hunter.png` (and the generic `player.png`):
   **48×48** frames, 3 columns (stand, step A, step B) × 4 rows (down, left, right, up).
-  Generated with PixelLab; the walk columns are the stand frame nudged up 1px for a subtle
-  walk-bob. Source exports and prompts live in `characters/`.
+  Generated with PixelLab. Source exports live in `characters/`. The two classes also have
+  `-walk`, `-run` and `-attack` sheets with 64×64 frames, built by `tools/build-heroes.py`.
 - `sprites/npc-*.png`: villagers, same 48×48 layout as the player sheets (also from PixelLab)
 - `sprites/chest.png`: 16×16 frames: closed, open
 - `sprites/wolf.png`: 16×16 frames facing right: run A, run B, crouch (wind-up), leap

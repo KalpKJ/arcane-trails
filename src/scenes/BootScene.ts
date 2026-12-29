@@ -4,7 +4,7 @@ import { hollowStrips } from '../data/hollow';
 import { woodStrips } from '../data/woods';
 import Phaser from 'phaser';
 import { DISPLAY_FONT, UI_FONT, SoundKey, TextureKey } from '../assets';
-import { GRID, UI } from '../data/visuals';
+import { GRID, HERO_CELL, UI } from '../data/visuals';
 import { classIdFromUrl } from '../data/classes';
 import { EFFECTS } from '../data/effects';
 import { ITEMS } from '../data/items';
@@ -20,6 +20,16 @@ import { SLOT_ICON_ART } from '../ui/slotIcons';
 
 /** People (both classes and every villager) use detailed 48x48 frames. */
 const CHAR_FRAME = GRID.person;
+
+/** The classes in motion. See HERO_CELL for why these are larger than everybody else. */
+const HERO_ACTIONS = [
+  [TextureKey.PlayerArcanistWalk, 'assets/sprites/player-arcanist-walk.png', HERO_CELL.size],
+  [TextureKey.PlayerHunterWalk, 'assets/sprites/player-hunter-walk.png', HERO_CELL.size],
+  [TextureKey.PlayerArcanistRun, 'assets/sprites/player-arcanist-run.png', HERO_CELL.size],
+  [TextureKey.PlayerHunterRun, 'assets/sprites/player-hunter-run.png', HERO_CELL.size],
+  [TextureKey.PlayerArcanistAttack, 'assets/sprites/player-arcanist-attack.png', HERO_CELL.size],
+  [TextureKey.PlayerHunterAttack, 'assets/sprites/player-hunter-attack.png', HERO_CELL.size],
+] as const;
 
 /** [textureKey, path, frameSize]. Characters are 48x48, enemies 32x32, props 16x16. */
 const SPRITESHEETS: readonly (readonly [string, string, number])[] = [
@@ -39,11 +49,7 @@ const SPRITESHEETS: readonly (readonly [string, string, number])[] = [
   [TextureKey.GreyFigureChannel, 'assets/sprites/grey-figure-channel.png', 62],
   [TextureKey.NpcChildBoyRun, 'assets/sprites/npc-child-boy-run.png', CHAR_FRAME],
   [TextureKey.NpcChildGirlRun, 'assets/sprites/npc-child-girl-run.png', CHAR_FRAME],
-  // Run cycles (8 frames per direction), same 48px frame as the idle sheets.
-  [TextureKey.PlayerArcanistRun, 'assets/sprites/player-arcanist-run.png', CHAR_FRAME],
-  [TextureKey.PlayerHunterRun, 'assets/sprites/player-hunter-run.png', CHAR_FRAME],
-  [TextureKey.PlayerArcanistAttack, 'assets/sprites/player-arcanist-attack.png', CHAR_FRAME],
-  [TextureKey.PlayerHunterAttack, 'assets/sprites/player-hunter-attack.png', CHAR_FRAME],
+  ...HERO_ACTIONS,
   [TextureKey.Crystal, 'assets/sprites/crystal.png', TILE_SIZE],
   [TextureKey.Shrine, 'assets/sprites/shrine.png', TILE_SIZE],
   [TextureKey.Chest, 'assets/sprites/chest.png', GRID.chest],
@@ -150,6 +156,21 @@ export class BootScene extends Phaser.Scene {
 
   create(): void {
     createGeneratedTextures(this);
+    // Tell the renderer each of these is an ordinary 48px frame whose picture overhangs it. The
+    // feet, the collision body and the depth then stay put through every change of pose.
+    for (const [key] of HERO_ACTIONS)
+      for (const frame of Object.values(
+        this.textures.get(key).frames as Record<string, Phaser.Textures.Frame>,
+      ))
+        if (frame.name !== '__BASE')
+          frame.setTrim(
+            GRID.person,
+            GRID.person,
+            -HERO_CELL.left,
+            -HERO_CELL.top,
+            HERO_CELL.size,
+            HERO_CELL.size,
+          );
     createAnimations(this);
     createEffects(this);
 
